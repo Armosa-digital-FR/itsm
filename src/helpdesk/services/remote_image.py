@@ -8,7 +8,9 @@ place, comme le ferait Teams. Garde-fous contre la falsification de requêtes c�
 - l'hôte doit se résoudre uniquement vers des adresses publiques, et l'adresse réellement
   jointe est vérifiée de nouveau (changement de DNS entre-temps) ;
 - redirections suivies une à une (3 au plus), chacune revérifiée ;
-- délai et taille bornés ; seul un PNG, JPEG, GIF ou WebP valide est renvoyé.
+- délai et taille bornés ; seul un PNG, JPEG, GIF ou WebP valide est renvoyé. Le format est
+  reconnu au contenu du fichier, pas au type annoncé : un stockage comme Azure Blob (images
+  d'Atera) sert souvent ses images en `application/octet-stream`.
 """
 
 import ipaddress
@@ -73,6 +75,11 @@ def _peer(response: httpx.Response) -> str | None:
     return peer[0] if peer else None
 
 
+def _sniff(content: bytes) -> str | None:
+    """Type de l'image d'après sa signature binaire, ou None."""
+    return next((t for t in IMAGE_TYPES if _valid_image(t, content)), None)
+
+
 def fetch(url: str, client: httpx.Client | None = None) -> RemoteImage:
     """Télécharge l'image ; lève RemoteImageError si elle est refusée ou inaccessible."""
     own = client is None
@@ -91,16 +98,16 @@ def fetch(url: str, client: httpx.Client | None = None) -> RemoteImage:
                     raise RemoteImageError("image protégée (connexion requise)")
                 if response.status_code != 200:
                     raise RemoteImageError(f"image inaccessible (erreur {response.status_code})")
-                content_type = response.headers.get("content-type", "").split(";")[0]
-                content_type = content_type.strip().lower()
-                if content_type not in IMAGE_TYPES:
+                declared = response.headers.get("content-type", "").lower()
+                if declared.startswith(("text/", "application/json")):  # page de connexion…
                     raise RemoteImageError("ce n'est pas une image PNG, JPEG, GIF ou WebP")
                 content = b""
                 for chunk in response.iter_bytes():
                     content += chunk
                     if len(content) > MAX_IMAGE_BYTES:
                         raise RemoteImageError("image trop lourde (10 Mo maximum)")
-                if not _valid_image(content_type, content):
+                content_type = _sniff(content)
+                if content_type is None:
                     raise RemoteImageError("ce n'est pas une image PNG, JPEG, GIF ou WebP")
                 return RemoteImage(content_type, content)
         raise RemoteImageError("trop de redirections")

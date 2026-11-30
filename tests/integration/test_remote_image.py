@@ -46,6 +46,16 @@ def test_image_publique():
     assert image.content_type == "image/png" and image.content == PNG
 
 
+@respx.mock
+@pytest.mark.parametrize("declared", ["application/octet-stream", "", "image/jpeg"])
+def test_format_reconnu_au_contenu(declared):
+    """Azure Blob (images d'Atera) sert ses PNG en application/octet-stream."""
+    headers = {"Content-Type": declared} if declared else {}
+    respx.get(URL).respond(200, content=PNG, headers=headers)
+    image = fetch(URL, client())
+    assert image.content_type == "image/png" and image.content == PNG
+
+
 @pytest.mark.parametrize(
     "url,message",
     [
