@@ -1,7 +1,7 @@
 """Réglages de développement local."""
 
 from .base import *  # noqa: F403
-from .base import AUTHENTICATION_BACKENDS, env, env_bool
+from .base import AUTHENTICATION_BACKENDS, INSTALLED_APPS, env, env_bool
 
 DEBUG = True
 SECRET_KEY = env("DJANGO_SECRET_KEY") or "dev-insecure-key-ne-pas-utiliser-en-production"  # noqa: S105
@@ -13,3 +13,6 @@ AUTHENTICATION_BACKENDS = [*AUTHENTICATION_BACKENDS, "django.contrib.auth.backen
 
 WHITENOISE_USE_FINDERS = True
 WHITENOISE_AUTOREFRESH = True
+# Fichiers statiques servis par WhiteNoise (Cache-Control: max-age=0) plutôt que par runserver,
+# qui n'envoie aucun en-tête de cache : le navigateur gardait un ancien JS ou CSS en mémoire.
+INSTALLED_APPS = ["whitenoise.runserver_nostatic", *INSTALLED_APPS]
