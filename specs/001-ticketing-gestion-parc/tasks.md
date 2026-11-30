@@ -450,6 +450,15 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ---
 
+## Retour : supprimer un ticket (2026-11-30)
+
+**Purpose**: effacer un ticket créé par erreur, comme s'il n'avait jamais existé (FR-014e).
+
+- [X] T143 [US1] `tickets.delete_ticket()` (cascade, fichiers effacés après validation, aucune entrée d'audit) ; `POST /tickets/<number>/supprimer/` ; zone « Supprimer le ticket » avec confirmation en bas de la fiche
+- [X] T144 Tests : `tests/integration/test_ticket_delete.py`, matrice d'accès des routes
+
+---
+
 ## Implementation Strategy
 
 ### MVP First (US5 + US1)

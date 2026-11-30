@@ -122,6 +122,13 @@ dl.facts dd { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .btn-primary:hover { background: var(--armosa); border-color: var(--armosa); color: var(--white); }
 .btn-small { min-height: 36px; padding: 0 14px; font-size: 14px; }
 .btn-white { background: var(--white); }
+.btn-danger { background: var(--danger); color: var(--white); border-color: var(--danger); }
+.btn-danger:hover { background: #7f2a20; border-color: #7f2a20; color: var(--white); }
+.danger-zone { margin-top: var(--space-4); font-size: 14px; }
+.side .danger-zone > summary { color: var(--danger); }
+.danger-zone form { margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--danger);
+  background: var(--danger-100); }
+.danger-zone p { margin: 0 0 var(--space-3); }
 .btn-link { border: none; padding: 0; min-height: 0; background: none; text-decoration: underline;
   cursor: pointer; font: inherit; font-weight: 400; color: var(--armosa); }
 .btn-link:hover { color: var(--tiber); background: none; }

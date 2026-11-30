@@ -88,6 +88,12 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-11-30 (retour : supprimer un ticket)
+
+- Q: Peut-on supprimer un ticket comme s'il n'avait jamais été créé ? → A: Oui : tout
+  technicien, quel que soit le statut, après confirmation sur la fiche. Suppression définitive
+  et sans trace (pas d'entrée au journal d'audit) ; le numéro n'est pas réattribué.
+
 ### Session 2026-11-13 (retour : catégorie et outil trop indépendants)
 
 - Q: Comment éviter un ticket classé « Logiciel › X3 » avec l'outil X3, ou un outil sans
@@ -398,6 +404,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   et la page « Mes mentions » ; ouvrir le ticket marque ses mentions comme lues. La fiche met en
   évidence les noms cités et indique sous la note qui a été notifié et s'il a lu. Une note
   externe ne déclenche aucune mention ; on ne se notifie pas soi-même.
+- **FR-014e**: Un technicien DOIT pouvoir supprimer définitivement un ticket, quel que soit son
+  statut, depuis sa fiche après une confirmation qui rappelle ce qui sera perdu. Le ticket
+  disparaît avec ses notes, pièces jointes (fichiers compris), temps passé, mentions, historique,
+  e-mails et sessions de prise en main ; ses équipements sont déliés et un ticket de suite perd
+  son lien. Aucune trace n'est conservée (pas d'entrée au journal d'audit, par décision
+  explicite) ; les e-mails déjà envoyés ne sont pas rappelés et le numéro n'est pas réattribué.
 - **FR-014a**: Le système DOIT enregistrer le canal de création de chaque ticket (e-mail ou
   application) et, pour un ticket créé dans l'application, le technicien créateur.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu

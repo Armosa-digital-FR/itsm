@@ -316,6 +316,7 @@ ROUTES = [
     ("post", "ticket_qualify", True),
     ("post", "ticket_status", True),
     ("post", "ticket_take", True),
+    ("post", "ticket_delete", True),
     ("post", "ticket_assign", True),
     ("post", "ticket_note", True),
     ("post", "ticket_time", True),

@@ -629,6 +629,15 @@ def ticket_status(request, number: int):
 
 @technician_required
 @require_POST
+def ticket_delete(request, number: int):
+    """Suppression définitive d'un ticket, sans trace (FR-014e)."""
+    reference = svc.delete_ticket(_get_ticket(number))
+    messages.success(request, f"Ticket {reference} supprimé définitivement.")
+    return redirect("helpdesk:ticket_list")
+
+
+@technician_required
+@require_POST
 def ticket_take(request, number: int):
     ticket = _get_ticket(number)
     svc.take(ticket, request.user)

@@ -330,6 +330,14 @@
           <dt>Fermé</dt><dd>{{ ticket.closed_at|date:"d/m/Y H:i"|default:"—" }}</dd>
         </dl>
       </section>
+
+      <details class="danger-zone">
+        <summary>Supprimer le ticket</summary>
+        <form method="post" action="{% url 'helpdesk:ticket_delete' ticket.number %}">{% csrf_token %}
+          <p>Le ticket {{ ticket.reference }} sera supprimé définitivement, sans aucune trace : échanges, notes, pièces jointes, temps passé et historique disparaissent. Les e-mails déjà envoyés au demandeur ne sont pas rappelés.</p>
+          <button class="btn btn-danger btn-small" type="submit">Supprimer définitivement</button>
+        </form>
+      </details>
     </aside>
   </div>
 </div>
