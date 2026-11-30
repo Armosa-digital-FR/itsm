@@ -220,6 +220,7 @@ fieldset { border: none; padding: 0; margin: 0; }
   line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rich-area:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .rich-area:empty::before { content: attr(data-placeholder); color: #66746f; }
+.rich-pending { color: var(--text-soft); font-style: italic; }
 .rich-area img, .note-body img, .description-html img { display: block; max-width: 100%; height: auto;
   margin: var(--space-2) 0; border: 1px solid var(--hairline); }
 .rich-html { white-space: pre-wrap; }
