@@ -109,6 +109,17 @@ function richTokens(html) {
   return tokens.filter(function (token) { return token !== ""; });
 }
 
+// Texte collé → nœuds texte séparés par de vrais <br> : un « \n » littéral serait ignoré à
+// l'affichage de la note enregistrée et dans l'e-mail envoyé au demandeur.
+function richTextFragment(text) {
+  var fragment = document.createDocumentFragment();
+  String(text).replace(/\r\n?/g, "\n").split("\n").forEach(function (line, index) {
+    if (index) fragment.appendChild(document.createElement("br"));
+    if (line) fragment.appendChild(document.createTextNode(line));
+  });
+  return fragment;
+}
+
 function richReadFile(file) {
   return new Promise(function (resolve) {
     if (RICH_TYPES.indexOf(file.type) === -1 || file.size > RICH_MAX_BYTES) { resolve(null); return; }
@@ -224,7 +235,7 @@ function richInit(root) {
       var fragment = document.createDocumentFragment();
       var pending = [];
       tokens.forEach(function (token) {
-        if (typeof token === "string") { fragment.appendChild(document.createTextNode(token)); return; }
+        if (typeof token === "string") { fragment.appendChild(richTextFragment(token)); return; }
         var slot = document.createElement("span");
         slot.className = "rich-pending";
         slot.textContent = "[image en cours de copie…]";
@@ -270,7 +281,7 @@ function richInit(root) {
       if (tokens.some(function (t) { return typeof t !== "string"; })) { insertMixed(tokens, images); return; }
       if (images.length) { insertImages(images); return; }
       // Texte collé sans mise en forme (évite le HTML parasite des traitements de texte).
-      insertNode(document.createTextNode(data.getData("text/plain")));
+      insertNode(richTextFragment(data.getData("text/plain")));
     });
     area.addEventListener("dragover", function (event) { event.preventDefault(); });
     area.addEventListener("drop", function (event) {

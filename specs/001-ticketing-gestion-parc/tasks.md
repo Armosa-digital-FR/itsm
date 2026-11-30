@@ -475,6 +475,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T147 [US1] `helpdesk.services.remote_image.fetch` (garde-fous SSRF : schéma, port, identifiants, adresses publiques à la résolution et à la connexion, redirections revérifiées, délai, taille, signature d'image) ; `POST /editeur/image-distante/` ; l'éditeur l'appelle pour une image d'un autre site ; message d'erreur accordé au pluriel
 - [X] T148 Tests : `tests/integration/test_remote_image.py`, e2e `tests/e2e/test_paste_mixed.py` (image Atera)
 - [X] T149 [US1] Format de l'image distante reconnu à sa signature binaire (Azure Blob d'Atera : `application/octet-stream`) ; page HTML ou JSON refusée sans téléchargement complet
+- [X] T150 [US1] Retours à la ligne d'un texte collé insérés en `<br>` (affichage de la note et e-mail) ; notes déjà enregistrées : `.note-body.html.rich-html` en `pre-wrap`
 
 ---
 
