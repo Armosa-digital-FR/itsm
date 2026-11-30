@@ -11,18 +11,22 @@
   <div class="card">
     <h3>Prochaines échéances à traiter</h3>
     {% if data.upcoming %}
+    <div class="dash-scroll">
     <table class="list">
+      <thead><tr><th>N°</th><th>Demande</th><th>Priorité</th><th>Échéance</th><th>Créé le</th></tr></thead>
       <tbody>
       {% for t in data.upcoming %}
         <tr>
           <td class="num"><a href="{% url 'helpdesk:ticket_detail' t.number %}">{{ t.reference }}</a></td>
           <td>{{ t.title }}<div class="muted">{{ t.requester|default:t.requester_email }} · {{ t.subsidiary|default:"entité ?" }}{% if t.site %} · {{ t.site }}{% endif %}</div></td>
           <td>{% priority_tag t %}</td>
-          <td class="num">{% if t.ack_breached %}<span class="tag tag-danger">Dépassé</span>{% else %}{{ t.ack_due_at|date:"d/m H:i"|default:"—" }}{% endif %}</td>
+          <td class="num">{% if t.overdue %}<span class="tag tag-danger">Dépassé</span><div class="muted">{{ t.ack_due_at|date:"d/m H:i" }}</div>{% else %}{{ t.ack_due_at|date:"d/m H:i"|default:"—" }}{% endif %}</td>
+          <td class="num">{{ t.created_at|date:"d/m H:i" }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
+    </div>
     {% else %}<p class="muted">Aucun ticket en attente de prise en compte.</p>{% endif %}
   </div>
   <div class="card">
