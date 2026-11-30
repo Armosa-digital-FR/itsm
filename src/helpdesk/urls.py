@@ -13,6 +13,7 @@ urlpatterns = [
     path("tickets/<int:number>/qualify/", views.ticket_qualify, name="ticket_qualify"),
     path("tickets/<int:number>/status/", views.ticket_status, name="ticket_status"),
     path("tickets/<int:number>/take/", views.ticket_take, name="ticket_take"),
+    path("tickets/<int:number>/supprimer/", views.ticket_delete, name="ticket_delete"),
     path("tickets/<int:number>/assign/", views.ticket_assign, name="ticket_assign"),
     path("tickets/<int:number>/notes/", views.ticket_note, name="ticket_note"),
     path("tickets/<int:number>/time/", views.ticket_time, name="ticket_time"),

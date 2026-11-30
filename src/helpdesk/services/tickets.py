@@ -580,3 +580,20 @@ def unlink_equipment(ticket: Ticket, actor, equipment) -> bool:
         equipment=equipment.pk,
     )
     return True
+
+
+@transaction.atomic
+def delete_ticket(ticket: Ticket) -> str:
+    """Suppression définitive, sans trace (FR-014e) : notes, pièces jointes et leurs fichiers,
+    temps, mentions, historique, e-mails et sessions disparaissent avec le ticket ; les
+    équipements sont déliés et un ticket de suite perd son lien. Renvoie la référence."""
+    reference = ticket.reference
+    files = [(a.file.storage, a.file.name) for a in ticket.attachments.all() if a.file]
+    ticket.delete()
+
+    def remove_files():  # après validation : rien n'est perdu si la transaction échoue
+        for storage, name in files:
+            storage.delete(name)
+
+    transaction.on_commit(remove_files)
+    return reference
