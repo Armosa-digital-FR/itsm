@@ -88,6 +88,14 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-12-01 (retour : coller une description Atera)
+
+- Q: Les images d'une description copiée depuis Atera ne se collent pas (le navigateur n'a pas
+  le droit de les lire), alors que Teams y arrive : que faire ? → A: Comme Teams, le serveur
+  télécharge l'image à partir de son adresse publique, avec des garde-fous (adresses publiques
+  seulement, taille et délai bornés, images PNG, JPEG, GIF, WebP uniquement). Une image qui
+  exige une connexion reste signalée.
+
 ### Session 2026-11-30 (retour : coller un texte qui contient des images)
 
 - Q: Un texte copié avec ses images (page web, e-mail, autre ticket) perd ses images au
@@ -404,8 +412,11 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   place sur la fiche ; une note externe est envoyée avec ses images intégrées au corps de
   l'e-mail. Le contenu est assaini côté serveur (aucun script, aucune image SVG). Un contenu
   collé qui mêle texte et images garde son texte, sans mise en forme mais avec ses retours à la
-  ligne, et ses images à leur place ; une image impossible à récupérer est signalée à
-  l'utilisateur, qui peut la coller seule ou l'insérer par le bouton.
+  ligne, et ses images à leur place ; une image d'un autre site que le navigateur ne peut pas
+  lire est téléchargée par le serveur (http(s) sur ports standard, hôte résolu uniquement vers
+  des adresses publiques et revérifié à la connexion, 3 redirections au plus, 10 s, 10 Mo,
+  image valide uniquement). Une image impossible à récupérer est signalée à l'utilisateur, qui
+  peut la coller seule ou l'insérer par le bouton.
 - **FR-014d**: Une note interne DOIT pouvoir interpeller un ou plusieurs techniciens en les
   citant par « @ » : en tapant « @ », la zone de saisie propose les techniciens et
   administrateurs actifs (hors soi-même) ; « @Prénom Nom », « @partie-locale-de-l'e-mail » et

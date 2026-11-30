@@ -468,6 +468,15 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ---
 
+## Retour : coller une description Atera (2026-12-01)
+
+**Purpose**: récupérer les images d'un autre site que le navigateur ne peut pas lire (FR-014c).
+
+- [X] T147 [US1] `helpdesk.services.remote_image.fetch` (garde-fous SSRF : schéma, port, identifiants, adresses publiques à la résolution et à la connexion, redirections revérifiées, délai, taille, signature d'image) ; `POST /editeur/image-distante/` ; l'éditeur l'appelle pour une image d'un autre site ; message d'erreur accordé au pluriel
+- [X] T148 Tests : `tests/integration/test_remote_image.py`, e2e `tests/e2e/test_paste_mixed.py` (image Atera)
+
+---
+
 ## Implementation Strategy
 
 ### MVP First (US5 + US1)

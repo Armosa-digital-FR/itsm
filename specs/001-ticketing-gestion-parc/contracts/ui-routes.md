@@ -37,6 +37,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | POST | `/tickets/<number>/status/` | T | FR-030, FR-032, FR-032a | corps : `status`, et pour `resolu` : `resolution` (texte) et `resolution_html` (éditeur enrichi, images `data:` converties en pièces jointes) ; transition refusée → fragment d'erreur `422`, saisie réaffichée |
 | POST | `/tickets/<number>/take/` | T | FR-023 | l'utilisateur courant devient assigné ; passe en `pris_en_compte` si `cree` |
 | POST | `/tickets/<number>/supprimer/` | T | FR-014e | suppression définitive et sans trace ; redirige vers la liste |
+| POST | `/editeur/image-distante/` | T | FR-014c | `url` d'une image collée → `{"data_url"}` ou 422 `{"error"}` ; garde-fous SSRF |
 | POST | `/tickets/<number>/assign/` | T | FR-024 | corps : `assignee` et/ou `group` ; `assignment_mode = manuel` |
 | POST | `/tickets/bulk-assign/` | T | cas limite | réaffectation en masse des tickets d'un technicien vers un autre/groupe |
 | POST | `/tickets/<number>/notes/` | T | FR-031, FR-014d | corps : `visibility`, `body`, pièces jointes ; note externe → e-mail au demandeur ; note interne → mentions « @ » enregistrées et e-mail à chaque technicien cité |

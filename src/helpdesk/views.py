@@ -4,6 +4,7 @@ Les actions de la fiche répondent en HTMX par le fragment de la fiche (`#ticket
 HTMX, elles redirigent vers la fiche. Une règle métier refusée renvoie 422 avec un message.
 """
 
+import base64
 import csv
 from datetime import timedelta
 from itertools import chain
@@ -12,7 +13,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Subquery, Sum
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -50,6 +51,7 @@ from .models import (
     TimeEntry,
 )
 from .services import catalog, knowledge, lifecycle, mentions, remote, sla, timers
+from .services import remote_image as remote_image_service
 from .services import tickets as svc
 
 PAGE_SIZE = 50
@@ -980,3 +982,16 @@ def quick_create(request, kind: str):
         context,
         status=200 if created else 422,
     )
+
+
+@technician_required
+@require_POST
+def remote_image(request):
+    """Image d'un contenu collé que le navigateur ne peut pas lire (FR-014c) : le serveur la
+    télécharge et la renvoie en `data:` ; l'éditeur l'intègre comme une capture collée."""
+    try:
+        image = remote_image_service.fetch(request.POST.get("url", ""))
+    except remote_image_service.RemoteImageError as exc:
+        return JsonResponse({"error": str(exc)}, status=422)
+    encoded = base64.b64encode(image.content).decode()
+    return JsonResponse({"data_url": f"data:{image.content_type};base64,{encoded}"})

@@ -27,4 +27,5 @@ urlpatterns = [
     path("knowledge/", views.knowledge_search, name="knowledge"),
     path("tickets/<int:number>/suggestions/", views.ticket_suggestions, name="ticket_suggestions"),
     path("attachments/<int:pk>/", views.attachment_download, name="attachment"),
+    path("editeur/image-distante/", views.remote_image, name="remote_image"),
 ]
