@@ -119,20 +119,40 @@ function richReadFile(file) {
   });
 }
 
-// Image d'un contenu collé en data: ; source inaccessible (autre site, fichier local, Outlook)
-// → image fournie à part par le presse-papiers, sinon null.
-function richImageData(src, spareFiles) {
-  var data = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(src);
-  if (data) {
-    var ok = RICH_TYPES.indexOf(data[1].toLowerCase()) !== -1 && src.length * 0.75 <= RICH_MAX_BYTES;
-    return Promise.resolve(ok ? src : null);
-  }
+function richDataUrl(src) {
+  var data = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(src || "");
+  return data && RICH_TYPES.indexOf(data[1].toLowerCase()) !== -1 && src.length * 0.75 <= RICH_MAX_BYTES;
+}
+function richCsrf() {
+  try { return JSON.parse(document.body.getAttribute("hx-headers") || "{}")["X-CSRFToken"] || ""; }
+  catch (e) { return ""; }
+}
+
+// Image d'un contenu collé en data: ; dans l'ordre : data: reprise telle quelle, image de
+// l'ITSM lue par le navigateur, image d'un autre site téléchargée par le serveur (le navigateur
+// n'a pas le droit de la lire, ex. Atera), sinon image fournie à part par le presse-papiers.
+function richImageData(src, spareFiles, remoteUrl) {
+  if (/^data:/i.test(src)) return Promise.resolve(richDataUrl(src) ? src : null);
   function spare() { return spareFiles.length ? richReadFile(spareFiles.shift()) : Promise.resolve(null); }
-  if (!/^(https?:)?\/[^\/]|^https?:\/\//i.test(src)) return spare();
-  return fetch(src, { credentials: "same-origin" })
-    .then(function (response) { if (!response.ok) throw new Error(); return response.blob(); })
-    .then(richReadFile)
-    .catch(function () { return null; })
+  var url;
+  try { url = new URL(src, window.location.href); } catch (e) { return spare(); }
+  if (!/^https?:$/.test(url.protocol)) return spare();  // fichier local, cid: d'Outlook…
+  var attempt;
+  if (url.origin === window.location.origin) {
+    attempt = fetch(url.href, { credentials: "same-origin" })
+      .then(function (response) { if (!response.ok) throw new Error(); return response.blob(); })
+      .then(richReadFile);
+  } else if (remoteUrl) {
+    var body = new FormData();
+    body.append("url", url.href);
+    attempt = fetch(remoteUrl, { method: "POST", body: body, credentials: "same-origin",
+                                 headers: { "X-CSRFToken": richCsrf() } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (json) { return json && richDataUrl(json.data_url) ? json.data_url : null; });
+  } else {
+    attempt = Promise.resolve(null);
+  }
+  return attempt.catch(function () { return null; })
     .then(function (result) { return result || spare(); });
 }
 
@@ -215,7 +235,9 @@ function richInit(root) {
       var missing = 0;
       var chain = Promise.resolve();
       pending.forEach(function (item) {  // une à une : l'ordre des images de secours est garanti
-        chain = chain.then(function () { return richImageData(item.token.src, spareFiles); }).then(function (src) {
+        chain = chain.then(function () {
+          return richImageData(item.token.src, spareFiles, box.getAttribute("data-remote-image"));
+        }).then(function (src) {
           if (src) {
             var img = document.createElement("img");
             img.src = src;
@@ -230,8 +252,9 @@ function richInit(root) {
       chain.then(function () {
         sync();
         if (missing) {
-          fail(missing + (missing > 1 ? " images n'ont pas pu être copiées" : " image n'a pas pu être copiée") +
-            " (image protégée ou fichier local) : copiez-la puis collez-la seule, ou utilisez « Insérer une image ».");
+          fail(missing > 1
+            ? missing + " images n'ont pas pu être copiées (image protégée ou fichier local) : copiez-les puis collez-les une par une, ou utilisez « Insérer une image »."
+            : "1 image n'a pas pu être copiée (image protégée ou fichier local) : copiez-la puis collez-la seule, ou utilisez « Insérer une image ».");
         }
       });
     }

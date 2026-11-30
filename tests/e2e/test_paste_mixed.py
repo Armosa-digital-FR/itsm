@@ -80,3 +80,27 @@ def test_image_inaccessible_signalee(logged_page):
     expect(page.locator(".composer .rich-error")).to_contain_text("1 image n'a pas pu être copiée")
     expect(area.locator("img")).to_have_count(0)
     assert "Voir capture" in area.inner_text() and "Merci" in area.inner_text()
+
+
+def test_image_d_un_autre_site_recuperee_par_le_serveur(logged_page, monkeypatch):
+    """Ex. une description Atera : le navigateur ne peut pas lire l'image, le serveur oui."""
+    from helpdesk.services import remote_image
+
+    asked = []
+
+    def fetch(url, client=None):
+        asked.append(url)
+        return remote_image.RemoteImage("image/png", PNG)
+
+    monkeypatch.setattr(remote_image, "fetch", fetch)
+    page = logged_page
+    ticket = TicketFactory()
+    page.goto(f"{page.base_url}/tickets/{ticket.number}/")
+    area = page.locator(".composer .rich-area")
+    expect(area).to_be_visible()
+    html = '<p>Description Atera</p><img src="https://app.atera.test/img/1.png" alt="atera">'
+    page.evaluate(PASTE, [html, None])
+    expect(area.locator("img[alt=atera]")).to_have_count(1)
+    expect(page.locator(".composer .rich-error")).to_be_hidden()
+    assert area.locator("img").get_attribute("src").startswith("data:image/png;base64,")
+    assert asked == ["https://app.atera.test/img/1.png"]

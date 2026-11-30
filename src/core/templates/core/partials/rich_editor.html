@@ -2,7 +2,7 @@
 {# Paramètres : field (zone de texte liée), html_field (champ caché du HTML), label, #}
 {# initial_html (HTML déjà assaini qui préremplit l'éditeur, images comprises).      #}
 {# Sans JavaScript, la zone de texte classique reste utilisée.                       #}
-<div class="rich-editor" data-rich-editor>
+<div class="rich-editor" data-rich-editor data-remote-image="{% url 'helpdesk:remote_image' %}">
   <label id="{{ field.id_for_label }}-label" for="{{ field.id_for_label }}">{{ label|default:field.label }}</label>
   {{ field }}
   {{ html_field }}
