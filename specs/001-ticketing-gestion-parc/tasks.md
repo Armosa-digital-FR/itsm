@@ -459,6 +459,15 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ---
 
+## Retour : coller un texte qui contient des images (2026-11-30)
+
+**Purpose**: ne plus perdre les images d'un contenu collé (FR-014c).
+
+- [X] T145 [US1] Éditeur enrichi (`app.js`) : collage HTML texte + images → texte sans mise en forme et images en `data:` (data: repris, URL lue par le navigateur, sinon image fournie à part par le presse-papiers) ; image manquante signalée
+- [X] T146 Tests : e2e `tests/e2e/test_paste_mixed.py` (page web, autre ticket, Outlook, fichier local)
+
+---
+
 ## Implementation Strategy
 
 ### MVP First (US5 + US1)

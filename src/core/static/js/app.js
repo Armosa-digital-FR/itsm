@@ -74,6 +74,67 @@ document.addEventListener("htmx:afterSwap", tickCounters);
 // Les images sont intégrées en data: et converties en pièces jointes par le serveur.
 var RICH_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 var RICH_MAX_BYTES = 10 * 1024 * 1024;
+var RICH_BLOCKS = /^(P|DIV|LI|TR|H[1-6]|BLOCKQUOTE|PRE|UL|OL|TABLE|SECTION|ARTICLE|HEADER|FOOTER|DL|DT|DD|FIGURE|FIGCAPTION|ADDRESS|HR)$/;
+var RICH_SKIP = /^(SCRIPT|STYLE|HEAD|TITLE|META|LINK|TEMPLATE|NOSCRIPT|OBJECT|IFRAME|SVG)$/;
+
+// Contenu collé (HTML) → suite de textes et d'images, sans mise en forme : les paragraphes et
+// retours à la ligne sont conservés, le reste du HTML est ignoré.
+function richTokens(html) {
+  var doc = new DOMParser().parseFromString(html, "text/html");
+  var tokens = [];
+  function push(text) {
+    if (typeof tokens[tokens.length - 1] === "string") tokens[tokens.length - 1] += text;
+    else tokens.push(text);
+  }
+  function walk(node) {
+    if (node.nodeType === 3) { push(node.data.replace(/[\s\u00a0]+/g, " ")); return; }
+    if (node.nodeType !== 1 || RICH_SKIP.test(node.tagName)) return;
+    var tag = node.tagName;
+    if (tag === "BR") { push("\n"); return; }
+    if (tag === "IMG") { tokens.push({ src: node.getAttribute("src") || "", alt: node.getAttribute("alt") || "" }); return; }
+    if (tag === "TD" || tag === "TH") push(" ");
+    var block = RICH_BLOCKS.test(tag);
+    if (block) push("\n");
+    Array.prototype.forEach.call(node.childNodes, walk);
+    if (block) push("\n");
+  }
+  walk(doc.body);
+  tokens = tokens.map(function (token) {
+    return typeof token !== "string" ? token
+      : token.replace(/ *\n */g, "\n").replace(/ {2,}/g, " ").replace(/\n{3,}/g, "\n\n");
+  });
+  if (typeof tokens[0] === "string") tokens[0] = tokens[0].replace(/^\s+/, "");
+  var last = tokens.length - 1;
+  if (typeof tokens[last] === "string") tokens[last] = tokens[last].replace(/\s+$/, "");
+  return tokens.filter(function (token) { return token !== ""; });
+}
+
+function richReadFile(file) {
+  return new Promise(function (resolve) {
+    if (RICH_TYPES.indexOf(file.type) === -1 || file.size > RICH_MAX_BYTES) { resolve(null); return; }
+    var reader = new FileReader();
+    reader.onload = function () { resolve(reader.result); };
+    reader.onerror = function () { resolve(null); };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Image d'un contenu collé en data: ; source inaccessible (autre site, fichier local, Outlook)
+// → image fournie à part par le presse-papiers, sinon null.
+function richImageData(src, spareFiles) {
+  var data = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(src);
+  if (data) {
+    var ok = RICH_TYPES.indexOf(data[1].toLowerCase()) !== -1 && src.length * 0.75 <= RICH_MAX_BYTES;
+    return Promise.resolve(ok ? src : null);
+  }
+  function spare() { return spareFiles.length ? richReadFile(spareFiles.shift()) : Promise.resolve(null); }
+  if (!/^(https?:)?\/[^\/]|^https?:\/\//i.test(src)) return spare();
+  return fetch(src, { credentials: "same-origin" })
+    .then(function (response) { if (!response.ok) throw new Error(); return response.blob(); })
+    .then(richReadFile)
+    .catch(function () { return null; })
+    .then(function (result) { return result || spare(); });
+}
 
 function richInit(root) {
   (root || document).querySelectorAll("[data-rich-editor]:not([data-ready])").forEach(function (box) {
@@ -106,12 +167,14 @@ function richInit(root) {
       setTimeout(function () { error.hidden = true; }, 6000);
     }
     function insertNode(node) {
+      var last = node.nodeType === 11 ? node.lastChild : node;  // fragment : curseur après son contenu
+      if (!last) return;
       var selection = window.getSelection();
       if (selection.rangeCount && area.contains(selection.getRangeAt(0).commonAncestorContainer)) {
         var range = selection.getRangeAt(0);
         range.deleteContents();
         range.insertNode(node);
-        range.setStartAfter(node);
+        range.setStartAfter(last);
         range.collapse(true);
         selection.removeAllRanges();
         selection.addRange(range);
@@ -135,12 +198,53 @@ function richInit(root) {
       });
     }
 
+    // Texte et images collés ensemble (page web, e-mail, autre ticket…) : le texte est repris
+    // sans mise en forme et chaque image est intégrée à sa place.
+    function insertMixed(tokens, spareFiles) {
+      var fragment = document.createDocumentFragment();
+      var pending = [];
+      tokens.forEach(function (token) {
+        if (typeof token === "string") { fragment.appendChild(document.createTextNode(token)); return; }
+        var slot = document.createElement("span");
+        slot.className = "rich-pending";
+        slot.textContent = "[image en cours de copie…]";
+        fragment.appendChild(slot);
+        pending.push({ slot: slot, token: token });
+      });
+      insertNode(fragment);
+      var missing = 0;
+      var chain = Promise.resolve();
+      pending.forEach(function (item) {  // une à une : l'ordre des images de secours est garanti
+        chain = chain.then(function () { return richImageData(item.token.src, spareFiles); }).then(function (src) {
+          if (src) {
+            var img = document.createElement("img");
+            img.src = src;
+            img.alt = item.token.alt || "Image collée";
+            item.slot.replaceWith(img);
+          } else {
+            missing += 1;
+            item.slot.remove();
+          }
+        });
+      });
+      chain.then(function () {
+        sync();
+        if (missing) {
+          fail(missing + (missing > 1 ? " images n'ont pas pu être copiées" : " image n'a pas pu être copiée") +
+            " (image protégée ou fichier local) : copiez-la puis collez-la seule, ou utilisez « Insérer une image ».");
+        }
+      });
+    }
+
     area.addEventListener("input", sync);
     area.addEventListener("paste", function (event) {
       var data = event.clipboardData;
       if (!data) return;
       var images = Array.prototype.filter.call(data.files || [], function (f) { return f.type.indexOf("image/") === 0; });
+      var html = data.getData("text/html");
       event.preventDefault();
+      var tokens = html && /<img[\s>]/i.test(html) ? richTokens(html) : [];
+      if (tokens.some(function (t) { return typeof t !== "string"; })) { insertMixed(tokens, images); return; }
       if (images.length) { insertImages(images); return; }
       // Texte collé sans mise en forme (évite le HTML parasite des traitements de texte).
       insertNode(document.createTextNode(data.getData("text/plain")));

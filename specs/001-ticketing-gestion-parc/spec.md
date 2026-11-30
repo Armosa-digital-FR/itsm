@@ -88,6 +88,14 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-11-30 (retour : coller un texte qui contient des images)
+
+- Q: Un texte copié avec ses images (page web, e-mail, autre ticket) perd ses images au
+  collage : que faire ? → A: Le collage reprend le texte sans mise en forme (paragraphes et
+  retours à la ligne conservés) et intègre chaque image à sa place. Une image que le
+  navigateur ne peut pas lire (site externe protégé, fichier local Word/Outlook) est remplacée
+  par l'image fournie à part par le presse-papiers s'il y en a une, sinon signalée.
+
 ### Session 2026-11-30 (retour : supprimer un ticket)
 
 - Q: Peut-on supprimer un ticket comme s'il n'avait jamais été créé ? → A: Oui : tout
@@ -394,7 +402,10 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   glisser-déposer ou bouton dédié (PNG, JPEG, GIF, WebP ; 10 Mo par image, 20 images au plus) ;
   les images sont conservées comme pièces jointes protégées du ticket et affichées à leur
   place sur la fiche ; une note externe est envoyée avec ses images intégrées au corps de
-  l'e-mail. Le contenu est assaini côté serveur (aucun script, aucune image SVG).
+  l'e-mail. Le contenu est assaini côté serveur (aucun script, aucune image SVG). Un contenu
+  collé qui mêle texte et images garde son texte, sans mise en forme mais avec ses retours à la
+  ligne, et ses images à leur place ; une image impossible à récupérer est signalée à
+  l'utilisateur, qui peut la coller seule ou l'insérer par le bouton.
 - **FR-014d**: Une note interne DOIT pouvoir interpeller un ou plusieurs techniciens en les
   citant par « @ » : en tapant « @ », la zone de saisie propose les techniciens et
   administrateurs actifs (hors soi-même) ; « @Prénom Nom », « @partie-locale-de-l'e-mail » et
