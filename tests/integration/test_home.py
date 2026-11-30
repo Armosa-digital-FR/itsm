@@ -1,5 +1,7 @@
 """Page d'accueil et tableau de bord des tickets (FR-081)."""
 
+from datetime import timedelta
+
 import pytest
 from django.utils import timezone
 
@@ -40,6 +42,27 @@ def test_tableau_de_bord_tickets(technician_client, technician):
     assert data["counts"]["resolus_semaine"] == 1
     assert "À prendre" in content and "Le mien" in content
     assert "/tickets/?onglet=a_traiter" in content
+
+
+def test_prochaines_echeances_colonnes(technician_client):
+    now = timezone.now()
+    late = TicketFactory(title="En retard", ack_due_at=now - timedelta(minutes=5))
+    soon = TicketFactory(title="À venir", ack_due_at=now + timedelta(hours=2))
+    content = technician_client.get("/").content.decode()
+    block = content.split("Prochaines échéances à traiter")[1].split("</table>")[0]
+    headers = "<th>N°</th><th>Demande</th><th>Priorité</th><th>Échéance</th><th>Créé le</th>"
+    assert headers in block
+
+    def row(ticket):
+        return block.split(ticket.title)[1].split("</tr>")[0]
+
+    local = timezone.localtime
+    # Dépassé dès l'échéance passée, même avant le contrôle périodique ; l'heure reste visible.
+    assert 'tag-danger">Dépassé' in row(late)
+    assert f"{local(late.ack_due_at):%d/%m %H:%M}</div>" in row(late)
+    assert "Dépassé" not in row(soon)
+    assert f"{local(soon.ack_due_at):%d/%m %H:%M}</td>" in row(soon)
+    assert f"{local(soon.created_at):%d/%m %H:%M}</td>" in row(soon)  # heure de Paris
 
 
 def test_connexion_redirige_vers_l_accueil(technician_client):

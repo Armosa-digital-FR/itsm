@@ -60,11 +60,13 @@ def tickets_dashboard(request) -> dict:
         ),
         ("Résolus cette semaine", counts["resolus_semaine"], f"{base}?onglet=traites", ""),
     ]
-    upcoming = (
+    upcoming = list(
         Ticket.objects.filter(status=S.CREE)
         .select_related("requester", "subsidiary", "site")
         .order_by("ack_due_at", "created_at")[:5]
     )
+    for ticket in upcoming:  # dépassé dès l'échéance, sans attendre le contrôle périodique
+        ticket.overdue = ticket.ack_breached or bool(ticket.ack_due_at and ticket.ack_due_at <= now)
     mine = (
         Ticket.objects.filter(open_q, assignee=request.user)
         .select_related("requester")

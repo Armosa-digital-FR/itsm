@@ -281,6 +281,9 @@ mark { background: var(--accent-200); color: var(--tiber); padding: 0 2px; }
 .kpi-danger { border-top-color: var(--danger); }
 .kpi-danger .value { color: var(--danger); }
 .dash-lists { margin-top: var(--space-4); }
+.dash-lists .card { min-width: 0; }
+.dash-scroll { overflow-x: auto; }  /* tableau à 5 colonnes : défilement sur mobile */
+.dash-scroll td:nth-child(2) { min-width: 200px; }
 
 /* ---------- Connexion et bandeau de développement ---------- */
 
