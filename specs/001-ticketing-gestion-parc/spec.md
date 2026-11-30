@@ -415,7 +415,9 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   ligne, et ses images à leur place ; une image d'un autre site que le navigateur ne peut pas
   lire est téléchargée par le serveur (http(s) sur ports standard, hôte résolu uniquement vers
   des adresses publiques et revérifié à la connexion, 3 redirections au plus, 10 s, 10 Mo,
-  image valide uniquement). Une image impossible à récupérer est signalée à l'utilisateur, qui
+  image valide uniquement, son format étant reconnu au contenu et non au type annoncé — Atera
+  stocke ses images sur Azure Blob, qui les sert en `application/octet-stream`). Une image
+  impossible à récupérer est signalée à l'utilisateur, qui
   peut la coller seule ou l'insérer par le bouton.
 - **FR-014d**: Une note interne DOIT pouvoir interpeller un ou plusieurs techniciens en les
   citant par « @ » : en tapant « @ », la zone de saisie propose les techniciens et

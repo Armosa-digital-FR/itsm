@@ -67,6 +67,8 @@ def test_coller_texte_et_images(logged_page):
     expect(page.locator(".msg img")).to_have_count(3)
     note = TicketNote.objects.get(ticket=ticket)
     assert note.attachments.count() == 3 and "Étape 2" in note.body_text
+    # Retours à la ligne en vrais <br> : conservés à l'affichage et dans les e-mails.
+    assert "<br>" in note.body_html and "Étape 1 : ouvrir Paramètres\n" in note.body_text
 
 
 def test_image_inaccessible_signalee(logged_page):
