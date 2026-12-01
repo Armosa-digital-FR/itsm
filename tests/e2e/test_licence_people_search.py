@@ -1,14 +1,19 @@
-"""Fiche licence : personnes ajoutées par recherche plutôt que dans une longue liste (FR-064c)."""
+"""Licence : personnes ajoutées par recherche dans le tableau, en direct (FR-064c)."""
 
 import pytest
 from playwright.sync_api import expect
 
-from tests.factories import DirectoryUserFactory, LicenceFactory, SubsidiaryFactory
+from inventory.models import Licence
+from tests.factories import DirectoryUserFactory, SubsidiaryFactory
 
 pytestmark = [pytest.mark.e2e]
 
 
-def test_ajout_et_retrait_par_recherche(logged_page):
+def rows(page):
+    return page.locator("#licence-holders-table tbody tr td:first-child")
+
+
+def test_creation_puis_fiche(logged_page):
     page = logged_page
     elevage = SubsidiaryFactory(name="Armosa Élevage")
     camille = DirectoryUserFactory(
@@ -18,31 +23,49 @@ def test_ajout_et_retrait_par_recherche(logged_page):
     julie = DirectoryUserFactory(
         display_name="Julie Conseil", email="julie@exemple.fr", subsidiary=None, site=None
     )
-    hugo = DirectoryUserFactory(display_name="Hugo Girard")
-    licence = LicenceFactory(name="Claude", seats=5)
-    licence.assigned_users.add(hugo)
-    page.goto(f"{page.base_url}/licences/{licence.pk}/")
+    hugo = DirectoryUserFactory(display_name="Hector Vidal", subsidiary=elevage)
+    page.goto(f"{page.base_url}/licences/new/")
 
-    search = page.get_by_label("Utilisateurs")
-    expect(page.locator("#id_assigned_users")).to_be_hidden()
-    chips = page.locator(".multi-pick-chip")
-    expect(chips).to_have_text(["Hugo Girard×"])
+    # Création : recherche sans accents sur plusieurs mots ; Entrée prend la 1re suggestion.
+    add = page.get_by_label("Ajouter une personne")
+    add.fill("cami mart")
+    expect(page.locator(".people-add-result")).to_have_count(1)
+    expect(page.locator(".people-add-result")).to_contain_text("Armosa Élevage")
+    add.press("Enter")
+    expect(rows(page)).to_have_text(["Camille Martin"])
+    add = page.get_by_label("Ajouter une personne")
+    expect(add).to_be_focused()  # on enchaîne
+    add.fill("exemple.fr")
+    expect(page.locator(".people-add-result")).to_have_count(1)
+    add.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(rows(page)).to_have_text(["Camille Martin", "Julie Conseil"])
+    expect(page.locator(".people-groups")).to_contain_text("Invités")
+    page.get_by_role("button", name="Retirer Camille Martin").click()
+    expect(rows(page)).to_have_text(["Julie Conseil"])
+    assert not Licence.objects.exists()
 
-    # Recherche sans accents, sur plusieurs mots, nom ou e-mail ; détail affiché.
-    search.fill("cami mart")
-    options = page.locator("#id_assigned_users_menu [role=option]")
-    expect(options).to_have_count(1)
-    expect(options.first).to_contain_text("camille.martin@armosa.test · Armosa Élevage")
-    search.press("Enter")  # choisit, n'envoie pas le formulaire
-    expect(search).to_have_value("")
+    page.get_by_label("Nom", exact=True).fill("Claude")
+    page.get_by_label("Nombre de postes").fill("2")
+    page.get_by_role("button", name="Créer la licence").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Claude")
+    licence = Licence.objects.get()
+    assert list(licence.assigned_users.all()) == [julie]
 
-    search.fill("exemple.fr")
-    expect(options.first).to_contain_text("Invités")
-    options.first.click()
+    # Fiche : chaque ajout est enregistré tout de suite ; compteur et historique suivent.
+    add = page.get_by_label("Ajouter une personne")
+    add.fill("hector")
+    page.locator(".people-add-result").first.click()
+    expect(rows(page)).to_have_text(["Hector Vidal", "Julie Conseil"])
+    expect(page.locator("#licence-state")).to_contain_text("2 / 2 postes")
+    expect(page.locator("#licence-events")).to_contain_text("ajout de Hector Vidal")
+    page.get_by_label("Ajouter une personne").fill("camille m")
+    page.locator(".people-add-result").first.click()
+    expect(page.locator("#licence-state")).to_contain_text("Dépassement")
+    assert set(licence.assigned_users.all()) == {julie, hugo, camille}
 
-    page.get_by_role("button", name="Retirer Hugo Girard").click()
-    expect(chips).to_have_text(["Camille Martin×", "Julie Conseil×"])
-
-    page.get_by_role("button", name="Enregistrer").click()
-    expect(page.locator(".messages, [role=status]").first).to_contain_text("Licence mise à jour")
-    assert set(licence.assigned_users.all()) == {camille, julie}
+    page.get_by_role("link", name="Invités").click()
+    expect(rows(page)).to_have_text(["Julie Conseil"])
+    page.get_by_role("button", name="Retirer Julie Conseil").click()
+    expect(page.locator("#licence-state")).to_contain_text("2 / 2 postes")
+    assert set(licence.assigned_users.all()) == {hugo, camille}

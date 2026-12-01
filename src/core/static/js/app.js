@@ -688,3 +688,40 @@ function multiPickInit(root) {
 }
 document.addEventListener("DOMContentLoaded", function () { multiPickInit(document); });
 document.addEventListener("htmx:load", function (event) { multiPickInit(event.target); });
+
+// « Ajouter une personne » d'une licence (FR-064c) : Entrée prend la première suggestion,
+// les flèches parcourent la liste, Échap ou un clic ailleurs la referme.
+function peopleAddParts(target) {
+  var box = target.closest && target.closest(".people-add");
+  if (!box) return null;
+  return {
+    box: box,
+    input: box.querySelector('input[type="search"]'),
+    results: box.querySelector("#people-add-results"),
+    items: Array.prototype.slice.call(box.querySelectorAll(".people-add-result")),
+  };
+}
+document.addEventListener("keydown", function (event) {
+  var parts = peopleAddParts(event.target);
+  if (!parts) return;
+  var i = parts.items.indexOf(event.target);
+  if (event.key === "Enter" && event.target === parts.input) {
+    if (parts.items.length) { event.preventDefault(); parts.items[0].click(); }
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!parts.items.length) return;
+    event.preventDefault();
+    var next = event.key === "ArrowDown" ? i + 1 : i - 1;
+    if (next < 0) parts.input.focus();
+    else parts.items[Math.min(next, parts.items.length - 1)].focus();
+  } else if (event.key === "Escape") {
+    parts.results.replaceChildren();
+    parts.input.focus();
+  }
+});
+document.addEventListener("mousedown", function (event) {
+  if (event.target.closest(".people-add-result")) event.preventDefault();  // garde le focus
+});
+document.addEventListener("focusout", function (event) {
+  var parts = peopleAddParts(event.target);
+  if (parts && !parts.box.contains(event.relatedTarget)) parts.results.replaceChildren();
+});

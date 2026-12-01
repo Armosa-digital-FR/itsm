@@ -5,9 +5,11 @@ import csv
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from core.auth import technician_required
 from directory.models import DirectoryUser
@@ -201,15 +203,52 @@ def licence_list(request):
     return render(request, "inventory/licence_list.html", {"licences": rows})
 
 
+def _draft_people(values):
+    """Personnes choisies sur une licence pas encore créée (champs cachés `assigned_users`)."""
+    ids = {int(v) for v in values if str(v).isdigit()}
+    return DirectoryUser.objects.filter(pk__in=ids, is_active=True)
+
+
+def _people_context(request, licence, people, *, notice="", focus=False) -> dict:
+    """Section « Personnes » (FR-064b/c), commune à la création et à la fiche d'une licence."""
+    groups = licences.holders_by_entity(people)
+    entity = request.GET.get("entite", "")
+    if licence is None or entity not in {g["key"] for g in groups}:
+        entity = ""
+    search = request.GET.get("q", "").strip() if licence is not None else ""
+    if licence is not None:
+        licence.state = licences.licence_state(licence)
+    return {
+        "licence": licence,
+        "draft": licence is None,
+        "can_edit": licence is None or not licence.is_microsoft,
+        "groups": groups,
+        "entity": entity,
+        "search": search,
+        "holders_total": sum(g["count"] for g in groups),
+        "holders": licences.holders(people, entity, search),
+        "chosen": people.values_list("pk", flat=True) if licence is None else [],
+        "equipment_count": licence.assigned_equipment.count() if licence is not None else 0,
+        "people_url": reverse("inventory:licence_people", args=[licence.pk])
+        if licence is not None
+        else reverse("inventory:licence_people_draft"),
+        "notice": notice,
+        "focus": focus,
+    }
+
+
 @technician_required
 def licence_new(request):
     form = LicenceForm(request.POST or None)
+    people = _draft_people(request.POST.getlist("assigned_users"))
     if request.method == "POST" and form.is_valid():
         licence = form.save()
+        licence.assigned_users.set(people)
         svc.record_event(licence, "creation", request.user, "", licence.name)
         messages.success(request, f"Licence « {licence} » créée.")
         return redirect("inventory:licence_detail", pk=licence.pk)
-    return render(request, "inventory/licence_form.html", {"form": form, "licence": None})
+    context = {"form": form, **_people_context(request, None, people)}
+    return render(request, "inventory/licence_form.html", context)
 
 
 @technician_required
@@ -221,23 +260,75 @@ def licence_detail(request, pk: int):
         svc.record_event(licence, "modification", request.user, "", ", ".join(form.changed_data))
         messages.success(request, "Licence mise à jour.")
         return redirect("inventory:licence_detail", pk=pk)
-    licence.state = licences.licence_state(licence)
-    groups = licences.holders_by_entity(licence)
-    entity = request.GET.get("entite", "")
-    if entity not in {g["key"] for g in groups}:
-        entity = ""
-    search = request.GET.get("q", "").strip()
-    context = {
-        "form": form,
-        "licence": licence,
-        "groups": groups,
-        "entity": entity,
-        "search": search,
-        "holders_total": sum(g["count"] for g in groups),
-        "holders": licences.holders(licence, entity, search),
-        "equipment_count": licence.assigned_equipment.count(),
-        "events": licence.events.select_related("actor__directory_user").order_by("-at"),
-    }
+    context = _people_context(request, licence, licence.assigned_users.all())
     if is_htmx(request) and request.method == "GET":
         return render(request, "inventory/partials/licence_holders.html", context)
+    context["form"] = form
+    context["events"] = licence.events.select_related("actor__directory_user").order_by("-at")
     return render(request, "inventory/licence_form.html", context)
+
+
+@technician_required
+@require_POST
+def licence_people(request, pk: int | None = None):
+    """Ajoute ou retire une personne (FR-064c). Sur une licence existante, c'est enregistré
+    tout de suite et historisé ; à la création, seule la liste affichée change (elle est
+    enregistrée avec la licence)."""
+    licence = get_object_or_404(Licence, pk=pk) if pk is not None else None
+    if licence is not None and licence.is_microsoft:
+        return HttpResponseBadRequest("Personnes synchronisées depuis Microsoft 365.")
+    value = request.POST.get("person", "")
+    action = request.POST.get("action")
+    if not value.isdigit() or action not in ("add", "remove"):
+        return HttpResponseBadRequest("Demande invalide.")
+    person = get_object_or_404(DirectoryUser, pk=int(value))
+    if licence is not None:
+        assigned = licence.assigned_users.filter(pk=person.pk).exists()
+        if action == "add" and not assigned and person.is_active:
+            licence.assigned_users.add(person)
+            svc.record_event(licence, "affectation", request.user, "", f"ajout de {person}")
+        elif action == "remove" and assigned:
+            licence.assigned_users.remove(person)
+            svc.record_event(licence, "affectation", request.user, "", f"retrait de {person}")
+        people = licence.assigned_users.all()
+    else:
+        ids = set(
+            _draft_people(request.POST.getlist("assigned_users")).values_list("pk", flat=True)
+        )
+        if action == "add" and person.is_active:
+            ids.add(person.pk)
+        else:
+            ids.discard(person.pk)
+        people = DirectoryUser.objects.filter(pk__in=ids)
+    notice = f"{'Ajout' if action == 'add' else 'Retrait'} : {person}."
+    if not is_htmx(request):
+        messages.success(request, notice)
+        return (
+            redirect("inventory:licence_detail", pk=pk) if pk else redirect("inventory:licence_new")
+        )
+    context = _people_context(request, licence, people, notice=notice, focus=action == "add")
+    context["oob"] = True
+    if licence is not None:
+        context["events"] = licence.events.select_related("actor__directory_user").order_by("-at")
+    return render(request, "inventory/partials/licence_holders.html", context)
+
+
+@technician_required
+def licence_people_search(request):
+    """Suggestions pour « Ajouter une personne » : personnes actives pas encore sur la licence."""
+    licence = None
+    if request.GET.get("licence", "").isdigit():
+        licence = get_object_or_404(Licence, pk=int(request.GET["licence"]))
+    if licence is not None:
+        exclude = licence.assigned_users.values_list("pk", flat=True)
+    else:
+        exclude = _draft_people(request.GET.getlist("assigned_users")).values_list("pk", flat=True)
+    query = request.GET.get("q", "")
+    context = {
+        "people": licences.candidates(query, exclude),
+        "query": query.strip(),
+        "people_url": reverse("inventory:licence_people", args=[licence.pk])
+        if licence is not None
+        else reverse("inventory:licence_people_draft"),
+    }
+    return render(request, "inventory/partials/licence_people_results.html", context)

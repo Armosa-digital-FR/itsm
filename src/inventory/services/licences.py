@@ -6,6 +6,7 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from core.models import Settings
+from directory.models import DirectoryUser
 from inventory.models import Licence
 
 
@@ -61,19 +62,18 @@ def alerts_queryset():
 
 GUESTS = "invites"
 GUESTS_LABEL = "Invités"
+SEARCH_LIMIT = 10
 
 
-def holders_by_entity(licence: Licence) -> list[dict]:
-    """Postes occupés par des personnes, regroupés par entité (FR-064b).
+def holders_by_entity(people) -> list[dict]:
+    """Personnes occupant un poste, regroupées par entité (FR-064b).
 
-    Une personne sans entité (compte invité, prestataire…) est comptée dans « Invités », placé
-    en dernier ; les entités sont triées du plus grand nombre de postes au plus petit.
+    `people` : les personnes d'une licence (`licence.assigned_users.all()`) ou celles choisies
+    sur une licence pas encore créée. Une personne sans entité (compte invité, prestataire…)
+    est comptée dans « Invités », placé en dernier ; les entités sont triées du plus grand
+    nombre de postes au plus petit.
     """
-    rows = (
-        licence.assigned_users.values("subsidiary", "subsidiary__name")
-        .annotate(count=Count("pk"))
-        .order_by()
-    )
+    rows = people.values("subsidiary", "subsidiary__name").annotate(count=Count("pk")).order_by()
     groups = [
         {"key": str(row["subsidiary"]), "label": row["subsidiary__name"], "count": row["count"]}
         for row in rows
@@ -86,17 +86,27 @@ def holders_by_entity(licence: Licence) -> list[dict]:
     return groups
 
 
-def holders(licence: Licence, entity: str = "", search: str = ""):
-    """Personnes de la licence, filtrées par entité (pk ou « invites ») et par nom ou e-mail."""
-    people = licence.assigned_users.select_related("subsidiary", "site").order_by(
-        "display_name", "email"
-    )
-    if entity == GUESTS:
-        people = people.filter(subsidiary__isnull=True)
-    elif entity.isdigit():
-        people = people.filter(subsidiary_id=int(entity))
+def _matching(people, search: str):
     for word in search.split():
         people = people.filter(
             Q(display_name__icontains=word) | Q(email__icontains=word) | Q(upn__icontains=word)
         )
     return people
+
+
+def holders(people, entity: str = "", search: str = ""):
+    """Personnes filtrées par entité (pk ou « invites ») et par nom ou e-mail."""
+    people = people.select_related("subsidiary", "site").order_by("display_name", "email")
+    if entity == GUESTS:
+        people = people.filter(subsidiary__isnull=True)
+    elif entity.isdigit():
+        people = people.filter(subsidiary_id=int(entity))
+    return _matching(people, search)
+
+
+def candidates(search: str, exclude):
+    """Personnes actives à ajouter (FR-064c) : 2 caractères minimum, 10 résultats au plus."""
+    if len(search.strip()) < 2:
+        return DirectoryUser.objects.none()
+    people = DirectoryUser.objects.filter(is_active=True).exclude(pk__in=exclude)
+    return holders(people, search=search)[:SEARCH_LIMIT]

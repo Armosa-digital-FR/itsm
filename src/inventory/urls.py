@@ -14,4 +14,11 @@ urlpatterns = [
     path("licences/", views.licence_list, name="licence_list"),
     path("licences/new/", views.licence_new, name="licence_new"),
     path("licences/<int:pk>/", views.licence_detail, name="licence_detail"),
+    path("licences/<int:pk>/personnes/", views.licence_people, name="licence_people"),
+    path("licences/new/personnes/", views.licence_people, name="licence_people_draft"),
+    path(
+        "licences/personnes/recherche/",
+        views.licence_people_search,
+        name="licence_people_search",
+    ),
 ]

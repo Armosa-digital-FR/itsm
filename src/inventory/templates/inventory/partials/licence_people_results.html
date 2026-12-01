@@ -1,0 +1,9 @@
+{% if people %}
+<ul class="people-add-results" aria-label="Personnes trouvées">
+  {% for p in people %}
+  <li><button type="button" class="people-add-result" hx-post="{{ people_url }}" hx-vals='{"action": "add", "person": "{{ p.pk }}"}' hx-include="#people-ids" hx-target="#licence-holders" hx-swap="outerHTML">
+    <span>{{ p }}</span><span class="muted">{{ p.email|default:p.upn }} · {{ p.subsidiary|default:"Invités" }}</span>
+  </button></li>
+  {% endfor %}
+</ul>
+{% elif query|length >= 2 %}<p class="muted people-add-empty">Aucune personne active ne correspond (ou déjà ajoutée).</p>{% endif %}

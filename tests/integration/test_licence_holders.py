@@ -33,31 +33,32 @@ def licence():
 
 
 def test_repartition_par_entite(licence):
-    groups = holders_by_entity(licence)
+    people = licence.assigned_users.all()
+    groups = holders_by_entity(people)
     assert [(g["label"], g["count"]) for g in groups] == [
         ("Armosa Élevage", 2),
         ("Armosa Pest Control", 1),
         ("Invités", 1),  # sans entité, toujours en dernier
     ]
     elevage, _, guests = groups
-    assert [p.display_name for p in holders(licence, elevage["key"])] == [
+    assert [p.display_name for p in holders(people, elevage["key"])] == [
         "Camille Martin",
         "Hugo Girard",
     ]
-    assert [p.display_name for p in holders(licence, guests["key"])] == ["Julie Conseil"]
-    assert [p.display_name for p in holders(licence, search="exemple.fr")] == ["Julie Conseil"]
-    assert [p.display_name for p in holders(licence, elevage["key"], "hugo gir")] == ["Hugo Girard"]
-    assert holders(licence).count() == 4
+    assert [p.display_name for p in holders(people, guests["key"])] == ["Julie Conseil"]
+    assert [p.display_name for p in holders(people, search="exemple.fr")] == ["Julie Conseil"]
+    assert [p.display_name for p in holders(people, elevage["key"], "hugo gir")] == ["Hugo Girard"]
+    assert holders(people).count() == 4
 
 
 def test_sans_personne():
-    assert holders_by_entity(LicenceFactory()) == []
+    assert holders_by_entity(LicenceFactory().assigned_users.all()) == []
 
 
 def test_fiche_licence(technician_client, licence):
     url = reverse("inventory:licence_detail", args=[licence.pk])
     content = technician_client.get(url).content.decode()
-    assert "Postes par entité" in content
+    assert "Ajouter une personne" in content
     assert "4 personnes sur 10 postes, plus 1 équipement." in content
     assert 'aria-current="page">Toutes<span class="tab-count">4</span>' in content
     assert "Invités" in content and "Inactif" in content  # Hugo, parti : poste à récupérer
@@ -84,4 +85,4 @@ def test_licence_sans_personne(technician_client):
     licence.assigned_equipment.add(EquipmentFactory())
     url = reverse("inventory:licence_detail", args=[licence.pk])
     content = technician_client.get(url).content.decode()
-    assert "Aucune personne n'occupe de poste ; 1 équipement en occupe." in content
+    assert "Aucune personne pour l'instant ; 1 équipement occupe un poste." in content

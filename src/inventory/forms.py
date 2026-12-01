@@ -1,7 +1,6 @@
 """Formulaires du parc et des licences."""
 
 from django import forms
-from django.db.models import Q
 
 from directory.models import DirectoryUser, Site, Subsidiary
 
@@ -141,12 +140,6 @@ class EquipmentAssignForm(forms.Form):
     )
 
 
-def _person_detail(person: DirectoryUser) -> str:
-    subsidiary = str(person.subsidiary) if person.subsidiary else "Invités"
-    state = "" if person.is_active else "inactif"
-    return " · ".join(filter(None, [person.email or person.upn, subsidiary, state]))
-
-
 def _equipment_detail(item: Equipment) -> str:
     return " · ".join(filter(None, [str(item.type), item.serial_number]))
 
@@ -171,6 +164,9 @@ class SearchSelectMultiple(forms.SelectMultiple):
 
 
 class LicenceForm(forms.ModelForm):
+    """Les personnes ne sont pas dans ce formulaire : elles se gèrent dans le tableau de la
+    page (FR-064c, vue `licence_people`)."""
+
     class Meta:
         model = Licence
         fields = [
@@ -179,14 +175,12 @@ class LicenceForm(forms.ModelForm):
             "seats",
             "expires_at",
             "subsidiary",
-            "assigned_users",
             "assigned_equipment",
             "notes",
         ]
         widgets = {
             "expires_at": DATE["widget"],
             "notes": forms.Textarea(attrs={"rows": 3}),
-            "assigned_users": SearchSelectMultiple(_person_detail, "Nom ou e-mail…"),
             "assigned_equipment": SearchSelectMultiple(
                 _equipment_detail, "Nom ou numéro de série…"
             ),
@@ -194,26 +188,10 @@ class LicenceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        people = DirectoryUser.objects.select_related("subsidiary")
-        # Les personnes parties restent dans la liste tant qu'elles occupent un poste : un
-        # enregistrement ne les retire pas sans qu'on l'ait demandé.
-        kept = (
-            Q(is_active=True) | Q(pk__in=self.instance.assigned_users.all())
-            if self.instance.pk
-            else Q(is_active=True)
-        )
-        self.fields["assigned_users"].queryset = people.filter(kept)
         self.fields["assigned_equipment"].queryset = Equipment.objects.select_related("type")
         self.fields["subsidiary"].empty_label = "—"
-        self.fields["assigned_users"].required = False
         self.fields["assigned_equipment"].required = False
-        if self.instance.is_microsoft:  # FR-064a : postes et personnes suivent le tenant
-            self.fields["assigned_users"].queryset = people
-            for name in ("vendor", "seats", "assigned_users"):
+        if self.instance.is_microsoft:  # FR-064a : les postes suivent le tenant
+            for name in ("vendor", "seats"):
                 self.fields[name].disabled = True
             self.fields["seats"].help_text = "Synchronisé depuis Microsoft 365 (postes achetés)."
-            self.fields[
-                "assigned_users"
-            ].help_text = (
-                "Synchronisé depuis Microsoft 365 : les attributions se gèrent dans Entra."
-            )
