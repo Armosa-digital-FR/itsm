@@ -487,6 +487,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T152 [US4] Fiche licence : éditeur, postes et utilisateurs en lecture seule pour une licence Microsoft ; repère « Microsoft 365 » dans la liste et la fiche ; documentation des autorisations (`deploy/`, `graph-integration.md`)
 - [X] T153 Tests : `tests/integration/test_microsoft_licences.py`
 - [ ] T154 Recette : ajouter `Organization.Read.All` à l'application Graph, lancer « Licences Microsoft » depuis l'administration (Synchronisations) et contrôler la liste des licences
+- [X] T155 [US4] Fiche licence : section « Postes par entité » (`licences.holders_by_entity`, `licences.holders`), onglets par entité avec compteurs, « Invités » pour les personnes sans entité, recherche nom / e-mail en HTMX, comptes inactifs signalés (FR-064b)
+- [X] T156 Tests : `tests/integration/test_licence_holders.py`
 
 ---
 

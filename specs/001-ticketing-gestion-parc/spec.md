@@ -95,6 +95,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   une licence par produit souscrit, postes achetés et personnes attribuées suivent Entra ; nom,
   expiration, entité, équipements et notes restent modifiables dans l'ITSM. Nouvelle
   autorisation d'application : `Organization.Read.All`.
+- Q: Comment voir l'occupation d'une licence par entité ? → A: La fiche licence affiche les
+  postes occupés par entité, filtrables, avec recherche ; une personne sans entité est comptée
+  dans « Invités ».
 
 ### Session 2026-12-01 (retour : coller une description Atera)
 
@@ -578,6 +581,10 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   équipements et les notes restent modifiables ; éditeur, postes et utilisateurs ne le sont
   pas. Un produit qui n'est plus souscrit est retiré, seulement après une synchronisation
   complète réussie ; les licences saisies à la main ne sont jamais modifiées.
+- **FR-064b**: La fiche d'une licence DOIT montrer le nombre de postes occupés par entité (entité
+  de la personne dans l'annuaire ; une personne sans entité est comptée dans « Invités ») et
+  permettre de filtrer la liste des personnes par entité et de la chercher par nom ou e-mail ;
+  les comptes désactivés y sont signalés (poste à récupérer).
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
 

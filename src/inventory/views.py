@@ -222,14 +222,22 @@ def licence_detail(request, pk: int):
         messages.success(request, "Licence mise à jour.")
         return redirect("inventory:licence_detail", pk=pk)
     licence.state = licences.licence_state(licence)
-    return render(
-        request,
-        "inventory/licence_form.html",
-        {
-            "form": form,
-            "licence": licence,
-            "users": licence.assigned_users.select_related("subsidiary", "site"),
-            "equipment": licence.assigned_equipment.select_related("type", "site"),
-            "events": licence.events.select_related("actor__directory_user").order_by("-at"),
-        },
-    )
+    groups = licences.holders_by_entity(licence)
+    entity = request.GET.get("entite", "")
+    if entity not in {g["key"] for g in groups}:
+        entity = ""
+    search = request.GET.get("q", "").strip()
+    context = {
+        "form": form,
+        "licence": licence,
+        "groups": groups,
+        "entity": entity,
+        "search": search,
+        "holders_total": sum(g["count"] for g in groups),
+        "holders": licences.holders(licence, entity, search),
+        "equipment_count": licence.assigned_equipment.count(),
+        "events": licence.events.select_related("actor__directory_user").order_by("-at"),
+    }
+    if is_htmx(request) and request.method == "GET":
+        return render(request, "inventory/partials/licence_holders.html", context)
+    return render(request, "inventory/licence_form.html", context)
