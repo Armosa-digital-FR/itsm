@@ -534,3 +534,157 @@ document.addEventListener("focusout", function (event) {
   if (mention.menu && event.target === mention.area) mentionClose();
 });
 document.addEventListener("htmx:beforeSwap", mentionClose);
+
+// Choix multiple avec recherche (FR-064c), ex. personnes d'une licence : la liste d'origine
+// reste dans la page, masquée, et c'est elle qui est envoyée ; on affiche les éléments choisis
+// en étiquettes et on trouve les autres en tapant leur nom ou leur texte secondaire (e-mail…).
+var MULTI_PICK_LIMIT = 30;
+
+function multiPickInit(root) {
+  root.querySelectorAll("select[multiple][data-multi-pick]").forEach(function (select) {
+    if (select.dataset.multiPickReady) return;
+    select.dataset.multiPickReady = "1";
+    var options = Array.prototype.slice.call(select.options);
+    var text = function (o) { return mentionFold(o.text + " " + (o.dataset.detail || "")); };
+    var box = document.createElement("div");
+    box.className = "multi-pick";
+    var chips = document.createElement("ul");
+    chips.className = "multi-pick-chips";
+    box.appendChild(chips);
+    select.hidden = true;
+    select.after(box);
+    var input = null, menu = null, matches = [], active = 0;
+
+    function renderChips() {
+      chips.replaceChildren();
+      var chosen = options.filter(function (o) { return o.selected; });
+      chosen.forEach(function (o) {
+        var chip = document.createElement("li");
+        chip.className = "multi-pick-chip";
+        chip.title = o.dataset.detail || "";
+        chip.textContent = o.text;
+        if (!select.disabled) {
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Retirer " + o.text);
+          remove.addEventListener("click", function () {
+            o.selected = false;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            renderChips();
+            if (input) input.focus();
+          });
+          chip.appendChild(remove);
+        }
+        chips.appendChild(chip);
+      });
+      if (!chosen.length) {
+        var empty = document.createElement("li");
+        empty.className = "muted";
+        empty.textContent = "Aucun élément choisi.";
+        chips.appendChild(empty);
+      }
+    }
+    renderChips();
+    if (select.disabled) return;
+
+    input = document.createElement("input");
+    input.type = "search";
+    input.className = "multi-pick-search";
+    input.id = select.id + "_search";
+    input.placeholder = select.dataset.placeholder || "Rechercher…";
+    input.autocomplete = "off";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-expanded", "false");
+    menu = document.createElement("ul");
+    menu.className = "multi-pick-menu";
+    menu.id = select.id + "_menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    input.setAttribute("aria-controls", menu.id);
+    box.prepend(input);
+    box.insertBefore(menu, chips);
+    var label = document.querySelector('label[for="' + select.id + '"]');
+    if (label) label.htmlFor = input.id;
+
+    function close() {
+      menu.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+    function render() {
+      menu.replaceChildren();
+      if (!matches.length) {
+        var none = document.createElement("li");
+        none.className = "muted";
+        none.textContent = "Aucun résultat.";
+        menu.appendChild(none);
+      }
+      matches.forEach(function (o, i) {
+        var item = document.createElement("li");
+        item.id = menu.id + "_" + i;
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", i === active ? "true" : "false");
+        var name = document.createElement("span");
+        name.textContent = o.text;
+        item.appendChild(name);
+        if (o.dataset.detail) {
+          var detail = document.createElement("span");
+          detail.className = "muted";
+          detail.textContent = o.dataset.detail;
+          item.appendChild(detail);
+        }
+        item.addEventListener("mousedown", function (event) { event.preventDefault(); choose(i); });
+        menu.appendChild(item);
+      });
+      if (matches[active]) input.setAttribute("aria-activedescendant", menu.id + "_" + active);
+      menu.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      var current = menu.querySelector('[aria-selected="true"]');
+      if (current) current.scrollIntoView({ block: "nearest" });
+    }
+    function search(showAll) {
+      var words = mentionFold(input.value).split(/\s+/).filter(Boolean);
+      if (!words.length && !showAll) { close(); return; }
+      matches = options.filter(function (o) {
+        if (o.selected) return false;
+        var haystack = text(o);
+        return words.every(function (w) { return haystack.indexOf(w) !== -1; });
+      }).slice(0, MULTI_PICK_LIMIT);
+      active = 0;
+      render();
+    }
+    function choose(i) {
+      var o = matches[i];
+      if (!o) return;
+      o.selected = true;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      input.value = "";
+      close();
+      renderChips();
+      input.focus();
+    }
+    input.addEventListener("input", function () { search(false); });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (menu.hidden) { search(true); return; }
+        var n = matches.length;
+        if (!n) return;
+        active = (active + (event.key === "ArrowDown" ? 1 : n - 1)) % n;
+        render();
+      } else if (event.key === "Enter") {
+        if (menu.hidden) return;
+        event.preventDefault();  // choisir, pas envoyer le formulaire
+        choose(active);
+      } else if (event.key === "Escape" && !menu.hidden) {
+        event.preventDefault();
+        close();
+      }
+    });
+    input.addEventListener("blur", close);
+  });
+}
+document.addEventListener("DOMContentLoaded", function () { multiPickInit(document); });
+document.addEventListener("htmx:load", function (event) { multiPickInit(event.target); });

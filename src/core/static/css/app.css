@@ -451,3 +451,22 @@ mark { background: var(--accent-200); color: var(--tiber); padding: 0 2px; }
 .mention-item .body { flex: 1; min-width: 0; }
 .mention-item .meta { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
 .mention-item .excerpt { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Choix multiple avec recherche (FR-064c) ---------- */
+
+.multi-pick { position: relative; }
+.multi-pick-menu { position: absolute; z-index: 20; left: 0; right: 0; max-height: 280px; overflow-y: auto;
+  margin: 0; padding: 0; list-style: none; background: var(--white); border: 1px solid var(--tiber); }
+.multi-pick-menu > li { padding: 8px 12px; font-size: 14px; }
+.multi-pick-menu [role="option"] { display: flex; flex-direction: column; cursor: pointer; font-weight: 400; }
+.multi-pick-menu [role="option"] .muted { font-size: 12px; }
+.multi-pick-menu [aria-selected="true"] { background: var(--tiber); color: var(--white); }
+.multi-pick-menu [aria-selected="true"] .muted { color: var(--mercury); }
+.multi-pick-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0;
+  max-height: 220px; overflow-y: auto; }
+.multi-pick-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px 10px;
+  background: var(--white); border: 1px solid var(--hairline); font-size: 14px; font-weight: 400; }
+.multi-pick-chip button { border: none; background: transparent; color: var(--armosa); cursor: pointer;
+  font-size: 18px; line-height: 1; min-width: 28px; min-height: 28px; }
+.multi-pick-chip button:hover, .multi-pick-chip button:focus-visible { color: var(--danger); }
+.multi-pick-chips > .muted { font-size: 14px; }

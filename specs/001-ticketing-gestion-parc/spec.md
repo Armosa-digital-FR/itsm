@@ -98,6 +98,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
 - Q: Comment voir l'occupation d'une licence par entité ? → A: La fiche licence affiche les
   postes occupés par entité, filtrables, avec recherche ; une personne sans entité est comptée
   dans « Invités ».
+- Q: Comment ajouter des personnes à une licence quand l'annuaire est long ? → A: Par une
+  recherche au fil de la frappe (nom ou e-mail) ; les personnes choisies s'affichent en
+  étiquettes, retirables une à une.
 
 ### Session 2026-12-01 (retour : coller une description Atera)
 
@@ -585,6 +588,10 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   de la personne dans l'annuaire ; une personne sans entité est comptée dans « Invités ») et
   permettre de filtrer la liste des personnes par entité et de la chercher par nom ou e-mail ;
   les comptes désactivés y sont signalés (poste à récupérer).
+- **FR-064c**: Dans le formulaire d'une licence, les personnes et équipements DOIVENT pouvoir
+  être ajoutés par recherche (nom, e-mail ou numéro de série, sans tenir compte des accents)
+  et retirés un à un, sans parcourir toute la liste ; une personne désactivée qui occupe déjà
+  un poste reste attribuée tant qu'on ne la retire pas.
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
 
