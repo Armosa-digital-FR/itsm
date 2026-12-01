@@ -72,7 +72,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET | `/inventory/<id>/` | T | US4-2 | fiche ; champs Intune affichés en lecture seule ; historique ; tickets liés ; identifiant TeamViewer avec bouton de copie |
 | POST | `/inventory/<id>/` | T | FR-062 | modification des seuls champs ITSM ; champs Intune ignorés côté serveur |
 | POST | `/inventory/<id>/assign/` | T | US4-4 | affectation / désaffectation à un utilisateur |
-| GET | `/licences/` · `/licences/<id>/` | T | FR-064 | liste avec badges d'expiration et de dépassement ; fiche avec consommateurs |
+| GET | `/licences/` · `/licences/<id>/` | T | FR-064, FR-064b | liste avec badges d'expiration et de dépassement ; fiche avec consommateurs et postes par entité (`?entite=<id>` ou `invites`, `?q=` ; HTMX : fragment de la section) |
 | GET/POST | `/licences/new/` | T | FR-064 | création |
 | GET | `/people/<entra_id>/` | T | FR-065 | fiche utilisateur : équipements, licences, tickets |
 

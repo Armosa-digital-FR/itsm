@@ -180,6 +180,13 @@ table.list td { padding: 12px var(--space-3); border-bottom: 1px solid var(--hai
 table.list tr:hover td { background: #f5f6f5; }
 table.list .num { white-space: nowrap; }
 .card table.list tr:hover td { background: transparent; }
+/* Personnes d'une licence (FR-064b) : la liste défile, la fiche reste accessible dessous. */
+.licence-holders { margin-bottom: var(--space-6); }
+.licence-holders .filters { grid-template-columns: minmax(0, 360px); }
+.licence-holders .tab-count { background: var(--white); }
+.licence-holders .tabs a[aria-current="page"] .tab-count { background: var(--tiber); }
+.holders-scroll { max-height: 420px; overflow-y: auto; }
+.holders-scroll thead th { position: sticky; top: 0; background: var(--white); z-index: 1; }
 .empty { padding: var(--space-6); text-align: center; color: var(--text-soft); }
 
 .pagination { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end;

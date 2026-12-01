@@ -57,3 +57,46 @@ def alerts_queryset():
     return with_usage().filter(
         Q(seats_used__gt=F("seats")) | Q(expires_at__isnull=False, expires_at__lte=expiry_limit())
     )
+
+
+GUESTS = "invites"
+GUESTS_LABEL = "Invités"
+
+
+def holders_by_entity(licence: Licence) -> list[dict]:
+    """Postes occupés par des personnes, regroupés par entité (FR-064b).
+
+    Une personne sans entité (compte invité, prestataire…) est comptée dans « Invités », placé
+    en dernier ; les entités sont triées du plus grand nombre de postes au plus petit.
+    """
+    rows = (
+        licence.assigned_users.values("subsidiary", "subsidiary__name")
+        .annotate(count=Count("pk"))
+        .order_by()
+    )
+    groups = [
+        {"key": str(row["subsidiary"]), "label": row["subsidiary__name"], "count": row["count"]}
+        for row in rows
+        if row["subsidiary"] is not None
+    ]
+    groups.sort(key=lambda g: (-g["count"], g["label"].lower()))
+    guests = sum(row["count"] for row in rows if row["subsidiary"] is None)
+    if guests:
+        groups.append({"key": GUESTS, "label": GUESTS_LABEL, "count": guests})
+    return groups
+
+
+def holders(licence: Licence, entity: str = "", search: str = ""):
+    """Personnes de la licence, filtrées par entité (pk ou « invites ») et par nom ou e-mail."""
+    people = licence.assigned_users.select_related("subsidiary", "site").order_by(
+        "display_name", "email"
+    )
+    if entity == GUESTS:
+        people = people.filter(subsidiary__isnull=True)
+    elif entity.isdigit():
+        people = people.filter(subsidiary_id=int(entity))
+    for word in search.split():
+        people = people.filter(
+            Q(display_name__icontains=word) | Q(email__icontains=word) | Q(upn__icontains=word)
+        )
+    return people
