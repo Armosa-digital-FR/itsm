@@ -88,6 +88,14 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-12-01 (retour : licences Microsoft 365)
+
+- Q: Comment peupler les licences Microsoft sans ressaisir un fichier Excel ? → A: Les licences
+  Microsoft 365 sont synchronisées depuis le tenant (Graph, lecture seule, toutes les heures) :
+  une licence par produit souscrit, postes achetés et personnes attribuées suivent Entra ; nom,
+  expiration, entité, équipements et notes restent modifiables dans l'ITSM. Nouvelle
+  autorisation d'application : `Organization.Read.All`.
+
 ### Session 2026-12-01 (retour : coller une description Atera)
 
 - Q: Les images d'une description copiée depuis Atera ne se collent pas (le navigateur n'a pas
@@ -562,6 +570,14 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 - **FR-064**: Chaque licence DOIT pouvoir porter un nombre de postes, une date d'expiration et
   la liste des utilisateurs ou appareils qui la consomment ; le système DOIT signaler les
   licences expirant dans les 30 jours et les dépassements de postes.
+- **FR-064a**: Les licences Microsoft 365 DOIVENT être synchronisées depuis le tenant, en
+  lecture seule et toutes les heures (et à la demande depuis l'administration) : une licence
+  par produit souscrit attribuable aux personnes, avec pour postes les unités actives et en
+  période de grâce, et pour utilisateurs les personnes de l'annuaire qui ont ce produit dans
+  Entra. Le nom (repris du nom commercial à la création), l'expiration, l'entité, les
+  équipements et les notes restent modifiables ; éditeur, postes et utilisateurs ne le sont
+  pas. Un produit qui n'est plus souscrit est retiré, seulement après une synchronisation
+  complète réussie ; les licences saisies à la main ne sont jamais modifiées.
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
 

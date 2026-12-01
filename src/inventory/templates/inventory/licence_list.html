@@ -11,7 +11,7 @@
   <tbody>
   {% for l in licences %}
     <tr>
-      <td><a href="{% url 'inventory:licence_detail' l.pk %}">{{ l.name }}</a></td>
+      <td><a href="{% url 'inventory:licence_detail' l.pk %}">{{ l.name }}</a>{% if l.is_microsoft %} <span class="tag tag-info" title="Postes et personnes synchronisés depuis Microsoft 365">Microsoft 365</span>{% endif %}</td>
       <td>{{ l.vendor|default:"—" }}</td>
       <td class="num">{{ l.state.seats_used }} / {{ l.seats }}{% if l.state.over %} <span class="tag tag-danger">Dépassement</span>{% endif %}</td>
       <td class="num">{% if l.state.expired %}<span class="tag tag-danger">Expirée {{ l.expires_at|date:"d/m/Y" }}</span>{% elif l.state.expiring %}<span class="tag tag-warning">Expire le {{ l.expires_at|date:"d/m/Y" }}</span>{% else %}{{ l.expires_at|date:"d/m/Y"|default:"Perpétuelle" }}{% endif %}</td>

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <div><div class="eyebrow">Gestion de parc · Licences</div><h1>{% if licence %}{{ licence }}{% else %}Ajouter une licence{% endif %}</h1>
-  {% if licence %}<div class="row"><span class="tag tag-plain">{{ licence.state.seats_used }} / {{ licence.seats }} postes</span>
+  {% if licence %}<div class="row">{% if licence.is_microsoft %}<span class="tag tag-info">Microsoft 365 · {{ licence.microsoft_part_number }}</span>{% endif %}<span class="tag tag-plain">{{ licence.state.seats_used }} / {{ licence.seats }} postes</span>
     {% if licence.state.over %}<span class="tag tag-danger">Dépassement</span>{% endif %}
     {% if licence.state.expired %}<span class="tag tag-danger">Expirée</span>{% elif licence.state.expiring %}<span class="tag tag-warning">Expire bientôt</span>{% endif %}</div>{% endif %}
   </div>
