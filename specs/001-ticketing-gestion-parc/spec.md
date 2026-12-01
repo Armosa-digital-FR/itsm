@@ -98,6 +98,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
 - Q: Comment voir l'occupation d'une licence par entité ? → A: La fiche licence affiche les
   postes occupés par entité, filtrables, avec recherche ; une personne sans entité est comptée
   dans « Invités ».
+- Q: Comment ajouter des personnes à une licence quand l'annuaire est long ? → A: Depuis le
+  tableau des personnes, seul endroit où on les gère (création et fiche) : recherche au fil de
+  la frappe, ajout et retrait en direct ; plus de liste des utilisateurs dans le formulaire.
 
 ### Session 2026-12-01 (retour : coller une description Atera)
 
@@ -585,6 +588,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   de la personne dans l'annuaire ; une personne sans entité est comptée dans « Invités ») et
   permettre de filtrer la liste des personnes par entité et de la chercher par nom ou e-mail ;
   les comptes désactivés y sont signalés (poste à récupérer).
+- **FR-064c**: Les personnes d'une licence DOIVENT se gérer uniquement depuis son tableau, à la
+  création comme sur la fiche : ajout par recherche (nom ou e-mail, personnes actives) et
+  retrait ligne par ligne, avec mise à jour immédiate du tableau, des compteurs par entité et
+  du nombre de postes. Sur une licence existante, chaque ajout ou retrait est enregistré tout
+  de suite et historisé ; à la création, la liste est enregistrée avec la licence. Les
+  équipements se choisissent par recherche (nom ou numéro de série) dans le formulaire.
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
 

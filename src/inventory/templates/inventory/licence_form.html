@@ -3,25 +3,21 @@
 {% block content %}
 <div class="page-head">
   <div><div class="eyebrow">Gestion de parc · Licences</div><h1>{% if licence %}{{ licence }}{% else %}Ajouter une licence{% endif %}</h1>
-  {% if licence %}<div class="row">{% if licence.is_microsoft %}<span class="tag tag-info">Microsoft 365 · {{ licence.microsoft_part_number }}</span>{% endif %}<span class="tag tag-plain">{{ licence.state.seats_used }} / {{ licence.seats }} postes</span>
-    {% if licence.state.over %}<span class="tag tag-danger">Dépassement</span>{% endif %}
-    {% if licence.state.expired %}<span class="tag tag-danger">Expirée</span>{% elif licence.state.expiring %}<span class="tag tag-warning">Expire bientôt</span>{% endif %}</div>{% endif %}
+  {% if licence %}{% include "inventory/partials/licence_state.html" %}{% endif %}
   </div>
 </div>
-{% if licence %}{% include "inventory/partials/licence_holders.html" %}{% endif %}
+{% include "inventory/partials/licence_holders.html" %}
 <div class="grid-2">
-  <form class="card" method="post">{% csrf_token %}
+  <form class="card" method="post" id="licence-form">{% csrf_token %}
     {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
       {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
       {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
-    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    <button class="btn btn-primary" type="submit">{% if licence %}Enregistrer{% else %}Créer la licence{% endif %}</button>
     <a class="btn" href="{% url 'inventory:licence_list' %}">Retour</a>
   </form>
   {% if licence %}
   <aside class="stack">
-    <section class="card"><h2>Historique</h2>
-      <ol class="timeline">{% for e in events %}<li class="event"><span class="muted">{{ e.at|date:"d/m/Y H:i" }}</span> · {{ e.get_kind_display }}{% if e.new_value %} : {{ e.new_value }}{% endif %}{% if e.actor %} <span class="muted">par {{ e.actor.display_name }}</span>{% endif %}</li>{% empty %}<li class="muted">Aucun événement.</li>{% endfor %}</ol>
-    </section>
+    {% include "inventory/partials/licence_events.html" %}
   </aside>
   {% endif %}
 </div>

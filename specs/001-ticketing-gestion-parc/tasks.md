@@ -489,6 +489,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [ ] T154 Recette : ajouter `Organization.Read.All` à l'application Graph, lancer « Licences Microsoft » depuis l'administration (Synchronisations) et contrôler la liste des licences
 - [X] T155 [US4] Fiche licence : section « Postes par entité » (`licences.holders_by_entity`, `licences.holders`), onglets par entité avec compteurs, « Invités » pour les personnes sans entité, recherche nom / e-mail en HTMX, comptes inactifs signalés (FR-064b)
 - [X] T156 Tests : `tests/integration/test_licence_holders.py`
+- [X] T157 [US4] Personnes d'une licence gérées depuis le tableau (création et fiche) : vues `licence_people` (ajout / retrait, enregistré et historisé sur une licence existante, champs cachés à la création) et `licence_people_search` ; compteur de postes et historique mis à jour en direct (hx-swap-oob) ; champ « Utilisateurs » retiré du formulaire ; équipements par recherche (`SearchSelectMultiple`, `multiPick`) (FR-064c)
+- [X] T158 Tests : `tests/integration/test_licence_form.py`, `tests/e2e/test_licence_people_search.py`
 
 ---
 

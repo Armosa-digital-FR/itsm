@@ -1,7 +1,26 @@
+{# Personnes d'une licence (FR-064b/c) : seul endroit où on les ajoute et les retire. #}
+{# Fiche : chaque changement est enregistré tout de suite. Création (draft) : la liste est #}
+{# portée par des champs cachés du formulaire « licence-form » et enregistrée avec lui. #}
 <section class="card licence-holders" id="licence-holders" aria-labelledby="licence-holders-title">
-  <h2 id="licence-holders-title">Postes par entité</h2>
+  <h2 id="licence-holders-title">Personnes</h2>
+  <div id="people-ids" hidden>{% for pk in chosen %}<input type="hidden" name="assigned_users" value="{{ pk }}" form="licence-form">{% endfor %}</div>
+  {% if can_edit %}
+  <div class="field people-add">
+    <label for="people-add-q">Ajouter une personne</label>
+    <input type="search" id="people-add-q" name="q" placeholder="Nom ou e-mail (2 caractères minimum)" autocomplete="off"{% if focus %} autofocus{% endif %}
+      hx-get="{% url 'inventory:licence_people_search' %}" hx-trigger="input changed delay:250ms, search" hx-target="#people-add-results"
+      hx-include="#people-ids"{% if licence %} hx-vals='{"licence": "{{ licence.pk }}"}'{% endif %}>
+    <div id="people-add-results"></div>
+  </div>
+  {% else %}
+  <p class="muted">Synchronisé depuis Microsoft 365 : les attributions se gèrent dans Entra.</p>
+  {% endif %}
+  {% if notice %}<p class="people-notice" role="status">{{ notice }}</p>{% endif %}
   {% if holders_total %}
-  <p class="muted">{{ holders_total }} personne{{ holders_total|pluralize }} sur {{ licence.seats }} poste{{ licence.seats|pluralize }}{% if equipment_count %}, plus {{ equipment_count }} équipement{{ equipment_count|pluralize }}{% endif %}. Sans entité dans l'annuaire : « Invités ».</p>
+  <p class="muted">{{ holders_total }} personne{{ holders_total|pluralize }}{% if licence %} sur {{ licence.seats }} poste{{ licence.seats|pluralize }}{% if equipment_count %}, plus {{ equipment_count }} équipement{{ equipment_count|pluralize }}{% endif %}{% endif %}. Sans entité dans l'annuaire : « Invités ».</p>
+  {% if draft %}
+  <ul class="people-groups" aria-label="Postes par entité">{% for g in groups %}<li>{{ g.label }}<span class="tab-count">{{ g.count }}</span></li>{% endfor %}</ul>
+  {% else %}
   <nav class="tabs" aria-label="Filtrer par entité">
     {% querystring entite=None as qs %}<a href="{{ qs }}" hx-get="{{ qs }}" hx-target="#licence-holders" hx-swap="outerHTML" hx-push-url="true"{% if not entity %} aria-current="page"{% endif %}>Toutes<span class="tab-count">{{ holders_total }}</span></a>
     {% for g in groups %}{% querystring entite=g.key as qs %}
@@ -10,12 +29,13 @@
   </nav>
   <form class="filters" method="get" role="search" hx-get="{% url 'inventory:licence_detail' licence.pk %}" hx-target="#licence-holders-table" hx-select="#licence-holders-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input changed delay:300ms from:input[type=search], submit">
     {% if entity %}<input type="hidden" name="entite" value="{{ entity }}">{% endif %}
-    <div class="field"><label for="holders-q">Rechercher une personne</label><input type="search" id="holders-q" name="q" value="{{ search }}" placeholder="Nom ou e-mail" autocomplete="off"></div>
+    <div class="field"><label for="holders-q">Filtrer la liste</label><input type="search" id="holders-q" name="q" value="{{ search }}" placeholder="Nom ou e-mail" autocomplete="off"></div>
     <noscript><button class="btn" type="submit">Filtrer</button></noscript>
   </form>
+  {% endif %}
   <div class="table-wrap holders-scroll" id="licence-holders-table">
     <table class="list">
-      <thead><tr><th>Personne</th><th>E-mail</th><th>Entité</th><th>Site</th></tr></thead>
+      <thead><tr><th>Personne</th><th>E-mail</th><th>Entité</th><th>Site</th>{% if can_edit %}<th><span class="visually-hidden">Action</span></th>{% endif %}</tr></thead>
       <tbody>
       {% for p in holders %}
         <tr>
@@ -23,14 +43,21 @@
           <td>{{ p.email|default:"—" }}</td>
           <td>{% if p.subsidiary %}{{ p.subsidiary }}{% else %}<span class="muted">Invités</span>{% endif %}</td>
           <td>{{ p.site|default:"—" }}</td>
+          {% if can_edit %}<td class="num">
+            <form method="post" action="{{ people_url }}" hx-post="{{ people_url }}" hx-include="#people-ids" hx-target="#licence-holders" hx-swap="outerHTML">{% csrf_token %}
+              <input type="hidden" name="action" value="remove"><input type="hidden" name="person" value="{{ p.pk }}">
+              <button class="btn btn-small" type="submit" aria-label="Retirer {{ p }}">Retirer</button>
+            </form>
+          </td>{% endif %}
         </tr>
       {% empty %}
-        <tr><td colspan="4" class="empty">Aucune personne ne correspond.</td></tr>
+        <tr><td colspan="{% if can_edit %}5{% else %}4{% endif %}" class="empty">Aucune personne ne correspond.</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p class="muted">Aucune personne n'occupe de poste{% if equipment_count %} ; {{ equipment_count }} équipement{{ equipment_count|pluralize }} en occupe{{ equipment_count|pluralize:"nt" }}{% endif %}.</p>
+  <p class="muted">Aucune personne pour l'instant{% if equipment_count %} ; {{ equipment_count }} équipement{{ equipment_count|pluralize }} occupe{{ equipment_count|pluralize:"nt" }} un poste{% endif %}.</p>
   {% endif %}
 </section>
+{% if oob and licence %}{% include "inventory/partials/licence_state.html" %}{% include "inventory/partials/licence_events.html" %}{% endif %}

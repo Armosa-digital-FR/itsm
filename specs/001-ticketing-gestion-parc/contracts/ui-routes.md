@@ -73,6 +73,8 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | POST | `/inventory/<id>/` | T | FR-062 | modification des seuls champs ITSM ; champs Intune ignorés côté serveur |
 | POST | `/inventory/<id>/assign/` | T | US4-4 | affectation / désaffectation à un utilisateur |
 | GET | `/licences/` · `/licences/<id>/` | T | FR-064, FR-064b | liste avec badges d'expiration et de dépassement ; fiche avec consommateurs et postes par entité (`?entite=<id>` ou `invites`, `?q=` ; HTMX : fragment de la section) |
+| POST | `/licences/<id>/personnes/` · `/licences/new/personnes/` | T | FR-064c | `action=add` ou `remove`, `person=<id>` ; fiche : enregistré et historisé ; création : renvoie la liste (champs cachés `assigned_users`) ; HTMX : section + compteur et historique hors bande |
+| GET | `/licences/personnes/recherche/?q=&licence=` | T | FR-064c | 10 personnes actives au plus, absentes de la licence (ou de `assigned_users`) |
 | GET/POST | `/licences/new/` | T | FR-064 | création |
 | GET | `/people/<entra_id>/` | T | FR-065 | fiche utilisateur : équipements, licences, tickets |
 
