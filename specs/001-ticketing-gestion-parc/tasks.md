@@ -479,6 +479,17 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ---
 
+## Retour : licences Microsoft 365 (2026-12-01)
+
+**Purpose**: peupler et tenir à jour les licences Microsoft sans saisie (FR-064a).
+
+- [X] T151 [US4] `Licence.microsoft_sku_id` / `microsoft_part_number` (migration `0004_licences_microsoft`), `SyncRun.KIND_LICENCES` (migration `directory 0003`) ; `inventory.services.microsoft_licences.sync_licences` (`/subscribedSkus`, `/users?$select=id,assignedLicenses`, tout ou rien, retrait des produits résiliés) ; tâche horaire `inventory.sync_microsoft_licences` et déclenchement manuel ; message clair si `Organization.Read.All` manque
+- [X] T152 [US4] Fiche licence : éditeur, postes et utilisateurs en lecture seule pour une licence Microsoft ; repère « Microsoft 365 » dans la liste et la fiche ; documentation des autorisations (`deploy/`, `graph-integration.md`)
+- [X] T153 Tests : `tests/integration/test_microsoft_licences.py`
+- [ ] T154 Recette : ajouter `Organization.Read.All` à l'application Graph, lancer « Licences Microsoft » depuis l'administration (Synchronisations) et contrôler la liste des licences
+
+---
+
 ## Implementation Strategy
 
 ### MVP First (US5 + US1)

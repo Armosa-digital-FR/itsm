@@ -167,3 +167,13 @@ class LicenceForm(forms.ModelForm):
         self.fields["subsidiary"].empty_label = "—"
         self.fields["assigned_users"].required = False
         self.fields["assigned_equipment"].required = False
+        if self.instance.is_microsoft:  # FR-064a : postes et personnes suivent le tenant
+            self.fields["assigned_users"].queryset = DirectoryUser.objects.all()
+            for name in ("vendor", "seats", "assigned_users"):
+                self.fields[name].disabled = True
+            self.fields["seats"].help_text = "Synchronisé depuis Microsoft 365 (postes achetés)."
+            self.fields[
+                "assigned_users"
+            ].help_text = (
+                "Synchronisé depuis Microsoft 365 : les attributions se gèrent dans Entra."
+            )

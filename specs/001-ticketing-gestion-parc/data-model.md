@@ -357,6 +357,8 @@ TeamViewer (R13).
 | `assigned_equipment` | ensemble → Equipment | consommateurs |
 | `subsidiary` | → Filiale | optionnel |
 | `notes` | texte | sans clé de licence en clair |
+| `microsoft_sku_id` | UUID | unique, vide pour une licence manuelle ; produit Microsoft 365 synchronisé (FR-064a) |
+| `microsoft_part_number` | texte | référence Microsoft (ex. `SPE_E3`) |
 
 Règles : postes consommés = utilisateurs + équipements affectés ; dépassement signalé si
 consommés > `seats` ; licence signalée si `expires_at` ≤ aujourd'hui + 30 jours (FR-064).

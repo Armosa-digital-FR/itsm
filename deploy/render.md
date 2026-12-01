@@ -29,7 +29,8 @@ Pour la recette, **une seule** inscription d'application sert à la connexion de
    puis `cat itsm-graph.key itsm-graph.crt > itsm-graph.pem`. Charger `itsm-graph.crt` dans
    **Certificats & secrets › Certificats**.
 3. **Autorisations d'API** (type *Application*) : `User.Read.All`,
-   `DeviceManagementManagedDevices.Read.All`, puis consentement administrateur. Pas de
+   `DeviceManagementManagedDevices.Read.All`, `Organization.Read.All` (licences Microsoft 365),
+   puis consentement administrateur. Pas de
    `Mail.*` ici : la messagerie est accordée par le RBAC Exchange, limité aux boîtes support
    ([README.md §5](./README.md#5-limiter-la-messagerie-aux-seules-boîtes-support-rbac-exchange),
    avec l'ID d'application et l'ID d'objet de l'application d'entreprise).

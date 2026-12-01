@@ -7,6 +7,7 @@ from directory.models import SyncRun
 from directory.services.entra_sync import consecutive_failures
 from inventory.services import licences
 from inventory.services.intune_sync import sync_devices
+from inventory.services.microsoft_licences import sync_licences
 
 ALERT_AFTER_FAILURES = 3
 
@@ -29,6 +30,31 @@ def sync_intune(timestamp: int) -> dict:
         "created": run.created,
         "updated": run.updated,
         "removed": run.deactivated,
+    }
+
+
+@app.periodic(cron="41 * * * *")
+@app.task(
+    name="inventory.sync_microsoft_licences", queueing_lock="inventory.sync_microsoft_licences"
+)
+def sync_microsoft_licences(timestamp: int) -> dict:
+    """Toutes les heures : licences Microsoft 365 du tenant (FR-064a)."""
+    run = sync_licences()
+    if (
+        run.status == SyncRun.STATUS_FAILED
+        and consecutive_failures(SyncRun.KIND_LICENCES) == ALERT_AFTER_FAILURES
+    ):
+        alert_admins(
+            "Synchronisation des licences Microsoft en échec",
+            f"La synchronisation des licences Microsoft a échoué {ALERT_AFTER_FAILURES} fois de "
+            f"suite. Dernière erreur : {run.error}",
+        )
+    return {
+        "status": run.status,
+        "created": run.created,
+        "updated": run.updated,
+        "removed": run.deactivated,
+        "unknown_users": run.skipped,
     }
 
 

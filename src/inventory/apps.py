@@ -13,8 +13,10 @@ class InventoryConfig(AppConfig):
         from . import receivers  # noqa: F401
         from .dashboard import inventory_dashboard
         from .services.intune_sync import sync_devices
+        from .services.microsoft_licences import sync_licences
 
         register_sync("intune_devices", "Appareils Intune", sync_devices)
+        register_sync("microsoft_licences", "Licences Microsoft", sync_licences)
         register_section("parc", "Parc", "inventory/dashboard.html", inventory_dashboard, 20)
         register_person_block("inventory/person_equipment.html", person_equipment, order=20)
 

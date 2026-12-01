@@ -168,6 +168,14 @@ class Licence(models.Model):
     notes = models.TextField(
         "notes", blank=True, help_text="Ne jamais saisir de clé de licence (constitution II)."
     )
+    # Licence Microsoft 365 synchronisée depuis Graph (FR-064a) : postes et utilisateurs suivent
+    # le tenant ; vide pour une licence saisie à la main.
+    microsoft_sku_id = models.UUIDField(
+        "identifiant de produit Microsoft", null=True, blank=True, unique=True, editable=False
+    )
+    microsoft_part_number = models.CharField(
+        "référence Microsoft", max_length=100, blank=True, editable=False
+    )
     created_at = models.DateTimeField("créée le", auto_now_add=True)
     updated_at = models.DateTimeField("modifiée le", auto_now=True)
 
@@ -178,6 +186,10 @@ class Licence(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def is_microsoft(self) -> bool:
+        return self.microsoft_sku_id is not None
 
 
 class EquipmentEvent(models.Model):

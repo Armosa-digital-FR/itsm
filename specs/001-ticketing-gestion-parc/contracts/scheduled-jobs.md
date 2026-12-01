@@ -10,6 +10,7 @@ périodiques sont verrouillées (une seule instance à la fois).
 | `mail.send` | à la demande, 3 tentatives (environ 1, 5 et 9 min) | FR-012, FR-031, FR-034, FR-038 | envoi d'un `EmailMessage` sortant ; statut `envoye` ou `echec` |
 | `directory.sync_entra` | toutes les 30 min ; complète à 02:00 | FR-001, US5 | synchro delta des utilisateurs ; effets de désactivation (compétences, groupes, alertes) |
 | `inventory.sync_intune` | toutes les heures | FR-002, FR-003, US4 | synchro complète des appareils et rapprochement |
+| `inventory.sync_microsoft_licences` | toutes les heures (:41) | FR-064a | produits souscrits et licences attribuées ; alerte aux administrateurs après 3 échecs |
 | `helpdesk.check_ack_deadlines` | toutes les 5 min | FR-037, US3-1 | marque `ack_breached` ; alerte une fois par ticket |
 | `helpdesk.send_reminders` | toutes les heures, en heures ouvrées | FR-034, US3-2, US3-3 | rappels et résolution automatique « sans réponse » |
 | `helpdesk.auto_close` | toutes les heures | FR-033 | `resolu` → `ferme` après 5 jours ouvrés |

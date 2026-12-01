@@ -199,10 +199,12 @@ class SyncRun(models.Model):
     KIND_ENTRA = "entra_users"
     KIND_INTUNE = "intune_devices"
     KIND_MAILBOX = "mailbox"
+    KIND_LICENCES = "microsoft_licences"
     KIND_CHOICES = [
         (KIND_ENTRA, "Utilisateurs Entra"),
         (KIND_INTUNE, "Appareils Intune"),
         (KIND_MAILBOX, "Boîte support"),
+        (KIND_LICENCES, "Licences Microsoft"),
     ]
     STATUS_RUNNING = "running"
     STATUS_SUCCESS = "success"

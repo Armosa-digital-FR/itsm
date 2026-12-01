@@ -61,7 +61,7 @@ Permissions **applicatives** (contracts/graph-integration.md), lecture seule sau
 Connect-MgGraph -Scopes "AppRoleAssignment.ReadWrite.All","Application.Read.All"
 $mi    = Get-MgServicePrincipal -Filter "displayName eq 'itsm-id'"
 $graph = Get-MgServicePrincipal -Filter "appId eq '00000003-0000-0000-c000-000000000000'"
-foreach ($p in "User.Read.All","DeviceManagementManagedDevices.Read.All","Mail.ReadWrite","Mail.Send") {
+foreach ($p in "User.Read.All","DeviceManagementManagedDevices.Read.All","Organization.Read.All","Mail.ReadWrite","Mail.Send") {
   $role = $graph.AppRoles | Where-Object { $_.Value -eq $p }
   New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $mi.Id `
     -PrincipalId $mi.Id -ResourceId $graph.Id -AppRoleId $role.Id

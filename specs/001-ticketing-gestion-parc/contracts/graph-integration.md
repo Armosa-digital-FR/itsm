@@ -11,6 +11,7 @@ Graph v1.0, jetons applicatifs (identité managée en Azure, certificat en local
 | Identité de l'application pour Graph | identité managée de l'environnement (ou application « ITSM-sync » à certificat hors Azure) |
 | `User.Read.All` (application) | synchro Entra |
 | `DeviceManagementManagedDevices.Read.All` (application) | synchro Intune |
+| `Organization.Read.All` (application) | synchro des licences Microsoft 365 (`/subscribedSkus`) ; les licences attribuées sont lues avec `User.Read.All` |
 | `Mail.ReadWrite`, `Mail.Send` (application) | boîtes support, **portée limitée aux boîtes support** par le RBAC Exchange Online pour les applications |
 
 Aucune permission d'écriture sur Entra ou Intune (FR-004). Un test de recette vérifie qu'un

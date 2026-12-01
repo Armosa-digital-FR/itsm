@@ -199,6 +199,9 @@ input[type="date"], input[type="datetime-local"], input[type="file"], select, te
   min-height: 44px; padding: 9px 12px; width: 100%; max-width: 100%;
 }
 input[type="file"] { padding: 8px; }
+/* Champ en lecture seule (ex. postes d'une licence synchronisée depuis Microsoft 365). */
+input:disabled, select:disabled, textarea:disabled { background: #eef1ef; color: #4f5c58;
+  border-color: #c9d1cd; cursor: not-allowed; }
 textarea { min-height: 128px; resize: vertical; line-height: 1.5; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--tiber); width: 18px; height: 18px; }
 .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3);
