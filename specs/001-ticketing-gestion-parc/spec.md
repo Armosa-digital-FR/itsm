@@ -448,6 +448,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   e-mails et sessions de prise en main ; ses équipements sont déliés et un ticket de suite perd
   son lien. Aucune trace n'est conservée (pas d'entrée au journal d'audit, par décision
   explicite) ; les e-mails déjà envoyés ne sont pas rappelés et le numéro n'est pas réattribué.
+- **FR-014f**: Un administrateur DOIT pouvoir supprimer en une fois tous les tickets (fin de la
+  période de test) par une commande d'exploitation qui affiche d'abord un aperçu et n'agit
+  qu'avec une confirmation explicite. Les tickets partent avec tout ce qui en dépend (comme
+  FR-014e) ainsi que le journal des e-mails ; aucun e-mail n'est envoyé, et un envoi encore en
+  file est abandonné. Annuaire, parc, licences, catalogue, réglages et journal d'audit sont
+  conservés ; une entrée d'audit résume la purge (nombres seulement). La numérotation continue.
 - **FR-014a**: Le système DOIT enregistrer le canal de création de chaque ticket (e-mail ou
   application) et, pour un ticket créé dans l'application, le technicien créateur.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu

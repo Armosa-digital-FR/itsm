@@ -59,3 +59,27 @@ mail n'a pas réussi depuis 5 minutes, ce qui bloquerait le premier déploiement
 2. Se connecter avec un compte Administrateur, lancer les synchros Entra et Intune depuis
    l'admin, puis dérouler la recette T103
    ([recette.md](../specs/001-ticketing-gestion-parc/recette.md)).
+
+## 4. Repartir d'une base sans ticket (fin de la période de test)
+
+Les tickets de test se suppriment en une fois, sans envoyer d'e-mail (FR-014f). Dans Render,
+service **itsm-web** › **Shell** :
+
+```sh
+python manage.py purge_tickets            # aperçu : ce qui serait supprimé, rien ne bouge
+python manage.py purge_tickets --confirm  # suppression définitive
+```
+
+- Supprimés : tickets, notes, pièces jointes (fichiers compris), temps, historique, sessions
+  TeamViewer, mentions et journal des e-mails (reçus, ignorés, envoyés).
+- Conservés : annuaire, parc, licences, catalogue (catégories, outils, groupes), réglages,
+  boîtes support et journal d'audit (une entrée « tickets.purge » résume la purge).
+- Aucun e-mail ne part ; une réponse encore en file d'envoi est abandonnée. Inutile d'arrêter
+  le worker.
+- Les e-mails déjà traités ont quitté la boîte de réception : la relève ne les réimporte pas.
+  En revanche, un demandeur qui répond plus tard à un ancien ticket crée un nouveau ticket (et
+  reçoit l'accusé de réception habituel).
+- La numérotation continue (le prochain ticket n'est pas T-00001) : une ancienne référence
+  citée en réponse ne peut pas tomber sur un nouveau ticket.
+- Faire une sauvegarde avant si besoin : onglet Recovery de itsm-db si le plan le propose, ou
+  `pg_dump`.

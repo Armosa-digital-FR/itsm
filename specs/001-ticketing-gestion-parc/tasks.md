@@ -494,6 +494,15 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ---
 
+## Retour : fin de la période de test (2026-12-02)
+
+**Purpose**: repartir d'une base sans ticket avant la mise en service, sans e-mail (FR-014f).
+
+- [X] T159 [US1] Commande `purge_tickets` (aperçu par défaut, `--confirm` pour supprimer) et service `tickets.purge_tickets` : tickets et dépendances, fichiers des pièces jointes, journal des e-mails ; entrée d'audit `tickets.purge` ; procédure Render dans `deploy/render.md`
+- [X] T160 Tests : `tests/integration/test_purge_tickets.py`
+
+---
+
 ## Implementation Strategy
 
 ### MVP First (US5 + US1)

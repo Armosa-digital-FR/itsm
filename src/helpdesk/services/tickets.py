@@ -14,12 +14,14 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from core import audit
 from core.models import Settings
 from directory.models import DirectoryUser
 from helpdesk.mail import outbound
 from helpdesk.models import (
     Attachment,
     EmailMessage,
+    RemoteSession,
     TechnicianGroup,
     Ticket,
     TicketEvent,
@@ -597,3 +599,41 @@ def delete_ticket(ticket: Ticket) -> str:
 
     transaction.on_commit(remove_files)
     return reference
+
+
+def purge_counts() -> dict[str, int]:
+    """Ce que `purge_tickets` supprimerait (commande `purge_tickets`, FR-014f)."""
+    return {
+        "tickets": Ticket.objects.count(),
+        "notes": TicketNote.objects.count(),
+        "pièces jointes": Attachment.objects.count(),
+        "temps saisis": TimeEntry.objects.count(),
+        "événements d'historique": TicketEvent.objects.count(),
+        "sessions TeamViewer": RemoteSession.objects.count(),
+        "e-mails journalisés": EmailMessage.objects.count(),
+    }
+
+
+@transaction.atomic
+def purge_tickets() -> dict[str, int]:
+    """Repart d'une base sans ticket (fin de la période de test, FR-014f).
+
+    Supprime tous les tickets et tout ce qui en dépend, comme `delete_ticket`, plus le journal
+    des e-mails (reçus, ignorés, envoyés). N'envoie rien : aucune suppression ne déclenche de
+    notification, et un envoi encore en file ne trouve plus son message. Ne touche ni à
+    l'annuaire, ni au parc, ni au catalogue, ni au journal d'audit (une entrée résume la
+    purge). La numérotation continue : un ancien « [T-00012] » cité en réponse ne peut pas
+    tomber sur un nouveau ticket.
+    """
+    counts = purge_counts()
+    files = [(a.file.storage, a.file.name) for a in Attachment.objects.all() if a.file]
+    Ticket.objects.all().delete()
+    EmailMessage.objects.all().delete()
+
+    def remove_files():
+        for storage, name in files:
+            storage.delete(name)
+
+    transaction.on_commit(remove_files)
+    audit.record(None, "tickets.purge", ("helpdesk.Ticket", ""), counts)
+    return counts
