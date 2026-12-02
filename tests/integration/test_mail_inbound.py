@@ -256,7 +256,7 @@ def test_releve_graph_complete(client, camille):
             internetMessageHeaders=[{"name": "Auto-Submitted", "value": "auto-replied"}],
         )
     )
-    respx.get(f"{base}/messages/m1/attachments").respond(
+    listing = respx.get(f"{base}/messages/m1/attachments").respond(
         json={
             "value": [
                 {
@@ -275,10 +275,33 @@ def test_releve_graph_complete(client, camille):
                     "size": 26 * 1024 * 1024,
                     "isInline": False,
                 },
+                {
+                    "@odata.type": "#microsoft.graph.fileAttachment",
+                    "id": "a3",
+                    "name": "signature.png",
+                    "contentType": "image/png",
+                    "size": 4,
+                    "isInline": True,
+                },
+                {
+                    "@odata.type": "#microsoft.graph.referenceAttachment",
+                    "id": "a4",
+                    "name": "Dossier partagé",
+                    "size": 0,
+                    "isInline": False,
+                },
             ]
         }
     )
     respx.get(f"{base}/messages/m1/attachments/a1/$value").respond(content=b"hello")
+    respx.get(f"{base}/messages/m1/attachments/a3").respond(
+        json={
+            "@odata.type": "#microsoft.graph.fileAttachment",
+            "id": "a3",
+            "contentId": "<sig@local>",
+            "contentBytes": base64.b64encode(b"\x89PNG").decode(),
+        }
+    )
     move1 = respx.post(f"{base}/messages/m1/move").respond(json={})
     move2 = respx.post(f"{base}/messages/m2/move").respond(json={})
 
@@ -288,7 +311,12 @@ def test_releve_graph_complete(client, camille):
     assert (run.created, run.skipped) == (1, 1)
     assert run.delta_token.endswith("d1")
     ticket = Ticket.objects.get()
-    assert ticket.attachments.get().filename == "log.txt"
+    # contentId n'existe pas sur le type de base attachment : Graph répondrait 400.
+    assert "contentId" not in listing.calls[0].request.url.params["$select"]
+    files = {a.filename: a for a in ticket.attachments.all()}
+    assert set(files) == {"log.txt", "signature.png"}  # lien OneDrive ignoré
+    assert files["signature.png"].content_id == "sig@local"
+    assert files["signature.png"].file.read() == b"\x89PNG"
     assert "enorme.iso" in ticket.description
     assert move1.calls[0].request.content == b'{"destinationId":"done"}'
     assert move2.calls[0].request.content == b'{"destinationId":"ignored"}'
@@ -318,3 +346,20 @@ def test_releve_en_echec_enregistre_l_erreur(client):
     respx.get(f"{GRAPH_ROOT}/users/{MAILBOX}/mailFolders").respond(403)
     run = poll_mailbox(MAILBOX, client=client)
     assert run.status == SyncRun.STATUS_FAILED and "GraphPermissionError" in run.error
+
+
+@respx.mock
+def test_erreur_graph_detaillee(client):
+    mock_folders()
+    base = f"{GRAPH_ROOT}/users/{MAILBOX}"
+    respx.get(f"{base}/mailFolders/inbox/messages/delta").respond(
+        400,
+        json={"error": {"code": "BadRequest", "message": "Could not find a property named 'x'."}},
+    )
+
+    run = poll_mailbox(MAILBOX, client=client)
+
+    assert run.status == SyncRun.STATUS_FAILED
+    assert run.error == (
+        "GraphError: Erreur Graph 400 : BadRequest — Could not find a property named 'x'."
+    )
