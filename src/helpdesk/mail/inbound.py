@@ -260,22 +260,32 @@ def _parse_graph_message(client: GraphClient, mailbox: str, data: dict) -> Inbou
 
 def _graph_attachments(client: GraphClient, mailbox: str, message_id: str):
     base = f"/users/{mailbox}/messages/{message_id}/attachments"
-    listing = client.get(base, {"$select": "id,name,contentType,size,isInline,contentId"})
+    # `contentId` n'existe que sur fileAttachment : le demander dans la liste (type de base
+    # attachment) fait répondre 400 à Graph. Il est lu sur la pièce jointe elle-même.
+    listing = client.get(base, {"$select": "id,name,contentType,size,isInline"})
     files = []
     for item in listing.get("value", []):
-        if item.get("@odata.type", "").endswith("itemAttachment"):
-            continue  # message joint : non conservé
+        if not item.get("@odata.type", "#microsoft.graph.fileAttachment").endswith(
+            "fileAttachment"
+        ):
+            continue  # message joint ou lien OneDrive : non conservé
         size = int(item.get("size") or 0)
-        content = None
+        content, content_id = None, ""
         if size <= MAX_ATTACHMENT_BYTES:
-            content = client.request("GET", f"{base}/{item['id']}/$value").content
+            if item.get("isInline"):
+                # Image intégrée : il faut son Content-ID pour réécrire les cid: du corps.
+                full = client.get(f"{base}/{item['id']}")
+                content = base64.b64decode(full.get("contentBytes") or "")
+                content_id = (full.get("contentId") or "").strip("<>")
+            else:
+                content = client.request("GET", f"{base}/{item['id']}/$value").content
         files.append(
             svc.IncomingFile(
                 name=item.get("name") or "piece-jointe",
                 content_type=item.get("contentType") or "",
                 content=content,
                 size=size,
-                content_id=(item.get("contentId") or "").strip("<>"),
+                content_id=content_id,
             )
         )
     return files

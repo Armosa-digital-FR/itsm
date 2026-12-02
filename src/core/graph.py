@@ -102,7 +102,7 @@ class GraphClient:
             if status == 404:
                 raise GraphNotFound("Ressource Graph introuvable.", status)
             if status >= 400:
-                raise GraphError(f"Erreur Graph {status}.", status)
+                raise GraphError(f"Erreur Graph {status}{_error_detail(response)}.", status)
             return response
 
     def get(self, path: str, params: dict | None = None) -> dict[str, Any]:
@@ -138,6 +138,16 @@ class GraphClient:
             )
             if response.status_code >= 400:
                 raise GraphError(f"Échec de l'envoi de la pièce jointe ({response.status_code}).")
+
+
+def _error_detail(response: httpx.Response) -> str:
+    """Code et message d'erreur renvoyés par Graph, pour le journal des synchronisations."""
+    try:
+        error = response.json().get("error") or {}
+    except ValueError:
+        return ""
+    detail = " — ".join(p for p in (error.get("code"), error.get("message")) if p)
+    return f" : {detail[:500].rstrip('.')}" if detail else ""
 
 
 def _retry_after(response: httpx.Response) -> int:
