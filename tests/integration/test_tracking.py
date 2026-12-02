@@ -43,12 +43,10 @@ def test_temps_par_technicien_sur_la_periode(technician_client):
     TimeEntry.objects.create(
         ticket=ticket, technician=tech, date=timezone.localdate() - timedelta(days=60), minutes=500
     )
-    rows = technician_client.get(reverse("helpdesk:tracking")).context["time_per_technician"]
-    assert rows == [{"name": "Zoé Bonnet", "total": 90, "tickets": 1}]
-    rows = technician_client.get(reverse("helpdesk:tracking"), {"jours": 90}).context[
-        "time_per_technician"
-    ]
-    assert rows[0]["total"] == 590
+    rows = technician_client.get(reverse("helpdesk:tracking")).context["technicians"]
+    assert [(r["name"], r["minutes"]) for r in rows] == [("Zoé Bonnet", 90)]
+    rows = technician_client.get(reverse("helpdesk:tracking"), {"jours": 90}).context["technicians"]
+    assert rows[0]["minutes"] == 590
 
 
 def test_liste_affiche_echeance_proche_et_temps_passe(technician_client):

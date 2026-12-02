@@ -54,7 +54,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 
 | Méthode | Route | Rôle | Comportement |
 |---|---|---|---|
-| GET | `/tracking/` | T | tickets non pris en compte triés par échéance (badges `warning` à < 25 % du délai restant, `danger` en dépassement) ; taux de respect par priorité sur la période (SC-003) ; temps passé par technicien sur la période |
+| GET | `/tracking/?jours=7\|30\|90\|365` | T | statistiques de la période (FR-037b) : vue d'ensemble, activité, par technicien (dont temps saisi), répartition, demandeurs les plus actifs ; taux de respect par priorité (SC-003) ; tickets non pris en compte triés par échéance (badges `warning` à < 25 % du délai restant, `danger` en dépassement) |
 
 ## Base de résolution (US6)
 

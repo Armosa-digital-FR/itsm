@@ -50,7 +50,7 @@ from .models import (
     TicketNote,
     TimeEntry,
 )
-from .services import catalog, knowledge, lifecycle, mentions, remote, sla, timers
+from .services import catalog, knowledge, lifecycle, mentions, remote, sla, stats, timers
 from .services import remote_image as remote_image_service
 from .services import tickets as svc
 
@@ -804,7 +804,7 @@ def attachment_download(request, pk: int):
 
 # --- Suivi des délais et du temps (US3) ------------------------------------------
 
-TRACKING_PERIODS = {7: "7 jours", 30: "30 jours", 90: "90 jours"}
+TRACKING_PERIODS = {7: "7 jours", 30: "30 jours", 90: "90 jours", 365: "12 mois"}
 
 
 @technician_required
@@ -865,32 +865,20 @@ def tracking(request):
             }
         )
 
-    time_rows = (
-        TimeEntry.objects.filter(date__gte=timezone.localdate(since))
-        .values("technician")
-        .annotate(total=Sum("minutes"), tickets=Count("ticket", distinct=True))
-        .order_by("-total")
-    )
-    from directory.models import Account
-
-    names = {
-        a.pk: a.display_name
-        for a in Account.objects.filter(pk__in=[r["technician"] for r in time_rows]).select_related(
-            "directory_user"
-        )
-    }
-    time_per_technician = [
-        {"name": names.get(r["technician"], "?"), "total": r["total"], "tickets": r["tickets"]}
-        for r in time_rows
-    ]
+    p = stats.period(days, now)
     return render(
         request,
         "helpdesk/tracking.html",
         {
             "pending": pending,
             "rates": rates,
-            "time_per_technician": time_per_technician,
+            "overview": stats.overview(p),
+            "activity": stats.activity(p),
+            "technicians": stats.technicians(p),
+            "breakdowns": stats.breakdowns(p),
+            "requesters": stats.top_requesters(p),
             "days": days,
+            "period_label": TRACKING_PERIODS[days],
             "periods": TRACKING_PERIODS,
             "day_minutes": Settings.load().business_day_minutes,
         },

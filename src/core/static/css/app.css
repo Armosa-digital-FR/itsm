@@ -488,3 +488,57 @@ mark { background: var(--accent-200); color: var(--tiber); padding: 0 2px; }
 .people-notice { font-size: 14px; color: var(--success); }
 .people-groups { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; margin: 0 0 var(--space-4); padding: 0;
   font-size: 13px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ---------- Statistiques de l'onglet Suivi (FR-037b) ---------- */
+/* Deux séries : Créés = Armosa, Résolus = Teddy (validées : ΔE daltonisme 22,8, contraste ≥ 3:1
+   sur blanc). Graphiques sur fond blanc, légende et tableau des chiffres toujours présents. */
+
+:root { --series-created: var(--armosa); --series-resolved: var(--teddy); --chart-grid: #e3e7e5; }
+.stats-section { margin-top: var(--space-7); }
+.trend { font-weight: 500; color: var(--tiber); }
+.chart { margin: 0; background: var(--white); border: 1px solid var(--hairline); padding: var(--space-4); }
+.chart-legend { display: flex; gap: var(--space-4); font-size: 14px; margin-bottom: var(--space-3); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.swatch-created { background: var(--series-created); }
+.swatch-resolved { background: var(--series-resolved); }
+.columns-wrap { display: flex; gap: var(--space-2); }
+.y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px;
+  color: var(--text-soft); text-align: right; min-width: 24px; padding-bottom: 0; }
+.columns { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 200px;
+  border-bottom: 1px solid var(--chart-grid); border-top: 1px solid var(--chart-grid); }
+.column-group { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center;
+  gap: 2px; height: 100%; min-width: 6px; cursor: default; }
+.column-group:hover, .column-group:focus-visible { background: #f2f4f3; outline: none; }
+.bar { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; min-height: 0; }
+.bar-created { background: var(--series-created); }
+.bar-resolved { background: var(--series-resolved); }
+.x-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-soft);
+  margin: 6px 0 0 32px; }
+.chart-data { margin-top: var(--space-3); font-size: 14px; }
+.chart-data summary { cursor: pointer; color: var(--text-soft); }
+.chart-data table { margin-top: var(--space-2); }
+/* Infobulle : survol ou focus clavier d'une colonne ou d'une barre de répartition. */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; z-index: 30;
+  bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  background: var(--tiber); color: var(--white); font-size: 13px; font-weight: 400; padding: 6px 10px; }
+.column-group[data-tip]:hover::after, .column-group[data-tip]:focus-visible::after { bottom: auto; top: -36px; }
+.breakdowns { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-4); }
+.card-chart { background: var(--white); border: 1px solid var(--hairline); }
+.card-chart > h3 { font-size: 16px; font-weight: 500; border-bottom-color: var(--hairline); }
+.hbars, .top-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hbars li { display: grid; grid-template-columns: minmax(0, 11em) 1fr 3ch; align-items: center; gap: 10px; font-size: 14px; }
+.hbars li:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { display: block; height: 14px; }
+.hbar { display: block; height: 100%; min-width: 2px; background: var(--armosa); border-radius: 0 4px 4px 0; }
+.hbar-value { text-align: right; }
+.top-list { counter-reset: rank; }
+.top-list li { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 14px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.share { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.share-bar { flex: 1; height: 8px; background: var(--mercury); }
+.share-bar > span { display: block; height: 100%; background: var(--armosa); }
+.kpis-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.kpis-stats .value { font-size: 30px; white-space: nowrap; }

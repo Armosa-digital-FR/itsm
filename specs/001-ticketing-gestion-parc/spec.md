@@ -546,6 +546,15 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   à la résolution, en heures ouvrées), le recalculer si le ticket est rouvert puis résolu à
   nouveau, et l'afficher sur la fiche, dans l'onglet « Traités », dans l'export et en moyenne
   par priorité sur la vue de suivi.
+- **FR-037b**: La vue de suivi DOIT présenter des statistiques sur une période choisie (7, 30,
+  90 jours ou 12 mois) : tickets créés (et évolution par rapport à la période précédente, à
+  partir de 10 tickets), résolus (dont sans réponse du demandeur), ouverts en ce moment (non
+  affectés, en attente), délais moyens et médians de prise en compte et de résolution en temps
+  ouvré, taux de prise en compte dans les délais, taux de réouverture ; l'activité (créés et
+  résolus par jour, semaine ou mois, avec les chiffres consultables) ; par technicien : tickets
+  affectés, résolus et part des résolutions, en cours, délais moyens, temps saisi ; la
+  répartition des tickets créés par catégorie principale, entité, outil, type et canal (au-delà
+  de 8 groupes, « Autres ») et les demandeurs les plus actifs.
 - **FR-038**: Le demandeur NE DOIT recevoir d'e-mail que dans les cas suivants : accusé de
   réception à la création, note externe, rappel en attente de réponse, résolution (y compris
   résolution automatique « sans réponse du demandeur »). Les autres changements de statut
