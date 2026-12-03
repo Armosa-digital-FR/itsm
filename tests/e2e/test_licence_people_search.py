@@ -49,6 +49,7 @@ def test_creation_puis_fiche(logged_page):
     page.get_by_label("Nombre de postes").fill("2")
     page.get_by_role("button", name="Créer la licence").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Claude")
+    page.wait_for_load_state()  # HTMX (script différé) prêt avant de taper dans la recherche
     licence = Licence.objects.get()
     assert list(licence.assigned_users.all()) == [julie]
 

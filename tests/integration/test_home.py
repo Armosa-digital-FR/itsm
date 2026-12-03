@@ -36,10 +36,10 @@ def test_tableau_de_bord_tickets(technician_client, technician):
     assert response.status_code == 200
     assert data["counts"]["a_traiter"] == 2
     assert data["counts"]["en_cours"] == 1
-    assert data["counts"]["depasses"] == 1
-    assert data["counts"]["mes_tickets"] == 1
     assert data["counts"]["nouvelles_reponses"] == 1
-    assert data["counts"]["resolus_semaine"] == 1
+    assert [label for label, *_ in data["kpis"]] == ["À traiter", "En cours", "Non affectés"]
+    for removed in ("Mes tickets ouverts", "Délais dépassés", "mes groupes", "cette semaine"):
+        assert removed not in content
     assert "À prendre" in content and "Le mien" in content
     assert "/tickets/?onglet=a_traiter" in content
 

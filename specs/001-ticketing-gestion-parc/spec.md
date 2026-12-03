@@ -668,6 +668,14 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 - **FR-083**: La connexion par compte de démonstration NE DOIT exister qu'en mode
   développement ; la configuration de production refuse de démarrer sans les paramètres de
   connexion Entra.
+- **FR-084**: Chaque page de l'ITSM DOIT alerter le technicien de l'arrivée d'un nouveau ticket
+  reçu par e-mail ou par l'agent (pas d'un ticket saisi dans l'application) : un son et une
+  notification système (référence, titre, demandeur ; un clic ouvre le ticket ; au-delà de trois
+  tickets, une notification unique avec le total renvoie vers « À traiter »). Le navigateur
+  interroge le serveur toutes les 30 s, un seul onglet à la fois ; un bouton « Alertes » de
+  l'en-tête coupe ou rétablit les alertes (préférence propre au navigateur) et demande
+  l'autorisation des notifications. Après plus de 5 minutes sans relevé, les tickets arrivés
+  entre-temps ne sont pas rejoués.
 
 **Identité visuelle**
 
