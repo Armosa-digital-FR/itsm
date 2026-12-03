@@ -19,7 +19,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 
 | Méthode | Route | Rôle | Exigences | Comportement |
 |---|---|---|---|---|
-| GET | `/` | T | FR-081 | tableau de bord par module (tickets : à traiter, en cours, non affectés, délais dépassés, mes tickets, résolus cette semaine, prochaines échéances) ; anonyme → `/connexion/` |
+| GET | `/` | T | FR-081 | tableau de bord par module (tickets : indicateurs à traiter, en cours, non affectés ; listes prochaines échéances et mes tickets) ; anonyme → `/connexion/` |
 | GET | `/connexion/` | public | FR-083 | bouton Microsoft si l'application Entra est configurée ; lien de démonstration en mode développement uniquement |
 
 ## Tickets
