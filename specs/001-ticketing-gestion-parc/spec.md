@@ -95,6 +95,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   une licence par produit souscrit, postes achetés et personnes attribuées suivent Entra ; nom,
   expiration, entité, équipements et notes restent modifiables dans l'ITSM. Nouvelle
   autorisation d'application : `Organization.Read.All`.
+- Q: Comment distinguer les tickets envoyés par l'agent Copilot Studio ? → A: Nouveau canal
+  « Agent », reconnu à la signature que l'agent ajoute en fin d'e-mail (paramétrable dans
+  l'administration) ou à l'en-tête `X-ITSM-Canal: agent`.
 - Q: Comment voir l'occupation d'une licence par entité ? → A: La fiche licence affiche les
   postes occupés par entité, filtrables, avec recherche ; une personne sans entité est comptée
   dans « Invités ».
@@ -456,6 +459,11 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   conservés ; une entrée d'audit résume la purge (nombres seulement). La numérotation continue.
 - **FR-014a**: Le système DOIT enregistrer le canal de création de chaque ticket (e-mail ou
   application) et, pour un ticket créé dans l'application, le technicien créateur.
+- **FR-014g**: Un ticket créé par un e-mail que l'agent Copilot Studio a rédigé et envoyé depuis la
+  boîte de l'utilisateur DOIT être enregistré avec le canal « Agent ». L'agent se reconnaît à
+  sa signature en fin d'e-mail (texte paramétrable, « Demande rédigée avec l'assistant IT
+  Armosa » par défaut) ou à l'en-tête `X-ITSM-Canal: agent`. Les statistiques par canal
+  distinguent ces tickets.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu
   dans cette version.
 - **FR-015**: Chaque ticket DOIT avoir un type : incident ou demande.

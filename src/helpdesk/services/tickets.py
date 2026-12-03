@@ -161,6 +161,7 @@ def create_from_email(
     email_message: EmailMessage,
     files=(),
     related_ticket: Ticket | None = None,
+    channel: str = Ticket.Channel.EMAIL,
 ) -> Ticket:
     from helpdesk.mail.parsing import clean_subject
 
@@ -169,7 +170,7 @@ def create_from_email(
         title=clean_subject(subject)[:255],
         description=body_text,
         description_html=body_html,
-        channel=Ticket.Channel.EMAIL,
+        channel=channel,
         mailbox=mailbox,
         requester=requester,
         requester_email=sender_email.lower(),
@@ -190,7 +191,7 @@ def create_from_email(
         TicketEvent.Kind.CREATION,
         None,
         "",
-        "e-mail",
+        "agent (e-mail)" if channel == Ticket.Channel.AGENT else "e-mail",
         sender=sender_email.lower(),
         related=related_ticket.reference if related_ticket else "",
     )

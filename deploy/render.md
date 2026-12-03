@@ -83,3 +83,16 @@ python manage.py purge_tickets --confirm  # suppression définitive
   citée en réponse ne peut pas tomber sur un nouveau ticket.
 - Faire une sauvegarde avant si besoin : onglet Recovery de itsm-db si le plan le propose, ou
   `pg_dump`.
+
+## 5. Agent Copilot Studio : canal « Agent »
+
+Les tickets envoyés par l'agent sont classés dans le canal « Agent » (statistiques du Suivi,
+fiche du ticket) s'ils portent sa marque (FR-014g) :
+
+- **Signature (recommandé)** : dans le flux qui envoie l'e-mail (action « Envoyer un e-mail
+  (V2) »), terminer le corps par la ligne « Demande rédigée avec l'assistant IT Armosa ». Le
+  texte est réglable dans Administration › Paramètres › Messagerie ; il doit être identique des
+  deux côtés (majuscules, espaces et apostrophe typographique indifférents).
+- **En-tête (facultatif)** : si l'envoi passe par l'API Graph (action « Envoyer une requête HTTP »
+  vers `/me/sendMail`), ajouter `"internetMessageHeaders": [{"name": "X-ITSM-Canal", "value":
+  "agent"}]` au message.

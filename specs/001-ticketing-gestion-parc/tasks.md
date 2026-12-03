@@ -496,12 +496,14 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 ## Retour : mise en service (2026-12-02)
 
-**Purpose**: repartir d'une base sans ticket, sans e-mail (FR-014f) ; statistiques de suivi (FR-037b).
+**Purpose**: repartir d'une base sans ticket, sans e-mail (FR-014f) ; statistiques de suivi (FR-037b) ; canal « Agent » (FR-014g).
 
 - [X] T159 [US1] Commande `purge_tickets` (aperçu par défaut, `--confirm` pour supprimer) et service `tickets.purge_tickets` : tickets et dépendances, fichiers des pièces jointes, journal des e-mails ; entrée d'audit `tickets.purge` ; procédure Render dans `deploy/render.md`
 - [X] T160 Tests : `tests/integration/test_purge_tickets.py`
 - [X] T161 [US3] Onglet Suivi : statistiques (`helpdesk.services.stats` : vue d'ensemble, activité, par technicien, répartition, demandeurs) ; période 12 mois ; graphiques HTML/CSS (légende, infobulles, chiffres consultables) ; liste « Tickets à prendre en compte » retirée (déjà sur l'accueil et la liste des tickets) (FR-037b)
 - [X] T162 Tests : `tests/integration/test_tracking_stats.py`, `tests/integration/test_tracking.py`
+- [X] T163 [US1] Canal « Agent » (`Ticket.Channel.AGENT`, migration `helpdesk 0012_canal_agent`) ; réglage `Settings.agent_signature` (migration `core 0004_signature_agent`) ; détection à la relève (`inbound.detect_channel` : en-tête `X-ITSM-Canal` ou signature) ; procédure Copilot Studio dans `deploy/render.md` (FR-014g)
+- [X] T164 Tests : `tests/integration/test_canal_agent.py`
 
 ---
 

@@ -19,7 +19,7 @@ boîtes support Exchange Online (paramètre `support_mailboxes`).
 | 4 | plus de 20 messages de cet expéditeur dans l'heure | `ignore_limite` | déplacé dans « ITSM/Ignorés » ; alerte administrateurs (une par heure) |
 | 5 | référence `[T-n]` d'un ticket existant non fermé, ou `In-Reply-To`/`References` d'un message sortant connu, ou `conversation_id` connu | `note_ajoutee` | note externe entrante ; effets de statut selon la machine à états ([data-model.md](../data-model.md)) |
 | 6 | comme 5 mais ticket `ferme` | `ticket_cree` | nouveau ticket, `related_ticket` = ancien ; accusé de réception |
-| 7 | sinon | `ticket_cree` | nouveau ticket `channel = email` ; accusé de réception (voir ci-dessous) |
+| 7 | sinon | `ticket_cree` | nouveau ticket `channel = email`, ou `agent` si l'e-mail vient de l'agent Copilot Studio (voir ci-dessous) ; accusé de réception (voir ci-dessous) |
 
 Pour un nouveau ticket : titre = objet (sans préfixes `RE:`, `TR:`, `FW:`), description = corps
 texte, `description_html` = corps HTML assaini, pièces jointes conservées (≤ 25 Mo chacune ; au-
@@ -31,6 +31,13 @@ d'annuaire dont l'e-mail correspond (insensible à la casse), filiale = filiale 
 dans `internal_domains`.
 
 **Destinataires en copie** : ignorés dans cette version (le demandeur est l'expéditeur).
+
+**Canal « Agent »** (FR-014g) : l'agent Copilot Studio envoie la demande depuis la boîte de
+l'utilisateur. Le ticket créé par la règle 7 prend `channel = agent` si l'e-mail porte l'en-tête
+`X-ITSM-Canal: agent` ou si son corps contient la signature `Settings.agent_signature`
+(« Demande rédigée avec l'assistant IT Armosa » par défaut ; comparaison insensible à la casse,
+aux espaces et aux apostrophes typographiques ; signature vide = désactivé). Les règles 5 et 6
+(réponses) ne changent jamais le canal.
 
 ## Sortant — liste fermée des e-mails au demandeur (FR-038)
 

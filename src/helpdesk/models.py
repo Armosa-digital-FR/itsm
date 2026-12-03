@@ -142,6 +142,7 @@ class Ticket(models.Model):
     class Channel(models.TextChoices):
         EMAIL = "email", "E-mail"
         APP = "app", "Application"
+        AGENT = "agent", "Agent"  # e-mail rédigé par l'agent Copilot Studio (FR-014g)
 
     class Type(models.TextChoices):
         INCIDENT = "incident", "Incident"
