@@ -56,6 +56,16 @@ class Settings(models.Model):
         blank=True,
         verbose_name="domaines internes (accusé de réception des expéditeurs inconnus)",
     )
+    agent_signature = models.CharField(
+        "signature de l'agent",
+        max_length=255,
+        blank=True,
+        default="Demande rédigée avec l'assistant IT Armosa",
+        help_text=(
+            "Texte que l'agent Copilot Studio place à la fin des e-mails qu'il envoie : un ticket "
+            "créé par un tel e-mail est classé dans le canal « Agent ». Vide : désactivé."
+        ),
+    )
     licence_expiry_warning_days = models.PositiveSmallIntegerField(
         "alerte d'expiration des licences (jours)", default=30
     )

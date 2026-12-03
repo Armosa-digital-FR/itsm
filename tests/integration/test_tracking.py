@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from helpdesk.models import Ticket, TimeEntry
+from helpdesk.models import TimeEntry
 from tests.factories import AccountFactory, TicketFactory
 
 pytestmark = pytest.mark.django_db
@@ -24,18 +24,6 @@ def test_taux_de_respect_par_priorite(technician_client):
     assert basse["rate"] is None
 
 
-def test_tickets_a_prendre_en_compte_avec_badges(technician_client):
-    now = timezone.now()
-    late = TicketFactory(title="En retard", ack_due_at=now - timedelta(minutes=5))
-    TicketFactory(title="Pris", status=Ticket.Status.PRIS_EN_COMPTE)
-    response = technician_client.get(reverse("helpdesk:tracking"))
-    pending = response.context["pending"]
-    assert [t.title for t in pending] == ["En retard"]
-    assert pending[0].sla_state == "depasse"
-    assert "Dépassé" in response.content.decode()
-    assert late.reference in response.content.decode()
-
-
 def test_temps_par_technicien_sur_la_periode(technician_client):
     tech = AccountFactory(directory_user__display_name="Zoé Bonnet")
     ticket = TicketFactory()
@@ -43,12 +31,10 @@ def test_temps_par_technicien_sur_la_periode(technician_client):
     TimeEntry.objects.create(
         ticket=ticket, technician=tech, date=timezone.localdate() - timedelta(days=60), minutes=500
     )
-    rows = technician_client.get(reverse("helpdesk:tracking")).context["time_per_technician"]
-    assert rows == [{"name": "Zoé Bonnet", "total": 90, "tickets": 1}]
-    rows = technician_client.get(reverse("helpdesk:tracking"), {"jours": 90}).context[
-        "time_per_technician"
-    ]
-    assert rows[0]["total"] == 590
+    rows = technician_client.get(reverse("helpdesk:tracking")).context["technicians"]
+    assert [(r["name"], r["minutes"]) for r in rows] == [("Zoé Bonnet", 90)]
+    rows = technician_client.get(reverse("helpdesk:tracking"), {"jours": 90}).context["technicians"]
+    assert rows[0]["minutes"] == 590
 
 
 def test_liste_affiche_echeance_proche_et_temps_passe(technician_client):

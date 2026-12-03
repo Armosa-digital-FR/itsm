@@ -9,6 +9,8 @@ import base64
 import email
 import email.policy
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from email.utils import getaddresses, parseaddr, parsedate_to_datetime
@@ -181,6 +183,7 @@ def handle_message(message: InboundMessage, mailbox: str) -> Outcome:
                     mailbox=mailbox,
                     email_message=record,
                     files=message.files,
+                    channel=detect_channel(message, body_text),
                 )
                 outcome = Outcome(P.TICKET_CREE, ticket)
             record.processing = outcome.processing
@@ -189,6 +192,29 @@ def handle_message(message: InboundMessage, mailbox: str) -> Outcome:
     except IntegrityError:
         # Course entre deux relèves : le message a déjà été enregistré.
         return Outcome(P.NOTE_AJOUTEE, duplicate=True)
+
+
+AGENT_HEADER = "x-itsm-canal"
+
+
+def _fold(text: str) -> str:
+    """Comparaison tolérante : casse, espaces (insécables compris) et apostrophes typographiques
+    (Outlook remplace souvent ' par ’)."""
+    text = unicodedata.normalize("NFC", text or "").casefold()
+    text = re.sub(r"[’‘ʼ`´]", "'", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def detect_channel(message: InboundMessage, body_text: str) -> str:
+    """Canal d'un ticket créé par e-mail (FR-014g) : « Agent » si l'e-mail vient de l'agent
+    Copilot Studio, reconnu à l'en-tête `X-ITSM-Canal: agent` ou à sa signature (réglage
+    « signature de l'agent ») ; sinon « E-mail »."""
+    if message.headers.get(AGENT_HEADER, "").strip().lower() == Ticket.Channel.AGENT:
+        return Ticket.Channel.AGENT
+    signature = _fold(Settings.load().agent_signature)
+    if signature and signature in _fold(body_text):
+        return Ticket.Channel.AGENT
+    return Ticket.Channel.EMAIL
 
 
 def _alert_rate_limit(sender: str, now) -> None:

@@ -1,15 +1,133 @@
-{% extends "base.html" %}{% load helpdesk_tags %}
-{% block title %}Suivi des délais{% endblock %}
+{% extends "base.html" %}{% load helpdesk_tags l10n %}
+{% block title %}Suivi{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><div class="eyebrow">Support · Suivi</div><h1>Délais et temps passé</h1></div>
+  <div><div class="eyebrow">Support · Suivi</div><h1>Statistiques et délais</h1></div>
   <nav class="tabs" aria-label="Période" style="margin:0;border:none">
     {% for value, label in periods.items %}<a href="?jours={{ value }}"{% if value == days %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
   </nav>
 </div>
 
-<section class="stack">
-  <h2>Délais de prise en compte et de résolution</h2>
+{# --- Vue d'ensemble --- #}
+<section class="stack" aria-labelledby="stats-overview">
+  <h2 id="stats-overview">Vue d'ensemble <span class="muted">· {{ period_label }}</span></h2>
+  <div class="kpis kpis-stats">
+    <div class="kpi">
+      <div class="label">Tickets créés</div>
+      <div class="value">{{ overview.created }}</div>
+      <div class="muted">{% if overview.created_trend is None %}{{ overview.created_previous }} sur les {{ days }} jours d'avant{% else %}<span class="trend {% if overview.created_trend > 0 %}trend-up{% elif overview.created_trend < 0 %}trend-down{% endif %}">{% if overview.created_trend > 0 %}+{% endif %}{{ overview.created_trend }} %</span> par rapport aux {{ days }} jours d'avant ({{ overview.created_previous }}){% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Tickets résolus</div>
+      <div class="value">{{ overview.resolved }}</div>
+      <div class="muted">{% if overview.resolved_no_reply %}dont {{ overview.resolved_no_reply }} sans réponse du demandeur{% else %}sur la période{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Ouverts en ce moment</div>
+      <div class="value">{{ overview.open }}</div>
+      <div class="muted">{{ overview.open_unassigned }} non affecté{{ overview.open_unassigned|pluralize }} · {{ overview.open_waiting }} en attente</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Prise en compte</div>
+      <div class="value">{% if overview.ack.avg is None %}—{% else %}{{ overview.ack.avg|business_duration:day_minutes }}{% endif %}</div>
+      <div class="muted">{% if overview.ack.count %}moyenne ouvrée · médiane {{ overview.ack.median|business_duration:day_minutes }} ({{ overview.ack.count }} tickets){% else %}aucune prise en compte sur la période{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Résolution</div>
+      <div class="value">{% if overview.resolution.avg is None %}—{% else %}{{ overview.resolution.avg|business_duration:day_minutes }}{% endif %}</div>
+      <div class="muted">{% if overview.resolution.count %}moyenne ouvrée · médiane {{ overview.resolution.median|business_duration:day_minutes }}{% else %}aucune résolution sur la période{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Pris en compte dans les délais</div>
+      <div class="value">{% if overview.on_time_rate is None %}—{% else %}{{ overview.on_time_rate }} %{% endif %}</div>
+      <div class="muted">{% if overview.on_time_total %}sur {{ overview.on_time_total }} tickets mesurés{% else %}aucun ticket mesuré{% endif %}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Réouvertures</div>
+      <div class="value">{% if overview.reopen_rate is None %}—{% else %}{{ overview.reopen_rate }} %{% endif %}</div>
+      <div class="muted">{{ overview.reopened }} ticket{{ overview.reopened|pluralize }} rouvert{{ overview.reopened|pluralize }} après résolution</div>
+    </div>
+  </div>
+  <p class="muted">Durées en temps ouvré : un ticket reçu le soir et pris en compte le lendemain à l'ouverture compte quelques minutes. La médiane (moitié des tickets en dessous) n'est pas tirée vers le haut par un ticket exceptionnellement long.</p>
+</section>
+
+{# --- Activité --- #}
+<section class="stack stats-section" aria-labelledby="stats-activity">
+  <h2 id="stats-activity">Activité par {{ activity.unit }}</h2>
+  <figure class="chart">
+    <div class="chart-legend"><span><i class="swatch swatch-created"></i>Créés</span><span><i class="swatch swatch-resolved"></i>Résolus</span></div>
+    <div class="columns-wrap">
+      <div class="y-axis" aria-hidden="true"><span>{{ activity.peak }}</span><span>0</span></div>
+      <div class="columns" role="img" aria-label="Tickets créés et résolus par {{ activity.unit }}, voir le tableau des chiffres">
+        {% for b in activity.buckets %}
+        <div class="column-group" tabindex="0" data-tip="{{ b.label }} · {{ b.created }} créé{{ b.created|pluralize }} · {{ b.resolved }} résolu{{ b.resolved|pluralize }}">
+          <span class="bar bar-created" style="height:{{ b.created_pct|unlocalize }}%"></span><span class="bar bar-resolved" style="height:{{ b.resolved_pct|unlocalize }}%"></span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="x-axis" aria-hidden="true"><span>{{ activity.first_label }}</span><span>{{ activity.last_label }}</span></div>
+    <details class="chart-data"><summary>Voir les chiffres</summary>
+      <table class="list"><thead><tr><th>{{ activity.unit|capfirst }}</th><th>Créés</th><th>Résolus</th></tr></thead>
+        <tbody>{% for b in activity.buckets %}<tr><td>{{ b.label }}</td><td class="num">{{ b.created }}</td><td class="num">{{ b.resolved }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  </figure>
+</section>
+
+{# --- Par technicien --- #}
+<section class="stack stats-section" aria-labelledby="stats-technicians">
+  <h2 id="stats-technicians">Par technicien</h2>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr><th>Technicien</th><th>Affectés</th><th>Résolus</th><th>Part des résolutions</th><th>En cours</th><th>Prise en compte moy.</th><th>Résolution moy.</th><th>Temps saisi</th></tr></thead>
+    <tbody>
+    {% for t in technicians %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td class="num">{{ t.assigned }}</td>
+        <td class="num">{{ t.resolved }}</td>
+        <td><div class="share"><span class="share-bar"><span style="width:{{ t.share|unlocalize }}%"></span></span><span class="num">{{ t.share }} %</span></div></td>
+        <td class="num">{{ t.open }}</td>
+        <td class="num">{{ t.ack|business_duration:day_minutes }}</td>
+        <td class="num">{{ t.resolution|business_duration:day_minutes }}</td>
+        <td class="num">{% if t.minutes %}{{ t.minutes|duration }}{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="empty">Aucune activité de technicien sur la période.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Affectés : tickets créés sur la période et confiés à ce technicien. Résolus et délais : selon le technicien affecté au ticket. En cours : tickets ouverts aujourd'hui.</p>
+</section>
+
+{# --- Répartition --- #}
+<section class="stack stats-section" aria-labelledby="stats-breakdowns">
+  <h2 id="stats-breakdowns">Répartition des tickets créés</h2>
+  <div class="breakdowns">
+    {% for block in breakdowns %}
+    <div class="card card-chart">
+      <h3>{{ block.title }}</h3>
+      {% if block.rows %}
+      <ul class="hbars">
+        {% for r in block.rows %}<li tabindex="0" data-tip="{{ r.label }} · {{ r.count }} ticket{{ r.count|pluralize }} ({{ r.pct }} %)"><span class="hbar-label">{{ r.label }}</span><span class="hbar-track"><span class="hbar" style="width:{{ r.bar|unlocalize }}%"></span></span><span class="hbar-value num">{{ r.count }}</span></li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted">Aucun ticket sur la période.</p>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="card card-chart">
+      <h3>Demandeurs les plus actifs</h3>
+      {% if requesters %}
+      <ol class="top-list">{% for r in requesters %}<li><span>{{ r.name }}{% if r.entity %} <span class="muted">· {{ r.entity }}</span>{% endif %}</span><span class="num">{{ r.count }}</span></li>{% endfor %}</ol>
+      {% else %}<p class="muted">Aucun ticket sur la période.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+{# --- Délais par priorité --- #}
+<section class="stack stats-section" aria-labelledby="stats-priorities">
+  <h2 id="stats-priorities">Délais par priorité</h2>
   <div class="kpis">
     {% for r in rates %}
     <div class="kpi">
@@ -20,45 +138,7 @@
     </div>
     {% endfor %}
   </div>
-  <p class="muted">Tickets créés sur les {{ days }} derniers jours, pris en compte ou en dépassement. Objectif SC-003 : 90 % des tickets de priorité haute dans les délais.</p>
+  <p class="muted">Tickets créés sur la période, pris en compte ou en dépassement. Objectif SC-003 : 90 % des tickets de priorité haute dans les délais.</p>
 </section>
 
-<section class="stack" style="margin-top:var(--space-7)">
-  <h2>Tickets à prendre en compte</h2>
-  <div class="table-wrap">
-  <table class="list">
-    <thead><tr><th>N°</th><th>Titre</th><th>Priorité</th><th>Entité · site</th><th>Affectation</th><th>Échéance</th></tr></thead>
-    <tbody>
-    {% for t in pending %}
-      <tr>
-        <td class="num"><a href="{% url 'helpdesk:ticket_detail' t.number %}">{{ t.reference }}</a></td>
-        <td>{{ t.title }}<div class="muted">{{ t.requester|default:t.requester_email }}</div></td>
-        <td>{% priority_tag t %}</td>
-        <td>{{ t.subsidiary|default:"—" }}<div class="muted">{{ t.site|default:"" }}</div></td>
-        <td>{% if t.assignee %}{{ t.assignee.display_name }}{% elif t.assigned_group %}Groupe {{ t.assigned_group }}{% else %}<span class="muted">Non affecté</span>{% endif %}</td>
-        <td class="num">{% include "helpdesk/partials/deadline.html" %}</td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="6" class="empty">Aucun ticket en attente de prise en compte.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
-
-<section class="stack" style="margin-top:var(--space-7)">
-  <h2>Temps passé par technicien</h2>
-  <div class="table-wrap">
-  <table class="list">
-    <thead><tr><th>Technicien</th><th>Temps</th><th>Tickets</th></tr></thead>
-    <tbody>
-    {% for row in time_per_technician %}
-      <tr><td>{{ row.name }}</td><td class="num">{{ row.total|duration }}</td><td class="num">{{ row.tickets }}</td></tr>
-    {% empty %}
-      <tr><td colspan="3" class="empty">Aucun temps saisi sur la période.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
 {% endblock %}

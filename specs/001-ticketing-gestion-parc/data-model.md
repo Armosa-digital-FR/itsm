@@ -122,7 +122,7 @@ Unicité (`technician`, `tool`). Supprimée automatiquement quand le technicien 
 | `number` | entier | séquence unique, affiché `T-00042` (5 chiffres minimum) |
 | `title` | texte (≤ 255) | obligatoire ; objet de l'e-mail ou saisi |
 | `description` | texte | corps texte ; `description_html` assaini en parallèle |
-| `channel` | énum {`email`, `app`} | canal de création (FR-014a) |
+| `channel` | énum {`email`, `app`, `agent`} | canal de création (FR-014a, FR-014g) |
 | `mailbox` | e-mail | boîte support d'origine (expéditeur des réponses) ; boîte par défaut si création dans l'application |
 | `created_by` | → Account | renseigné si `channel = app` |
 | `requester` | → DirectoryUser | vide si expéditeur non identifié ou anonymisé |
