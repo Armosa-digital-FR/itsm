@@ -500,7 +500,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 - [X] T159 [US1] Commande `purge_tickets` (aperçu par défaut, `--confirm` pour supprimer) et service `tickets.purge_tickets` : tickets et dépendances, fichiers des pièces jointes, journal des e-mails ; entrée d'audit `tickets.purge` ; procédure Render dans `deploy/render.md`
 - [X] T160 Tests : `tests/integration/test_purge_tickets.py`
-- [X] T161 [US3] Onglet Suivi : statistiques (`helpdesk.services.stats` : vue d'ensemble, activité, par technicien, répartition, demandeurs) ; période 12 mois ; graphiques HTML/CSS (légende, infobulles, chiffres consultables) (FR-037b)
+- [X] T161 [US3] Onglet Suivi : statistiques (`helpdesk.services.stats` : vue d'ensemble, activité, par technicien, répartition, demandeurs) ; période 12 mois ; graphiques HTML/CSS (légende, infobulles, chiffres consultables) ; liste « Tickets à prendre en compte » retirée (déjà sur l'accueil et la liste des tickets) (FR-037b)
 - [X] T162 Tests : `tests/integration/test_tracking_stats.py`, `tests/integration/test_tracking.py`
 
 ---

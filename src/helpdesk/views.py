@@ -833,15 +833,6 @@ def tracking(request):
     now = timezone.now()
     since = now - timedelta(days=days)
 
-    pending = list(
-        Ticket.objects.filter(status=Ticket.Status.CREE)
-        .select_related(
-            "requester", "subsidiary", "site", "assignee__directory_user", "assigned_group"
-        )
-        .order_by(F("ack_due_at").asc(nulls_last=True), "created_at")
-    )
-    annotate_deadlines(pending)
-
     measured = Ticket.objects.filter(created_at__gte=since, ack_due_at__isnull=False).filter(
         Q(acknowledged_at__isnull=False) | Q(ack_breached=True)
     )
@@ -870,7 +861,6 @@ def tracking(request):
         request,
         "helpdesk/tracking.html",
         {
-            "pending": pending,
             "rates": rates,
             "overview": stats.overview(p),
             "activity": stats.activity(p),

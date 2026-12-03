@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from helpdesk.models import Ticket, TimeEntry
+from helpdesk.models import TimeEntry
 from tests.factories import AccountFactory, TicketFactory
 
 pytestmark = pytest.mark.django_db
@@ -22,18 +22,6 @@ def test_taux_de_respect_par_priorite(technician_client):
     assert (haute["on_time"], haute["total"], haute["rate"]) == (3, 4, 75)
     basse = next(r for r in response.context["rates"] if r["priority"] == "basse")
     assert basse["rate"] is None
-
-
-def test_tickets_a_prendre_en_compte_avec_badges(technician_client):
-    now = timezone.now()
-    late = TicketFactory(title="En retard", ack_due_at=now - timedelta(minutes=5))
-    TicketFactory(title="Pris", status=Ticket.Status.PRIS_EN_COMPTE)
-    response = technician_client.get(reverse("helpdesk:tracking"))
-    pending = response.context["pending"]
-    assert [t.title for t in pending] == ["En retard"]
-    assert pending[0].sla_state == "depasse"
-    assert "Dépassé" in response.content.decode()
-    assert late.reference in response.content.decode()
 
 
 def test_temps_par_technicien_sur_la_periode(technician_client):
