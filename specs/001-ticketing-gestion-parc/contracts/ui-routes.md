@@ -28,6 +28,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 |---|---|---|---|---|
 | GET | `/tickets/` | T | FR-073, FR-082, SC-006 | onglets `onglet` = `a_traiter` (défaut), `en_cours`, `traites`, `tous`, avec compteurs ; liste filtrable : priorité, entité, site, assigné (dont « moi », « non affecté »), groupe, filiale, catégorie, outil, dépassement, texte ; tri par échéance ; pagination 50 |
 | GET | `/tickets/?view=dispatch` | T | FR-021 | tickets sans assigné ni groupe |
+| GET | `/tickets/alertes/?apres=<id>` | T | FR-084 | JSON des nouveaux tickets reçus par e-mail ou par l'agent depuis `<id>` (3 au plus, avec le total) ; sans `apres`, seulement le dernier identifiant |
 | GET | `/tickets/export.csv` | T | principe V | export CSV des tickets filtrés |
 | GET | `/tickets/new/` | T | FR-014 | formulaire de création manuelle |
 | POST | `/tickets/new/` | T | FR-014, FR-014a | crée le ticket (`channel = app`), envoie l'accusé, déclenche l'affectation si outil → redirige vers la fiche |

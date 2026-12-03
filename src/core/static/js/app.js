@@ -725,3 +725,114 @@ document.addEventListener("focusout", function (event) {
   var parts = peopleAddParts(event.target);
   if (parts && !parts.box.contains(event.relatedTarget)) parts.results.replaceChildren();
 });
+
+// Alertes de nouveaux tickets (FR-084) : son + notification système pour chaque ticket reçu par
+// e-mail ou par l'agent. Un seul onglet interroge le serveur à la fois (verrou en localStorage) ;
+// le bouton « Alertes » de l'en-tête coupe ou rétablit les alertes, et autorise les notifications.
+(function () {
+  var button = document.querySelector("[data-alerts-url]");
+  if (!button) return;
+  var URL_ALERTS = button.getAttribute("data-alerts-url");
+  var EVERY = 30000;
+  var STALE = 5 * 60000; // au-delà, on repart du dernier ticket sans rejouer l'arriéré
+  var KEY = { on: "itsm.alertes", last: "itsm.alertes.dernier", poll: "itsm.alertes.releve" };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } },
+  };
+  var canNotify = "Notification" in window && window.isSecureContext;
+  var audio = null;
+
+  function enabled() { return store.get(KEY.on) !== "off"; }
+  function pending() { return enabled() && canNotify && Notification.permission === "default"; }
+
+  function render() {
+    var on = enabled();
+    button.hidden = false;
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    button.classList.toggle("is-pending", pending());
+    button.title = !on ? "Alertes coupées : cliquez pour les rétablir"
+      : pending() ? "Cliquez pour autoriser les notifications Windows"
+      : "Son et notification à chaque nouveau ticket reçu par e-mail ou par l'agent. Cliquez pour couper.";
+  }
+
+  // Les navigateurs n'autorisent le son qu'après une interaction avec la page.
+  function unlock() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.resolve();
+    if (!audio) audio = new Ctx();
+    return audio.state === "suspended" ? audio.resume() : Promise.resolve();
+  }
+  ["pointerdown", "keydown"].forEach(function (type) {
+    document.addEventListener(type, unlock, { once: true, capture: true });
+  });
+
+  function chime() {
+    if (!audio || audio.state !== "running") return false;
+    var t = audio.currentTime;
+    [[784, 0], [1175, 0.16]].forEach(function (note) {
+      var osc = audio.createOscillator(), gain = audio.createGain(), start = t + note[1];
+      osc.type = "sine";
+      osc.frequency.value = note[0];
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.7);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + 0.75);
+    });
+    return true;
+  }
+
+  function notify(title, body, url, tag, silent) {
+    if (!canNotify || Notification.permission !== "granted") return;
+    var n = new Notification(title, { body: body, tag: tag, silent: silent, icon: document.querySelector('link[rel="icon"]').href });
+    n.onclick = function () { window.focus(); window.location.href = url; n.close(); };
+  }
+
+  function announce(data) {
+    var played = chime();
+    if (data.count > data.tickets.length) {
+      notify(data.count + " nouveaux tickets", data.tickets.map(function (t) { return t.reference + " · " + t.title; }).join("\n"),
+        data.list_url, "itsm-nouveaux", played);
+      return;
+    }
+    data.tickets.forEach(function (t) {
+      notify(t.reference + " · " + t.title, t.requester ? "De " + t.requester : "Nouveau ticket", t.url, "itsm-" + t.reference, played);
+    });
+  }
+
+  function poll() {
+    var now = Date.now();
+    var lastPoll = Number(store.get(KEY.poll)) || 0;
+    if (now - lastPoll < EVERY - 2000) return; // un autre onglet vient de relever
+    store.set(KEY.poll, String(now));
+    var last = store.get(KEY.last);
+    var fresh = last !== null && now - lastPoll < STALE;
+    fetch(URL_ALERTS + (fresh ? "?apres=" + encodeURIComponent(last) : ""), {
+      headers: { Accept: "application/json" }, credentials: "same-origin",
+    }).then(function (response) {
+      if (response.redirected || response.status === 403) throw new Error("session"); // déconnecté
+      if (!response.ok) throw new Error("serveur");
+      return response.json();
+    }).then(function (data) {
+      store.set(KEY.last, String(data.last));
+      if (fresh && data.tickets.length && enabled()) announce(data);
+    }).catch(function (error) {
+      if (error.message === "session") clearInterval(timer); // le réseau, lui, peut revenir
+    });
+  }
+
+  button.addEventListener("click", function () {
+    if (!pending()) store.set(KEY.on, enabled() ? "off" : "on");
+    if (enabled()) {
+      unlock().then(chime); // son de test
+      if (pending()) Notification.requestPermission().then(render);
+    }
+    render();
+  });
+
+  render();
+  var timer = setInterval(poll, EVERY + Math.floor(Math.random() * 3000));
+  poll();
+})();

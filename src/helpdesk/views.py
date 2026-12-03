@@ -15,6 +15,7 @@ from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Subquery, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -799,6 +800,42 @@ def attachment_download(request, pk: int):
         as_attachment=not inline,
         filename=attachment.filename,
         content_type=attachment.content_type or "application/octet-stream",
+    )
+
+
+ALERT_CHANNELS = [Ticket.Channel.EMAIL, Ticket.Channel.AGENT]
+ALERT_LIMIT = 3
+
+
+@technician_required
+def ticket_alerts(request):
+    """Nouveaux tickets reçus par e-mail ou par l'agent (FR-084), interrogé par chaque page.
+
+    `apres` est le dernier identifiant déjà vu par le navigateur ; sans lui, la réponse donne
+    seulement le point de départ (aucune alerte pour les tickets déjà là).
+    """
+    last = Ticket.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    try:
+        after = int(request.GET["apres"])
+    except (KeyError, ValueError):
+        return JsonResponse({"last": last, "count": 0, "tickets": []})
+    fresh = Ticket.objects.filter(pk__gt=after, pk__lte=last, channel__in=ALERT_CHANNELS)
+    tickets = [
+        {
+            "reference": t.reference,
+            "title": t.title,
+            "requester": str(t.requester or t.requester_email or ""),
+            "url": reverse("helpdesk:ticket_detail", args=[t.number]),
+        }
+        for t in fresh.select_related("requester").order_by("pk")[:ALERT_LIMIT]
+    ]
+    return JsonResponse(
+        {
+            "last": last,
+            "count": fresh.count() if len(tickets) == ALERT_LIMIT else len(tickets),
+            "tickets": tickets,
+            "list_url": reverse("helpdesk:ticket_list") + "?onglet=a_traiter",
+        }
     )
 
 

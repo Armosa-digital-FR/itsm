@@ -6,6 +6,7 @@ app_name = "helpdesk"
 
 urlpatterns = [
     path("tickets/", views.ticket_list, name="ticket_list"),
+    path("tickets/alertes/", views.ticket_alerts, name="ticket_alerts"),
     path("tickets/export.csv", views.ticket_export, name="ticket_export"),
     path("tickets/new/", views.ticket_new, name="ticket_new"),
     path("tickets/bulk-assign/", views.bulk_assign, name="bulk_assign"),

@@ -505,6 +505,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T163 [US1] Canal « Agent » (`Ticket.Channel.AGENT`, migration `helpdesk 0012_canal_agent`) ; réglage `Settings.agent_signature` (migration `core 0004_signature_agent`) ; détection à la relève (`inbound.detect_channel` : en-tête `X-ITSM-Canal` ou signature) ; procédure Copilot Studio dans `deploy/render.md` (FR-014g)
 - [X] T164 Tests : `tests/integration/test_canal_agent.py`
 - [X] T165 [US1] Accueil : indicateurs réduits à « À traiter », « En cours », « Non affectés » ; « Délais dépassés », « Mes tickets ouverts », « À prendre dans mes groupes » et « Résolus cette semaine » retirés (déjà couverts par la liste « Mes tickets », les échéances et l'onglet Suivi) (FR-081) ; test `tests/integration/test_home.py`
+- [X] T166 [US1] Alertes de nouveaux tickets : route `helpdesk:ticket_alerts` (`/tickets/alertes/`), bouton « Alertes » de l'en-tête, son (Web Audio) et notification système dans `app.js` (FR-084)
+- [X] T167 Tests : `tests/integration/test_ticket_alerts.py`, `tests/e2e/test_ticket_alerts.py`
 
 ---
 
