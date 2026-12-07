@@ -493,6 +493,9 @@ mark { background: var(--accent-200); color: var(--tiber); padding: 0 2px; }
 .people-add-result:hover .muted, .people-add-result:focus-visible .muted { color: var(--mercury); }
 .people-add-empty { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin: 0; padding: 8px 12px;
   background: var(--white); border: 1px solid var(--tiber); font-size: 14px; }
+.forward-hint { margin: var(--space-3) 0; padding: var(--space-3); background: var(--warning-100); font-size: 14px; }
+.forward-hint p { margin: 0 0 var(--space-2); }
+.forward-hint .check-label { min-height: 32px; font-size: 14px; }
 .cc-field { position: relative; max-width: 640px; margin-bottom: var(--space-3); }
 .cc-field > label { display: block; margin-bottom: 6px; }
 .cc-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; background: var(--white);

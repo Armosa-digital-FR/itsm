@@ -9,6 +9,19 @@ from tests.factories import DirectoryUserFactory, SubsidiaryFactory
 pytestmark = [pytest.mark.e2e]
 
 
+def search(page, text):
+    """Tape une recherche une fois le champ pris en charge par HTMX (il est remplacé après
+    chaque ajout : une saisie trop rapide ne déclencherait aucune requête)."""
+    field = page.get_by_label("Ajouter une personne")
+    expect(field).to_be_visible()
+    page.wait_for_function(
+        "() => { const el = document.querySelector('#people-add-q');"
+        " return !!(el && el['htmx-internal-data'] && el['htmx-internal-data'].initHash); }"
+    )
+    field.fill(text)
+    return field
+
+
 def rows(page):
     return page.locator("#licence-holders-table tbody tr td:first-child")
 
@@ -54,13 +67,12 @@ def test_creation_puis_fiche(logged_page):
     assert list(licence.assigned_users.all()) == [julie]
 
     # Fiche : chaque ajout est enregistré tout de suite ; compteur et historique suivent.
-    add = page.get_by_label("Ajouter une personne")
-    add.fill("hector")
+    search(page, "hector")
     page.locator(".people-add-result").first.click()
     expect(rows(page)).to_have_text(["Hector Vidal", "Julie Conseil"])
     expect(page.locator("#licence-state")).to_contain_text("2 / 2 postes")
     expect(page.locator("#licence-events")).to_contain_text("ajout de Hector Vidal")
-    page.get_by_label("Ajouter une personne").fill("camille m")
+    search(page, "camille m")
     page.locator(".people-add-result").first.click()
     expect(page.locator("#licence-state")).to_contain_text("Dépassement")
     assert set(licence.assigned_users.all()) == {julie, hugo, camille}

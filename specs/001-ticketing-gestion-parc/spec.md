@@ -471,6 +471,13 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   réponse d'une personne en copie (« Répondre à tous ») est rattachée au ticket par sa
   référence comme toute réponse. Les autres e-mails au demandeur (accusé, rappels,
   résolution) ne mettent personne en copie.
+- **FR-014i**: Le technicien DOIT pouvoir changer le demandeur d'un ticket (recherche dans
+  l'annuaire), notamment quand un collègue a transféré à la boîte support l'e-mail d'un
+  utilisateur. L'entité et le site suivent le nouveau demandeur quand ils sont renseignés ;
+  les réponses suivantes lui sont envoyées ; un accusé de réception peut lui être envoyé (case
+  cochée par défaut, ticket ouvert seulement). Pour un e-mail transféré (objet `TR:`, `Fwd:`…),
+  l'expéditeur d'origine indiqué dans le transfert (« De : Nom <adresse> », ou le nom seul
+  s'il est unique dans l'annuaire) est proposé en un clic.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu
   dans cette version.
 - **FR-015**: Chaque ticket DOIT avoir un type : incident ou demande.

@@ -312,6 +312,73 @@ def qualify(ticket: Ticket, actor, **fields) -> set[str]:
 
 
 @transaction.atomic
+def change_requester(
+    ticket: Ticket, actor, requester: DirectoryUser, acknowledge: bool = False
+) -> bool:
+    """Change le demandeur (FR-014i), par exemple pour un e-mail transféré à la boîte support.
+
+    L'entité et le site suivent le nouveau demandeur (s'ils sont renseignés). Les réponses
+    suivantes lui sont envoyées ; `acknowledge` lui envoie l'accusé de réception.
+    """
+    if ticket.requester_id == requester.pk:
+        return False
+    old = _label(ticket, "requester") or ticket.requester_email
+    ticket.requester = requester
+    ticket.requester_email = (requester.email or ticket.requester_email).lower()
+    fields = ["requester", "requester_email", "updated_at"]
+    for name in ("subsidiary", "site"):
+        value = getattr(requester, name)
+        if value is not None and getattr(ticket, f"{name}_id") != value.pk:
+            old_value = _label(ticket, name)
+            setattr(ticket, name, value)
+            fields.append(name)
+            record_event(ticket, QUALIFY_FIELDS[name], actor, old_value, str(value))
+    ticket.save(update_fields=fields)
+    record_event(ticket, TicketEvent.Kind.DEMANDEUR, actor, old, str(requester))
+    if acknowledge and ticket.status in Ticket.OPEN_STATUSES:
+        outbound.queue_email(ticket, EmailMessage.Kind.ACCUSE_RECEPTION)
+    return True
+
+
+FORWARD_FROM = re.compile(r"^\s*\**(?:De|From)\s*:\**\s*(?P<value>.+?)\s*$", re.I | re.M)
+FORWARD_SUBJECT = re.compile(r"^\s*(?:(?:RE|AW)\s*:\s*)*(?:TR|FW|FWD|WG)\s*:", re.I)
+EMAIL_IN_TEXT = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def forwarded_requester(ticket: Ticket) -> DirectoryUser | None:
+    """Expéditeur d'origine d'un e-mail transféré (« De : Nom <adresse> »), s'il est connu.
+
+    Cherché dans la description du ticket : par adresse, sinon par nom affiché (Outlook ne
+    montre que le nom pour un expéditeur interne). Rien si c'est déjà le demandeur.
+    """
+    if ticket.channel == Ticket.Channel.APP or not ticket.description:
+        return None
+    first = (
+        ticket.emails.filter(direction=EmailMessage.Direction.ENTRANT)
+        .order_by("created_at")
+        .values_list("subject", flat=True)
+        .first()
+    )
+    if not FORWARD_SUBJECT.match(first or ""):
+        return None  # seulement un transfert (TR:, Fwd:), pas un historique de réponses cité
+    match = FORWARD_FROM.search(ticket.description)
+    if not match:
+        return None
+    value = match.group("value")
+    people = DirectoryUser.objects.filter(is_active=True)
+    email = EMAIL_IN_TEXT.search(value)
+    if email:
+        person = people.filter(email__iexact=email.group(0)).first()
+    else:
+        name = value.split("<")[0].strip().strip('"')
+        matches = list(people.filter(display_name__iexact=name)[:2]) if name else []
+        person = matches[0] if len(matches) == 1 else None
+    if person is None or person.pk == ticket.requester_id:
+        return None
+    return person
+
+
+@transaction.atomic
 def take(ticket: Ticket, technician) -> Ticket:
     """Le technicien devient responsable ; prise en compte si le ticket est qualifié (FR-023)."""
     if ticket.assignee_id != technician.pk:

@@ -45,7 +45,7 @@ aux espaces et aux apostrophes typographiques ; signature vide = désactivé). L
 
 | `kind` | Déclencheur | Destinataire | Contenu minimal |
 |---|---|---|---|
-| `accuse_reception` | création d'un ticket (e-mail ou application) | demandeur | numéro, titre, rappel « répondez à cet e-mail pour compléter votre demande » |
+| `accuse_reception` | création d'un ticket (e-mail ou application) ; changement de demandeur si le technicien le demande (FR-014i) | demandeur | numéro, titre, rappel « répondez à cet e-mail pour compléter votre demande » |
 | `note_externe` | note externe d'un technicien | demandeur, + copie choisie par le technicien (FR-014h, `cc_addresses`, ≤ 10, sans le demandeur ni les boîtes support) | texte de la note, prénom du technicien, pièces jointes de la note |
 | `rappel` | tâche de rappel (FR-034) | demandeur | rang du rappel (1/3…), dernière note externe, date de résolution automatique prévue |
 | `resolution` | passage à `resolu` (technicien ou automatique) | demandeur | résolution ; « répondez sous 5 jours ouvrés si le problème persiste » |

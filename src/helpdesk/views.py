@@ -34,6 +34,7 @@ from .forms import (
     NoteForm,
     QualifyForm,
     RemoteSessionForm,
+    RequesterForm,
     StatusForm,
     TicketCreateForm,
     TicketFilterForm,
@@ -534,6 +535,8 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
                 "group": ticket.assigned_group_id,
             }
         ),
+        "requester_form": extra.pop("requester_form", None) or RequesterForm(),
+        "forwarded_requester": svc.forwarded_requester(ticket),
         "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
         "resolve_form": resolve_form
         or StatusForm(
@@ -675,6 +678,25 @@ def ticket_assign(request, number: int):
         )
     svc.assign(ticket, request.user, form.cleaned_data["assignee"], form.cleaned_data["group"])
     return _done(request, ticket, "Affectation enregistrée.")
+
+
+@technician_required
+@require_POST
+def ticket_requester(request, number: int):
+    """Change le demandeur (FR-014i), par exemple après un transfert à la boîte support."""
+    ticket = _get_ticket(number)
+    form = RequesterForm(request.POST)
+    if not form.is_valid():
+        errors = [e for errs in form.errors.values() for e in errs]
+        return _error(request, ticket, ValidationError(errors), requester_form=form)
+    data = form.cleaned_data
+    acknowledge = data["acknowledge"] and bool(data["requester"].email)
+    if not svc.change_requester(ticket, request.user, data["requester"], acknowledge):
+        return _done(request, ticket, "")
+    text = f"Demandeur changé : {data['requester']}."
+    if acknowledge and ticket.status in Ticket.OPEN_STATUSES:
+        text += " L'accusé de réception lui est envoyé."
+    return _done(request, ticket, text)
 
 
 @technician_required

@@ -268,6 +268,20 @@ class QualifyForm(CatalogCheckMixin, ITSMForm):
     )
 
 
+class RequesterForm(forms.Form):
+    """Changement de demandeur (FR-014i)."""
+
+    requester = forms.ModelChoiceField(
+        label="Nouveau demandeur",
+        widget=forms.HiddenInput,
+        queryset=DirectoryUser.objects.filter(is_active=True),
+        error_messages={"required": "Choisissez le nouveau demandeur."},
+    )
+    acknowledge = forms.BooleanField(
+        label="Lui envoyer l'accusé de réception", required=False, initial=True
+    )
+
+
 class CatalogSelectForm(CatalogCheckMixin, ITSMForm):
     """Listes Catégorie et Outil seules, réaffichées après une création rapide."""
 

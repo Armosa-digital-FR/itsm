@@ -42,6 +42,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | POST | `/editeur/image-distante/` | T | FR-014c | `url` d'une image collée → `{"data_url"}` ou 422 `{"error"}` ; garde-fous SSRF |
 | POST | `/tickets/<number>/assign/` | T | FR-024 | corps : `assignee` et/ou `group` ; `assignment_mode = manuel` |
 | POST | `/tickets/bulk-assign/` | T | cas limite | réaffectation en masse des tickets d'un technicien vers un autre/groupe |
+| POST | `/tickets/<number>/demandeur/` | T | FR-014i | corps : `requester`, `acknowledge` ; change le demandeur (entité et site suivent), accusé de réception optionnel |
 | POST | `/tickets/<number>/notes/` | T | FR-031, FR-014d, FR-014h | corps : `visibility`, `body`, `cc` (copie, réponse seulement), pièces jointes ; note externe → e-mail au demandeur et aux personnes en copie ; note interne → mentions « @ » enregistrées et e-mail à chaque technicien cité |
 | GET | `/mentions/` | T | FR-014d | « Mes mentions » : non lues d'abord, 100 dernières, lien vers la note (`#note-<id>`) |
 | POST | `/mentions/` | T | FR-014d | marque toutes les mentions de l'utilisateur comme lues → redirige vers `/mentions/` |

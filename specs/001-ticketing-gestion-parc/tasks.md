@@ -514,6 +514,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T169 Tests : `tests/integration/test_reponse_copie.py`, `tests/e2e/test_reponse_copie.py`
 - [X] T170 [US2] E-mail au technicien affecté (`assignment.notify_assignee`, `notify_bulk`) depuis `assign`, `bulk_reassign` et `auto_assign` ; partie texte des e-mails non échappée (`email/base.txt`) (FR-024a)
 - [X] T171 Tests : `tests/integration/test_affectation_email.py`
+- [X] T172 [US1] Changer le demandeur : `tickets.change_requester`, route `helpdesk:ticket_requester`, carte « Demandeur » ; proposition du demandeur d'origine d'un e-mail transféré (`tickets.forwarded_requester`) ; correctif du sélecteur de personne (`hx-swap` hérité de la fiche) (FR-014i)
+- [X] T173 Tests : `tests/integration/test_changer_demandeur.py`
 
 ---
 

@@ -249,6 +249,24 @@
           <dt>Entité</dt><dd>{{ ticket.subsidiary|default:"—" }}</dd>
           <dt>Site</dt><dd>{{ ticket.site|default:"—" }}</dd>
         </dl>
+        {% if forwarded_requester %}
+        <div class="forward-hint">
+          <p>E-mail transféré : demandeur d'origine <strong>{{ forwarded_requester }}</strong>{% if forwarded_requester.subsidiary %} <span class="muted">· {{ forwarded_requester.subsidiary }}</span>{% endif %}</p>
+          <form hx-post="{% url 'helpdesk:ticket_requester' ticket.number %}" method="post" action="{% url 'helpdesk:ticket_requester' ticket.number %}">{% csrf_token %}
+            <input type="hidden" name="requester" value="{{ forwarded_requester.pk }}">
+            {% if forwarded_requester.email %}<label class="check-label"><input type="checkbox" name="acknowledge" checked> Lui envoyer l'accusé de réception</label>{% endif %}
+            <button class="btn btn-small" type="submit">Utiliser comme demandeur</button>
+          </form>
+        </div>
+        {% endif %}
+        <details{% if requester_form.errors %} open{% endif %}><summary>{% if ticket.requester %}Changer le demandeur{% else %}Choisir le demandeur{% endif %}</summary>
+          <form hx-post="{% url 'helpdesk:ticket_requester' ticket.number %}" method="post" action="{% url 'helpdesk:ticket_requester' ticket.number %}">{% csrf_token %}
+            {% include "directory/partials/person_picker.html" with field=requester_form.requester selected=None target="new-requester" label="Rechercher le nouveau demandeur" %}
+            <label class="check-label">{{ requester_form.acknowledge }} {{ requester_form.acknowledge.label }}</label>
+            <p class="hint">L'entité et le site suivent le nouveau demandeur ; les prochaines réponses lui sont envoyées.</p>
+            <button class="btn btn-small btn-white" type="submit">Enregistrer le demandeur</button>
+          </form>
+        </details>
       </section>
 
       <section class="card">
