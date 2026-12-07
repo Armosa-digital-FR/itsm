@@ -56,6 +56,7 @@ class EquipmentFilterForm(forms.Form):
         label="Source", required=False, choices=[("", "Toutes"), *Equipment.Source.choices]
     )
     retire = forms.BooleanField(label="Retirés d'Intune", required=False)
+    tri = forms.CharField(required=False, widget=forms.HiddenInput)  # FR-085
 
 
 class EquipmentCreateForm(forms.ModelForm):

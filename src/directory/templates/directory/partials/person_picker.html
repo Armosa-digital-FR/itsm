@@ -12,7 +12,7 @@
   </div>
   <div class="picker-search"{% if selected %} hidden{% endif %}>
     <input id="{{ target }}-search" type="search" name="q" placeholder="Nom ou e-mail (2 caractères minimum)" autocomplete="off" aria-label="{{ label|default:'Rechercher une personne' }}"
-           hx-get="{% url 'directory:search' %}?target={{ target }}" hx-trigger="input changed delay:300ms, search" hx-target="#{{ target }}-results" hx-include="this">
+           hx-get="{% url 'directory:search' %}?target={{ target }}" hx-trigger="input changed delay:300ms, search" hx-target="#{{ target }}-results" hx-swap="innerHTML" hx-include="this">
     <div id="{{ target }}-results"></div>
   </div>
 </div>

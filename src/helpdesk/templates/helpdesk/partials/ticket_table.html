@@ -1,4 +1,5 @@
 {% load helpdesk_tags %}
+{% if htmx %}<input type="hidden" name="tri" id="id_tri" value="{{ sort }}" hx-swap-oob="true">{% endif %}
 <nav class="tabs" aria-label="Avancement des tickets">
   {% for t in tabs %}
   <a href="?{{ filters }}{% if filters %}&amp;{% endif %}onglet={{ t.key }}"{% if t.active %} aria-current="page"{% endif %}>{{ t.label }} <span class="tab-count">{{ t.count }}</span></a>
@@ -7,7 +8,7 @@
 <div class="table-wrap">
 <table class="list">
   <thead><tr>
-    <th>N°</th><th>Titre</th><th>Statut</th><th>Priorité</th><th>Demandeur</th><th>Entité · site</th><th>Assigné</th><th>{% if tab == "traites" %}Résolu{% else %}Échéance{% endif %}</th><th>Temps <span class="visually-hidden">(le mien / total)</span></th>
+    {% include "core/partials/sort_headers.html" with target="#ticket-table" %}
   </tr></thead>
   <tbody>
   {% for t in page %}

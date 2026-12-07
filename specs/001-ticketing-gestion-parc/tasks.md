@@ -508,6 +508,17 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T166 [US1] Alertes de nouveaux tickets : route `helpdesk:ticket_alerts` (`/tickets/alertes/`), bouton « Alertes » de l'en-tête, son (Web Audio) et notification système dans `app.js` (FR-084)
 - [X] T167 Tests : `tests/integration/test_ticket_alerts.py`, `tests/e2e/test_ticket_alerts.py`
 
+### Retour : amélioration du suivi des tickets (2026-12-07)
+
+- [X] T168 [US1] Copie (Cc) d'une réponse au demandeur : `EmailMessage.cc_addresses` (migration `helpdesk 0013_email_copie`), champ `NoteForm.cc` (`EmailListField`), `ccRecipients` Graph, puces + suggestions de l'annuaire (`/directory/search/?target=cc`), copie affichée dans le fil et reprise pour la réponse suivante (FR-014h)
+- [X] T169 Tests : `tests/integration/test_reponse_copie.py`, `tests/e2e/test_reponse_copie.py`
+- [X] T170 [US2] E-mail au technicien affecté (`assignment.notify_assignee`, `notify_bulk`) depuis `assign`, `bulk_reassign` et `auto_assign` ; partie texte des e-mails non échappée (`email/base.txt`) (FR-024a)
+- [X] T171 Tests : `tests/integration/test_affectation_email.py`
+- [X] T172 [US1] Changer le demandeur : `tickets.change_requester`, route `helpdesk:ticket_requester`, carte « Demandeur » ; proposition du demandeur d'origine d'un e-mail transféré (`tickets.forwarded_requester`) ; correctif du sélecteur de personne (`hx-swap` hérité de la fiche) (FR-014i)
+- [X] T173 Tests : `tests/integration/test_changer_demandeur.py`
+- [X] T174 [US1] Tri par en-tête de colonne : `core.sorting` (colonnes, `?tri=`, collation `fr-x-icu`), partiel `core/partials/sort_headers.html` ; liste des tickets (et export CSV) et liste du parc (FR-085)
+- [X] T175 Tests : `tests/integration/test_tri_colonnes.py`, `tests/e2e/test_tri_colonnes.py`
+
 ---
 
 ## Implementation Strategy

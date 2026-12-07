@@ -464,6 +464,20 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   sa signature en fin d'e-mail (texte paramétrable, « Demande rédigée avec l'assistant IT
   Armosa » par défaut) ou à l'en-tête `X-ITSM-Canal: agent`. Les statistiques par canal
   distinguent ces tickets.
+- **FR-014h**: Une réponse au demandeur DOIT pouvoir mettre jusqu'à 10 personnes en copie
+  (Cc) : choisies dans l'annuaire ou saisies telles quelles (adresse hors annuaire). Le
+  demandeur et les boîtes support ne sont jamais en copie. La copie est affichée sur la
+  réponse dans le fil et reprise par défaut pour la réponse suivante du même ticket. Une
+  réponse d'une personne en copie (« Répondre à tous ») est rattachée au ticket par sa
+  référence comme toute réponse. Les autres e-mails au demandeur (accusé, rappels,
+  résolution) ne mettent personne en copie.
+- **FR-014i**: Le technicien DOIT pouvoir changer le demandeur d'un ticket (recherche dans
+  l'annuaire), notamment quand un collègue a transféré à la boîte support l'e-mail d'un
+  utilisateur. L'entité et le site suivent le nouveau demandeur quand ils sont renseignés ;
+  les réponses suivantes lui sont envoyées ; un accusé de réception peut lui être envoyé (case
+  cochée par défaut, ticket ouvert seulement). Pour un e-mail transféré (objet `TR:`, `Fwd:`…),
+  l'expéditeur d'origine indiqué dans le transfert (« De : Nom <adresse> », ou le nom seul
+  s'il est unique dans l'annuaire) est proposé en un clic.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu
   dans cette version.
 - **FR-015**: Chaque ticket DOIT avoir un type : incident ou demande.
@@ -507,6 +521,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   membre du groupe, qui en devient le technicien responsable.
 - **FR-024**: Les techniciens DOIVENT pouvoir réaffecter manuellement un ticket à un technicien
   ou à un groupe.
+- **FR-024a**: Le technicien à qui un ticket ouvert est affecté (réaffectation manuelle ou
+  affectation automatique) DOIT recevoir un e-mail : référence, titre, demandeur et entité,
+  priorité, statut, début de la description, auteur de l'affectation (ou règle automatique) et
+  lien vers le ticket. Aucun e-mail quand il s'affecte lui-même (« Prendre », prise en compte,
+  qualification qui le désigne), quand il était déjà affecté, pour un changement de groupe seul
+  ou un ticket résolu ou fermé. Une réaffectation en masse envoie un seul récapitulatif.
 
 **Tickets : cycle de vie, notes et temps**
 
@@ -676,6 +696,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   l'en-tête coupe ou rétablit les alertes (préférence propre au navigateur) et demande
   l'autorisation des notifications. Après plus de 5 minutes sans relevé, les tickets arrivés
   entre-temps ne sont pas rejoués.
+- **FR-085**: Les listes des tickets et du parc DOIVENT pouvoir être triées par un clic sur
+  l'en-tête d'une colonne : premier clic ascendant, second descendant ; la colonne triée et le
+  sens sont signalés (flèche, `aria-sort`). Les valeurs vides restent en fin de liste ; les
+  textes sont triés à la française (accents et casse ignorés) ; la priorité va de haute à
+  basse, le statut suit le cycle de vie. Le tri est conservé dans l'URL, par les filtres, les
+  onglets, la pagination et l'export CSV.
 
 **Identité visuelle**
 

@@ -380,6 +380,9 @@ class EmailMessage(models.Model):
     to_addresses = ArrayField(
         models.EmailField(), default=list, blank=True, verbose_name="destinataires"
     )
+    cc_addresses = ArrayField(
+        models.EmailField(), default=list, blank=True, verbose_name="en copie"
+    )
     body_html = models.TextField("corps HTML", blank=True)
     body_text = models.TextField("corps texte", blank=True)
     sent_at = models.DateTimeField("envoyé le", null=True, blank=True)

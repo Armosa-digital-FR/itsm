@@ -12,13 +12,15 @@ from itertools import chain
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models import Avg, Case, Count, Exists, F, OuterRef, Q, Subquery, Sum, Value, When
+from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core import sorting
 from core.auth import technician_required
 from core.business_time import business_seconds_between, get_calendar, window_end
 from core.models import Settings
@@ -34,6 +36,7 @@ from .forms import (
     NoteForm,
     QualifyForm,
     RemoteSessionForm,
+    RequesterForm,
     StatusForm,
     TicketCreateForm,
     TicketFilterForm,
@@ -150,6 +153,57 @@ def filtered_tickets(request, form: TicketFilterForm):
     return qs.order_by(F("ack_due_at").asc(nulls_last=True), "-created_at")
 
 
+def _rank(field: str, values) -> Case:
+    return Case(*(When(**{field: v}, then=Value(i)) for i, v in enumerate(values)))
+
+
+STATUS_ORDER = [S.CREE, S.PRIS_EN_COMPTE, S.ATTENTE_REPONSE, S.EN_ATTENTE, S.RESOLU, S.FERME]
+PRIORITY_ORDER = [Ticket.Priority.HAUTE, Ticket.Priority.NORMALE, Ticket.Priority.BASSE]
+
+
+def ticket_columns(tab: str) -> list[sorting.Column]:
+    """Colonnes de la liste des tickets et leur tri (FR-085)."""
+    C = sorting.Column
+    date = (
+        C("resolu", "Résolu", ("resolved_at",))
+        if tab == "traites"
+        else C("echeance", "Échéance", ("ack_due_at",))
+    )
+    return [
+        C("numero", "N°", ("number",)),
+        C("titre", "Titre", (sorting.text("title"),)),
+        C("statut", "Statut", (_rank("status", STATUS_ORDER),)),
+        C("priorite", "Priorité", (_rank("priority", PRIORITY_ORDER),)),
+        C(
+            "demandeur",
+            "Demandeur",
+            (sorting.text(Coalesce("requester__display_name", "requester_email")),),
+        ),
+        C(
+            "entite",
+            "Entité · site",
+            (sorting.text("subsidiary__name"), sorting.text("site__name")),
+        ),
+        C(
+            "assigne",
+            "Assigné",
+            (
+                sorting.text("assignee__directory_user__display_name"),
+                sorting.text("assigned_group__name"),
+            ),
+        ),
+        date,
+        C("temps", "Temps", ("total_minutes",), hint="(le mien / total)"),
+    ]
+
+
+def sorted_tickets(request, form: TicketFilterForm, tab: str):
+    """Tickets filtrés avec le temps passé, triés par la colonne choisie ou par défaut."""
+    sort = sorting.parse(request, ticket_columns(tab))
+    tickets = with_time(filtered_tickets(request, form), request.user)
+    return sorting.apply(tickets, sort, tiebreak=("-created_at", "-pk")), sort
+
+
 def annotate_deadlines(tickets) -> None:
     """Ajoute `sla_state` (depasse / bientot / ok / « ») à chaque ticket affiché."""
     now, cal, targets = timezone.now(), get_calendar(), sla.targets()
@@ -179,8 +233,7 @@ def with_time(queryset, user):
 def ticket_list(request):
     form = TicketFilterForm(request.GET or None)
     tab = current_tab(form)
-    tickets = filtered_tickets(request, form)
-    tickets = with_time(tickets, request.user)
+    tickets, sort = sorted_tickets(request, form, tab)
     page = Paginator(tickets, PAGE_SIZE).get_page(request.GET.get("page"))
     annotate_deadlines(page.object_list)
     query = request.GET.copy()
@@ -201,6 +254,9 @@ def ticket_list(request):
         "day_minutes": Settings.load().business_day_minutes,
         "tab": tab,
         "now": timezone.now(),
+        "headers": sorting.headers(request, ticket_columns(tab), sort),
+        "sort": sort.value,
+        "htmx": is_htmx(request),
     }
     template = (
         "helpdesk/partials/ticket_table.html" if is_htmx(request) else ("helpdesk/ticket_list.html")
@@ -248,7 +304,8 @@ def ticket_export(request):
     def fmt(value):
         return timezone.localtime(value).strftime("%d/%m/%Y %H:%M") if value else ""
 
-    for t in with_time(filtered_tickets(request, form), request.user).iterator(chunk_size=500):
+    tickets, _ = sorted_tickets(request, form, current_tab(form))
+    for t in tickets.iterator(chunk_size=500):
         writer.writerow(
             [
                 t.reference,
@@ -365,9 +422,9 @@ def _timeline(ticket: Ticket) -> list[dict]:
                 n.body_html if n.direction != TicketNote.Direction.ENTRANT else "",
             ),
         }
-        for n in ticket.notes.select_related("author__directory_user").prefetch_related(
-            "attachments", "mentions__account__directory_user"
-        )
+        for n in ticket.notes.select_related(
+            "author__directory_user", "email_message"
+        ).prefetch_related("attachments", "mentions__account__directory_user")
     ]
     events = [
         {"type": "event", "at": e.at, "event": e}
@@ -534,7 +591,9 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
                 "group": ticket.assigned_group_id,
             }
         ),
-        "note_form": extra.pop("note_form", None) or NoteForm(),
+        "requester_form": extra.pop("requester_form", None) or RequesterForm(),
+        "forwarded_requester": svc.forwarded_requester(ticket),
+        "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
         "resolve_form": resolve_form
         or StatusForm(
             initial={
@@ -587,6 +646,17 @@ def _done(request, ticket: Ticket, message: str = ""):
     if message:
         messages.success(request, message)
     return redirect("helpdesk:ticket_detail", number=ticket.number)
+
+
+def _last_cc(ticket: Ticket) -> list[str]:
+    """Copie de la dernière réponse au demandeur, reprise pour la suivante (FR-014h)."""
+    last = (
+        EmailMessage.objects.filter(ticket=ticket, kind=EmailMessage.Kind.NOTE_EXTERNE)
+        .order_by("-created_at")
+        .values_list("cc_addresses", flat=True)
+        .first()
+    )
+    return last or []
 
 
 def _error(request, ticket: Ticket, error, **forms):
@@ -668,12 +738,33 @@ def ticket_assign(request, number: int):
 
 @technician_required
 @require_POST
+def ticket_requester(request, number: int):
+    """Change le demandeur (FR-014i), par exemple après un transfert à la boîte support."""
+    ticket = _get_ticket(number)
+    form = RequesterForm(request.POST)
+    if not form.is_valid():
+        errors = [e for errs in form.errors.values() for e in errs]
+        return _error(request, ticket, ValidationError(errors), requester_form=form)
+    data = form.cleaned_data
+    acknowledge = data["acknowledge"] and bool(data["requester"].email)
+    if not svc.change_requester(ticket, request.user, data["requester"], acknowledge):
+        return _done(request, ticket, "")
+    text = f"Demandeur changé : {data['requester']}."
+    if acknowledge and ticket.status in Ticket.OPEN_STATUSES:
+        text += " L'accusé de réception lui est envoyé."
+    return _done(request, ticket, text)
+
+
+@technician_required
+@require_POST
 def ticket_note(request, number: int):
     ticket = _get_ticket(number)
     form = NoteForm(request.POST, request.FILES)
     if not form.is_valid():
-        return _error(request, ticket, "La note est vide.", note_form=form)
+        errors = [e for errs in form.errors.values() for e in errs]
+        return _error(request, ticket, ValidationError(errors), note_form=form)
     data = form.cleaned_data
+    external = data["visibility"] == TicketNote.Visibility.EXTERNE
     note = svc.add_note(
         ticket,
         request.user,
@@ -681,12 +772,12 @@ def ticket_note(request, number: int):
         data["body"],
         data["files"],
         body_html=data["body_html"],
+        cc=data["cc"] if external else (),
     )
-    text = (
-        "Note envoyée au demandeur."
-        if note.visibility == TicketNote.Visibility.EXTERNE
-        else ("Note interne ajoutée.")
-    )
+    copied = note.email_message.cc_addresses if external and note.email_message else []
+    text = "Note interne ajoutée."
+    if external:
+        text = "Note envoyée au demandeur" + (f" (copie : {', '.join(copied)})." if copied else ".")
     return _done(request, ticket, text)
 
 

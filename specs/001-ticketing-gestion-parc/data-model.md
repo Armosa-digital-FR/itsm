@@ -253,6 +253,7 @@ Unicité (`note`, `account`) ; index (`account`, `read_at`) pour la pastille de 
 | `kind` | énum {`accuse_reception`, `note_externe`, `rappel`, `resolution`, `alerte_technicien`, `entrant`} | liste fermée (FR-038) |
 | `processing` | énum {`ticket_cree`, `note_ajoutee`, `ignore_automatique`, `ignore_boucle`, `ignore_limite`, `a_envoyer`, `envoye`, `simule`, `echec`} | `simule` : Graph désactivé (développement) |
 | `subject`, `from_address`, `to_addresses` | texte | objet, expéditeur, destinataires |
+| `cc_addresses` | liste d'e-mails | personnes en copie d'une réponse au demandeur (FR-014h) |
 | `body_html`, `body_text` | texte | corps rendu des e-mails sortants (les corps entrants sont dans les notes) |
 | `sent_at` / `received_at` | date-heure | |
 | `error` | texte | |

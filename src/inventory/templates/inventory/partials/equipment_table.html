@@ -1,6 +1,7 @@
+{% if htmx %}<input type="hidden" name="tri" id="id_tri" value="{{ sort }}" hx-swap-oob="true">{% endif %}
 <div class="table-wrap">
 <table class="list">
-  <thead><tr><th>Nom</th><th>Type</th><th>Statut</th><th>Entité · site</th><th>Affecté à</th><th>N° de série</th><th>Source</th></tr></thead>
+  <thead><tr>{% include "core/partials/sort_headers.html" with target="#equipment-table" %}</tr></thead>
   <tbody>
   {% for e in page %}
     <tr>

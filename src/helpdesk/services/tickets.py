@@ -312,6 +312,73 @@ def qualify(ticket: Ticket, actor, **fields) -> set[str]:
 
 
 @transaction.atomic
+def change_requester(
+    ticket: Ticket, actor, requester: DirectoryUser, acknowledge: bool = False
+) -> bool:
+    """Change le demandeur (FR-014i), par exemple pour un e-mail transféré à la boîte support.
+
+    L'entité et le site suivent le nouveau demandeur (s'ils sont renseignés). Les réponses
+    suivantes lui sont envoyées ; `acknowledge` lui envoie l'accusé de réception.
+    """
+    if ticket.requester_id == requester.pk:
+        return False
+    old = _label(ticket, "requester") or ticket.requester_email
+    ticket.requester = requester
+    ticket.requester_email = (requester.email or ticket.requester_email).lower()
+    fields = ["requester", "requester_email", "updated_at"]
+    for name in ("subsidiary", "site"):
+        value = getattr(requester, name)
+        if value is not None and getattr(ticket, f"{name}_id") != value.pk:
+            old_value = _label(ticket, name)
+            setattr(ticket, name, value)
+            fields.append(name)
+            record_event(ticket, QUALIFY_FIELDS[name], actor, old_value, str(value))
+    ticket.save(update_fields=fields)
+    record_event(ticket, TicketEvent.Kind.DEMANDEUR, actor, old, str(requester))
+    if acknowledge and ticket.status in Ticket.OPEN_STATUSES:
+        outbound.queue_email(ticket, EmailMessage.Kind.ACCUSE_RECEPTION)
+    return True
+
+
+FORWARD_FROM = re.compile(r"^\s*\**(?:De|From)\s*:\**\s*(?P<value>.+?)\s*$", re.I | re.M)
+FORWARD_SUBJECT = re.compile(r"^\s*(?:(?:RE|AW)\s*:\s*)*(?:TR|FW|FWD|WG)\s*:", re.I)
+EMAIL_IN_TEXT = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def forwarded_requester(ticket: Ticket) -> DirectoryUser | None:
+    """Expéditeur d'origine d'un e-mail transféré (« De : Nom <adresse> »), s'il est connu.
+
+    Cherché dans la description du ticket : par adresse, sinon par nom affiché (Outlook ne
+    montre que le nom pour un expéditeur interne). Rien si c'est déjà le demandeur.
+    """
+    if ticket.channel == Ticket.Channel.APP or not ticket.description:
+        return None
+    first = (
+        ticket.emails.filter(direction=EmailMessage.Direction.ENTRANT)
+        .order_by("created_at")
+        .values_list("subject", flat=True)
+        .first()
+    )
+    if not FORWARD_SUBJECT.match(first or ""):
+        return None  # seulement un transfert (TR:, Fwd:), pas un historique de réponses cité
+    match = FORWARD_FROM.search(ticket.description)
+    if not match:
+        return None
+    value = match.group("value")
+    people = DirectoryUser.objects.filter(is_active=True)
+    email = EMAIL_IN_TEXT.search(value)
+    if email:
+        person = people.filter(email__iexact=email.group(0)).first()
+    else:
+        name = value.split("<")[0].strip().strip('"')
+        matches = list(people.filter(display_name__iexact=name)[:2]) if name else []
+        person = matches[0] if len(matches) == 1 else None
+    if person is None or person.pk == ticket.requester_id:
+        return None
+    return person
+
+
+@transaction.atomic
 def take(ticket: Ticket, technician) -> Ticket:
     """Le technicien devient responsable ; prise en compte si le ticket est qualifié (FR-023)."""
     if ticket.assignee_id != technician.pk:
@@ -335,9 +402,21 @@ def take(ticket: Ticket, technician) -> Ticket:
 
 
 @transaction.atomic
-def assign(ticket: Ticket, actor, assignee=None, group: TechnicianGroup | None = None) -> Ticket:
-    """Réaffectation manuelle (FR-024) : désactive l'affectation automatique."""
+def assign(
+    ticket: Ticket,
+    actor,
+    assignee=None,
+    group: TechnicianGroup | None = None,
+    notify: bool = True,
+) -> Ticket:
+    """Réaffectation manuelle (FR-024) : désactive l'affectation automatique.
+
+    Le nouveau technicien est prévenu par e-mail (FR-024a), sauf `notify=False`.
+    """
+    from helpdesk.services.assignment import notify_assignee
+
     old = _assignment_label(ticket)
+    previous = ticket.assignee_id
     ticket.assignee = assignee
     ticket.assigned_group = group
     ticket.assignment_mode = Ticket.AssignmentMode.MANUEL
@@ -352,6 +431,8 @@ def assign(ticket: Ticket, actor, assignee=None, group: TechnicianGroup | None =
         assignee=getattr(assignee, "pk", None),
         group=getattr(group, "pk", None),
     )
+    if notify:
+        notify_assignee(ticket, actor, previous)
     return ticket
 
 
@@ -370,17 +451,33 @@ def bulk_reassign(from_technician, actor, to_technician=None, to_group=None) -> 
     tickets = Ticket.objects.select_for_update().filter(
         assignee=from_technician, status__in=Ticket.OPEN_STATUSES
     )
-    count = 0
+    from helpdesk.services.assignment import notify_bulk
+
+    moved = []
     for ticket in tickets:
-        assign(ticket, actor, assignee=to_technician, group=to_group or ticket.assigned_group)
-        count += 1
-    return count
+        assign(
+            ticket,
+            actor,
+            assignee=to_technician,
+            group=to_group or ticket.assigned_group,
+            notify=False,
+        )
+        moved.append(ticket)
+    notify_bulk(to_technician, actor, moved)  # un seul e-mail récapitulatif
+    return len(moved)
 
 
 @transaction.atomic
 def add_note(
-    ticket: Ticket, actor, visibility: str, body: str, files=(), body_html: str = ""
+    ticket: Ticket,
+    actor,
+    visibility: str,
+    body: str,
+    files=(),
+    body_html: str = "",
+    cc=(),
 ) -> TicketNote:
+    """Note interne, ou réponse au demandeur envoyée par e-mail (`cc` : en copie, FR-014h)."""
     rich = _rich(body_html)
     body = (rich.text if rich else body or "").strip()
     if not body and not (rich and rich.files):
@@ -400,7 +497,7 @@ def add_note(
         ticket, TicketEvent.Kind.NOTE, actor, "", note.get_visibility_display(), note=note.pk
     )
     if external:
-        outbound.queue_email(ticket, EmailMessage.Kind.NOTE_EXTERNE, note=note)
+        outbound.queue_email(ticket, EmailMessage.Kind.NOTE_EXTERNE, note=note, cc=cc)
     else:
         mentions.notify(note)
     return note
