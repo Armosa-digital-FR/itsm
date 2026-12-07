@@ -512,6 +512,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 
 - [X] T168 [US1] Copie (Cc) d'une réponse au demandeur : `EmailMessage.cc_addresses` (migration `helpdesk 0013_email_copie`), champ `NoteForm.cc` (`EmailListField`), `ccRecipients` Graph, puces + suggestions de l'annuaire (`/directory/search/?target=cc`), copie affichée dans le fil et reprise pour la réponse suivante (FR-014h)
 - [X] T169 Tests : `tests/integration/test_reponse_copie.py`, `tests/e2e/test_reponse_copie.py`
+- [X] T170 [US2] E-mail au technicien affecté (`assignment.notify_assignee`, `notify_bulk`) depuis `assign`, `bulk_reassign` et `auto_assign` ; partie texte des e-mails non échappée (`email/base.txt`) (FR-024a)
+- [X] T171 Tests : `tests/integration/test_affectation_email.py`
 
 ---
 

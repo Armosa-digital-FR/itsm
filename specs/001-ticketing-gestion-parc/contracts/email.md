@@ -59,6 +59,7 @@ priorité) n'envoie d'e-mail au demandeur. Un test automatisé vérifie que l'en
 | `kind` | Déclencheur | Destinataire |
 |---|---|---|
 | `alerte_technicien` | dépassement d'échéance de prise en compte (une fois par ticket) | assigné, sinon `email` du groupe, sinon membres du groupe, sinon administrateurs |
+| `alerte_technicien` | ticket affecté à un technicien par quelqu'un d'autre ou par la règle automatique (FR-024a) ; réaffectation en masse = un récapitulatif | technicien affecté |
 | `alerte_technicien` | utilisateur désactivé ayant encore des équipements ou tickets ouverts | administrateurs |
 | `alerte_technicien` | 3 échecs consécutifs d'une synchronisation ou relève | administrateurs |
 | `alerte_technicien` | licences expirant sous 30 jours ou en dépassement (récapitulatif hebdomadaire) | administrateurs |

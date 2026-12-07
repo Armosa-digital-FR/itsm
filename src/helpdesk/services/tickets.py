@@ -335,9 +335,21 @@ def take(ticket: Ticket, technician) -> Ticket:
 
 
 @transaction.atomic
-def assign(ticket: Ticket, actor, assignee=None, group: TechnicianGroup | None = None) -> Ticket:
-    """Réaffectation manuelle (FR-024) : désactive l'affectation automatique."""
+def assign(
+    ticket: Ticket,
+    actor,
+    assignee=None,
+    group: TechnicianGroup | None = None,
+    notify: bool = True,
+) -> Ticket:
+    """Réaffectation manuelle (FR-024) : désactive l'affectation automatique.
+
+    Le nouveau technicien est prévenu par e-mail (FR-024a), sauf `notify=False`.
+    """
+    from helpdesk.services.assignment import notify_assignee
+
     old = _assignment_label(ticket)
+    previous = ticket.assignee_id
     ticket.assignee = assignee
     ticket.assigned_group = group
     ticket.assignment_mode = Ticket.AssignmentMode.MANUEL
@@ -352,6 +364,8 @@ def assign(ticket: Ticket, actor, assignee=None, group: TechnicianGroup | None =
         assignee=getattr(assignee, "pk", None),
         group=getattr(group, "pk", None),
     )
+    if notify:
+        notify_assignee(ticket, actor, previous)
     return ticket
 
 
@@ -370,11 +384,20 @@ def bulk_reassign(from_technician, actor, to_technician=None, to_group=None) -> 
     tickets = Ticket.objects.select_for_update().filter(
         assignee=from_technician, status__in=Ticket.OPEN_STATUSES
     )
-    count = 0
+    from helpdesk.services.assignment import notify_bulk
+
+    moved = []
     for ticket in tickets:
-        assign(ticket, actor, assignee=to_technician, group=to_group or ticket.assigned_group)
-        count += 1
-    return count
+        assign(
+            ticket,
+            actor,
+            assignee=to_technician,
+            group=to_group or ticket.assigned_group,
+            notify=False,
+        )
+        moved.append(ticket)
+    notify_bulk(to_technician, actor, moved)  # un seul e-mail récapitulatif
+    return len(moved)
 
 
 @transaction.atomic

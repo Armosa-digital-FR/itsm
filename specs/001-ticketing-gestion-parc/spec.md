@@ -514,6 +514,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   membre du groupe, qui en devient le technicien responsable.
 - **FR-024**: Les techniciens DOIVENT pouvoir réaffecter manuellement un ticket à un technicien
   ou à un groupe.
+- **FR-024a**: Le technicien à qui un ticket ouvert est affecté (réaffectation manuelle ou
+  affectation automatique) DOIT recevoir un e-mail : référence, titre, demandeur et entité,
+  priorité, statut, début de la description, auteur de l'affectation (ou règle automatique) et
+  lien vers le ticket. Aucun e-mail quand il s'affecte lui-même (« Prendre », prise en compte,
+  qualification qui le désigne), quand il était déjà affecté, pour un changement de groupe seul
+  ou un ticket résolu ou fermé. Une réaffectation en masse envoie un seul récapitulatif.
 
 **Tickets : cycle de vie, notes et temps**
 
