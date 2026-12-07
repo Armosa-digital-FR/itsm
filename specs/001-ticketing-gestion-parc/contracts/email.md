@@ -30,7 +30,9 @@ d'annuaire dont l'e-mail correspond (insensible à la casse), filiale = filiale 
 « non identifié » dans la liste. Accusé envoyé seulement si le domaine de l'expéditeur figure
 dans `internal_domains`.
 
-**Destinataires en copie** : ignorés dans cette version (le demandeur est l'expéditeur).
+**Destinataires en copie** : ignorés à la création (le demandeur est l'expéditeur). Une personne
+mise en copie d'une réponse (FR-014h) qui répond à son tour est traitée par la règle 5 : sa
+réponse devient une note entrante du ticket, à son nom.
 
 **Canal « Agent »** (FR-014g) : l'agent Copilot Studio envoie la demande depuis la boîte de
 l'utilisateur. Le ticket créé par la règle 7 prend `channel = agent` si l'e-mail porte l'en-tête
@@ -44,7 +46,7 @@ aux espaces et aux apostrophes typographiques ; signature vide = désactivé). L
 | `kind` | Déclencheur | Destinataire | Contenu minimal |
 |---|---|---|---|
 | `accuse_reception` | création d'un ticket (e-mail ou application) | demandeur | numéro, titre, rappel « répondez à cet e-mail pour compléter votre demande » |
-| `note_externe` | note externe d'un technicien | demandeur | texte de la note, prénom du technicien, pièces jointes de la note |
+| `note_externe` | note externe d'un technicien | demandeur, + copie choisie par le technicien (FR-014h, `cc_addresses`, ≤ 10, sans le demandeur ni les boîtes support) | texte de la note, prénom du technicien, pièces jointes de la note |
 | `rappel` | tâche de rappel (FR-034) | demandeur | rang du rappel (1/3…), dernière note externe, date de résolution automatique prévue |
 | `resolution` | passage à `resolu` (technicien ou automatique) | demandeur | résolution ; « répondez sous 5 jours ouvrés si le problème persiste » |
 

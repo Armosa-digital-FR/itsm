@@ -464,6 +464,13 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   sa signature en fin d'e-mail (texte paramétrable, « Demande rédigée avec l'assistant IT
   Armosa » par défaut) ou à l'en-tête `X-ITSM-Canal: agent`. Les statistiques par canal
   distinguent ces tickets.
+- **FR-014h**: Une réponse au demandeur DOIT pouvoir mettre jusqu'à 10 personnes en copie
+  (Cc) : choisies dans l'annuaire ou saisies telles quelles (adresse hors annuaire). Le
+  demandeur et les boîtes support ne sont jamais en copie. La copie est affichée sur la
+  réponse dans le fil et reprise par défaut pour la réponse suivante du même ticket. Une
+  réponse d'une personne en copie (« Répondre à tous ») est rattachée au ticket par sa
+  référence comme toute réponse. Les autres e-mails au demandeur (accusé, rappels,
+  résolution) ne mettent personne en copie.
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu
   dans cette version.
 - **FR-015**: Chaque ticket DOIT avoir un type : incident ou demande.

@@ -508,6 +508,11 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T166 [US1] Alertes de nouveaux tickets : route `helpdesk:ticket_alerts` (`/tickets/alertes/`), bouton « Alertes » de l'en-tête, son (Web Audio) et notification système dans `app.js` (FR-084)
 - [X] T167 Tests : `tests/integration/test_ticket_alerts.py`, `tests/e2e/test_ticket_alerts.py`
 
+### Retour : amélioration du suivi des tickets (2026-12-07)
+
+- [X] T168 [US1] Copie (Cc) d'une réponse au demandeur : `EmailMessage.cc_addresses` (migration `helpdesk 0013_email_copie`), champ `NoteForm.cc` (`EmailListField`), `ccRecipients` Graph, puces + suggestions de l'annuaire (`/directory/search/?target=cc`), copie affichée dans le fil et reprise pour la réponse suivante (FR-014h)
+- [X] T169 Tests : `tests/integration/test_reponse_copie.py`, `tests/e2e/test_reponse_copie.py`
+
 ---
 
 ## Implementation Strategy

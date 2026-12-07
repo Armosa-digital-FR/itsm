@@ -195,7 +195,7 @@ table.list .num { white-space: nowrap; }
 /* ---------- Formulaires ---------- */
 
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-3); }
-.field label, .field .field-label, .rich-editor > label {
+.field label, .field .field-label, .rich-editor > label, .cc-field > label {
   font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-soft); }
 .field .help { font-size: 14px; font-weight: 400; color: var(--text-soft); }
 .errorlist { list-style: none; margin: 0; padding: 0; color: var(--danger); font-size: 14px; font-weight: 400; }
@@ -493,6 +493,21 @@ mark { background: var(--accent-200); color: var(--tiber); padding: 0 2px; }
 .people-add-result:hover .muted, .people-add-result:focus-visible .muted { color: var(--mercury); }
 .people-add-empty { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin: 0; padding: 8px 12px;
   background: var(--white); border: 1px solid var(--tiber); font-size: 14px; }
+.cc-field { position: relative; max-width: 640px; margin-bottom: var(--space-3); }
+.cc-field > label { display: block; margin-bottom: 6px; }
+.cc-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; background: var(--white);
+  border: 1px solid var(--border-control); }
+.cc-box:focus-within { border-color: var(--tiber); }
+.cc-chips { display: contents; list-style: none; margin: 0; padding: 0; }
+.cc-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; background: var(--surface-alt);
+  font-size: 13px; }
+.cc-chip button { min-width: 24px; min-height: 24px; padding: 0; border: none; background: none; color: var(--tiber);
+  font-size: 16px; line-height: 1; cursor: pointer; }
+.cc-chip button:hover, .cc-chip button:focus-visible { background: var(--tiber); color: var(--white); }
+.cc-box input[type="search"] { flex: 1; min-width: 200px; border: none; padding: 6px 4px; outline: none; }
+#cc-results { position: relative; }
+.cc-field .people-add-results, .cc-field .people-add-empty { top: 0; }
+.cc-field .hint { margin-top: 4px; }
 .people-notice { font-size: 14px; color: var(--success); }
 .people-groups { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; margin: 0 0 var(--space-4); padding: 0;
   font-size: 13px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }

@@ -55,9 +55,17 @@ def _context(**extra) -> dict:
 
 
 def queue_email(
-    ticket: Ticket, kind: str, note: TicketNote | None = None, extra: dict | None = None
+    ticket: Ticket,
+    kind: str,
+    note: TicketNote | None = None,
+    extra: dict | None = None,
+    cc=(),
 ) -> EmailMessage | None:
-    """Prépare un e-mail au demandeur et planifie son envoi après validation."""
+    """Prépare un e-mail au demandeur et planifie son envoi après validation.
+
+    `cc` : personnes en copie d'une réponse (FR-014h) ; le demandeur et les boîtes support en
+    sont retirés.
+    """
     if kind not in REQUESTER_KINDS:
         raise EmailNotAllowed(f"Aucun e-mail « {kind} » ne peut être envoyé au demandeur.")
     if ticket.anonymized_at:
@@ -87,6 +95,7 @@ def queue_email(
         subject=f"[{ticket.reference}] {ticket.title}"[:998],
         from_address=mailbox,
         to_addresses=[recipient],
+        cc_addresses=copy_addresses(cc, recipient),
         body_html=render_to_string(f"email/{kind}.html", context),
         body_text=render_to_string(f"email/{kind}.txt", context),
     )
@@ -95,6 +104,16 @@ def queue_email(
         note.save(update_fields=["email_message"])
     _schedule(message)
     return message
+
+
+def copy_addresses(cc, recipient: str) -> list[str]:
+    excluded = {recipient.lower(), *(m.lower() for m in Settings.load().support_mailboxes)}
+    result = []
+    for address in cc:
+        address = address.strip().lower()
+        if address and address not in excluded and address not in result:
+            result.append(address)
+    return result
 
 
 def inline_content_id(attachment) -> str:
@@ -225,6 +244,7 @@ def send(message: EmailMessage, client: GraphClient | None = None) -> EmailMessa
                 "subject": message.subject,
                 "body": {"contentType": "HTML", "content": message.body_html},
                 "toRecipients": [{"emailAddress": {"address": a}} for a in message.to_addresses],
+                "ccRecipients": [{"emailAddress": {"address": a}} for a in message.cc_addresses],
                 "attachments": inline,
             },
         )

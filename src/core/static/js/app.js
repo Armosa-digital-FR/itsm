@@ -324,7 +324,85 @@ document.addEventListener("change", function (event) {
   if (!choice) return;
   form.querySelector("[data-composer-hint]").textContent = choice.getAttribute("data-hint");
   form.querySelector("[data-composer-submit]").textContent = choice.getAttribute("data-submit");
+  var cc = form.querySelector("[data-cc]");
+  if (cc) cc.hidden = radio.value !== "externe";
 });
+
+// Copie d'une réponse au demandeur (FR-014h) : une puce par adresse, chacune avec son champ
+// caché « cc ». Suggestions de l'annuaire (HTMX) ou adresse tapée telle quelle.
+var CC_EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+function ccAdd(field, email) {
+  email = (email || "").trim().toLowerCase();
+  if (!CC_EMAIL.test(email)) return false;
+  var chips = field.querySelector("[data-cc-chips]");
+  var exists = Array.prototype.some.call(chips.querySelectorAll('input[name="cc"]'), function (i) { return i.value === email; });
+  if (!exists) {
+    var li = document.createElement("li");
+    li.className = "cc-chip";
+    var input = document.createElement("input");
+    input.type = "hidden"; input.name = "cc"; input.value = email;
+    var label = document.createElement("span");
+    label.textContent = email;
+    var remove = document.createElement("button");
+    remove.type = "button"; remove.setAttribute("data-cc-remove", "");
+    remove.setAttribute("aria-label", "Retirer " + email + " de la copie");
+    remove.textContent = "×";
+    li.append(input, label, remove);
+    chips.appendChild(li);
+  }
+  var search = field.querySelector("#cc-search");
+  search.value = "";
+  field.querySelector("#cc-results").innerHTML = "";
+  return true;
+}
+document.addEventListener("click", function (event) {
+  var add = event.target.closest("[data-cc-add]");
+  if (add) {
+    var field = add.closest("[data-cc]");
+    ccAdd(field, add.getAttribute("data-cc-add"));
+    field.querySelector("#cc-search").focus();
+    return;
+  }
+  var remove = event.target.closest("[data-cc-remove]");
+  if (remove) {
+    var box = remove.closest("[data-cc]");
+    remove.closest(".cc-chip").remove();
+    box.querySelector("#cc-search").focus();
+  }
+});
+document.addEventListener("keydown", function (event) {
+  var search = event.target.closest && event.target.closest("#cc-search");
+  if (!search) return;
+  var field = search.closest("[data-cc]");
+  var results = field.querySelectorAll("[data-cc-add]");
+  if (event.key === "Enter" || event.key === "," || event.key === ";") {
+    event.preventDefault(); // jamais d'envoi de la réponse depuis ce champ
+    if (!ccAdd(field, search.value) && event.key === "Enter" && results.length) results[0].click();
+  } else if (event.key === "Backspace" && !search.value) {
+    var chips = field.querySelectorAll(".cc-chip");
+    if (chips.length) chips[chips.length - 1].remove();
+  } else if (event.key === "Escape") {
+    field.querySelector("#cc-results").innerHTML = "";
+  } else if (event.key === "ArrowDown" && results.length) {
+    event.preventDefault();
+    results[0].focus();
+  }
+});
+document.addEventListener("keydown", function (event) {
+  var item = event.target.closest && event.target.closest("[data-cc-add]");
+  if (!item || (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Escape")) return;
+  event.preventDefault();
+  var field = item.closest("[data-cc]");
+  var items = Array.prototype.slice.call(field.querySelectorAll("[data-cc-add]"));
+  var index = items.indexOf(item) + (event.key === "ArrowDown" ? 1 : -1);
+  if (event.key === "Escape" || index < 0) field.querySelector("#cc-search").focus();
+  else if (items[index]) items[index].focus();
+});
+// Une adresse tapée sans Entrée n'est pas perdue à l'envoi.
+document.addEventListener("submit", function (event) {
+  var field = event.target.querySelector && event.target.querySelector("[data-cc]");
+  if (field && !field.hidden) ccAdd(field, field.querySelector("#cc-search").value);
+}, true);
 
 // Catégorie et outil liés (FR-017a) : la liste des outils se réduit à la branche de la
 // catégorie choisie (ses parentes et ses sous-catégories ; outils sans catégorie toujours

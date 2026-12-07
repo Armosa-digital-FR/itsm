@@ -33,6 +33,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET | `/tickets/new/` | T | FR-014 | formulaire de création manuelle |
 | POST | `/tickets/new/` | T | FR-014, FR-014a | crée le ticket (`channel = app`), envoie l'accusé, déclenche l'affectation si outil → redirige vers la fiche |
 | GET | `/directory/search/?q=` | T | FR-014 | fragment : 10 utilisateurs actifs max par nom ou e-mail (≥ 2 caractères) |
+| GET | `/directory/search/?target=cc&cc_q=` | T | FR-014h | fragment : suggestions pour la copie d'une réponse (utilisateurs actifs avec e-mail, plus l'adresse tapée si elle est hors annuaire) |
 | GET | `/tickets/<number>/` | T | US1 | fiche : en-tête, qualification, fil chronologique (notes, e-mails, événements), temps, équipements liés, suggestions de résolution (FR-042) ; marque la réponse et les mentions de l'utilisateur comme lues |
 | POST | `/tickets/<number>/qualify/` | T | FR-015 à FR-019 | met à jour type, catégorie, outil, priorité, filiale ; recalcul de l'échéance ; affectation auto |
 | POST | `/tickets/<number>/status/` | T | FR-030, FR-032, FR-032a | corps : `status`, et pour `resolu` : `resolution` (texte) et `resolution_html` (éditeur enrichi, images `data:` converties en pièces jointes) ; transition refusée → fragment d'erreur `422`, saisie réaffichée |
@@ -41,7 +42,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | POST | `/editeur/image-distante/` | T | FR-014c | `url` d'une image collée → `{"data_url"}` ou 422 `{"error"}` ; garde-fous SSRF |
 | POST | `/tickets/<number>/assign/` | T | FR-024 | corps : `assignee` et/ou `group` ; `assignment_mode = manuel` |
 | POST | `/tickets/bulk-assign/` | T | cas limite | réaffectation en masse des tickets d'un technicien vers un autre/groupe |
-| POST | `/tickets/<number>/notes/` | T | FR-031, FR-014d | corps : `visibility`, `body`, pièces jointes ; note externe → e-mail au demandeur ; note interne → mentions « @ » enregistrées et e-mail à chaque technicien cité |
+| POST | `/tickets/<number>/notes/` | T | FR-031, FR-014d, FR-014h | corps : `visibility`, `body`, `cc` (copie, réponse seulement), pièces jointes ; note externe → e-mail au demandeur et aux personnes en copie ; note interne → mentions « @ » enregistrées et e-mail à chaque technicien cité |
 | GET | `/mentions/` | T | FR-014d | « Mes mentions » : non lues d'abord, 100 dernières, lien vers la note (`#note-<id>`) |
 | POST | `/mentions/` | T | FR-014d | marque toutes les mentions de l'utilisateur comme lues → redirige vers `/mentions/` |
 | POST | `/tickets/<number>/time/` | T | FR-035 | corps : `date`, `minutes`, `comment` |

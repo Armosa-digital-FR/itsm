@@ -1,6 +1,9 @@
 """Formulaires des tickets."""
 
+import re
+
 from django import forms
+from django.core.validators import validate_email
 from django.utils import timezone
 
 from directory.models import Account, DirectoryUser, Site, Subsidiary
@@ -25,6 +28,43 @@ class MultipleFileField(forms.FileField):
             return []
         items = data if isinstance(data, list | tuple) else [data]
         return [super(MultipleFileField, self).clean(item, initial) for item in items]
+
+
+CC_LIMIT = 10
+
+
+class EmailListField(forms.Field):
+    """Adresses en copie (FR-014h) : une par champ caché, ou séparées par , ; ou espace."""
+
+    widget = forms.MultipleHiddenInput
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("required", False)
+        super().__init__(*args, **kwargs)
+
+    def to_python(self, value):
+        values = value if isinstance(value, list | tuple) else [value or ""]
+        emails, seen = [], set()
+        for raw in values:
+            for item in re.split(r"[\s,;]+", str(raw)):
+                item = item.strip().strip("<>")
+                if item and item.lower() not in seen:
+                    seen.add(item.lower())
+                    emails.append(item.lower())
+        return emails
+
+    def validate(self, value):
+        super().validate(value)
+        invalid = []
+        for email in value:
+            try:
+                validate_email(email)
+            except forms.ValidationError:
+                invalid.append(email)
+        if invalid:
+            raise forms.ValidationError(f"Adresse e-mail invalide : {', '.join(invalid)}.")
+        if len(value) > CC_LIMIT:
+            raise forms.ValidationError(f"{CC_LIMIT} personnes en copie au maximum.")
 
 
 class CatalogSelect(forms.Select):
@@ -328,6 +368,7 @@ class NoteForm(forms.Form):
         label="Message", required=False, widget=forms.Textarea(attrs={"rows": 5})
     )
     body_html = forms.CharField(required=False, widget=forms.HiddenInput)
+    cc = EmailListField(label="Copie (Cc)")
     files = MultipleFileField(label="Pièces jointes")
 
     def clean(self):

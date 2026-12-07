@@ -365,9 +365,9 @@ def _timeline(ticket: Ticket) -> list[dict]:
                 n.body_html if n.direction != TicketNote.Direction.ENTRANT else "",
             ),
         }
-        for n in ticket.notes.select_related("author__directory_user").prefetch_related(
-            "attachments", "mentions__account__directory_user"
-        )
+        for n in ticket.notes.select_related(
+            "author__directory_user", "email_message"
+        ).prefetch_related("attachments", "mentions__account__directory_user")
     ]
     events = [
         {"type": "event", "at": e.at, "event": e}
@@ -534,7 +534,7 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
                 "group": ticket.assigned_group_id,
             }
         ),
-        "note_form": extra.pop("note_form", None) or NoteForm(),
+        "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
         "resolve_form": resolve_form
         or StatusForm(
             initial={
@@ -587,6 +587,17 @@ def _done(request, ticket: Ticket, message: str = ""):
     if message:
         messages.success(request, message)
     return redirect("helpdesk:ticket_detail", number=ticket.number)
+
+
+def _last_cc(ticket: Ticket) -> list[str]:
+    """Copie de la dernière réponse au demandeur, reprise pour la suivante (FR-014h)."""
+    last = (
+        EmailMessage.objects.filter(ticket=ticket, kind=EmailMessage.Kind.NOTE_EXTERNE)
+        .order_by("-created_at")
+        .values_list("cc_addresses", flat=True)
+        .first()
+    )
+    return last or []
 
 
 def _error(request, ticket: Ticket, error, **forms):
@@ -672,8 +683,10 @@ def ticket_note(request, number: int):
     ticket = _get_ticket(number)
     form = NoteForm(request.POST, request.FILES)
     if not form.is_valid():
-        return _error(request, ticket, "La note est vide.", note_form=form)
+        errors = [e for errs in form.errors.values() for e in errs]
+        return _error(request, ticket, ValidationError(errors), note_form=form)
     data = form.cleaned_data
+    external = data["visibility"] == TicketNote.Visibility.EXTERNE
     note = svc.add_note(
         ticket,
         request.user,
@@ -681,12 +694,12 @@ def ticket_note(request, number: int):
         data["body"],
         data["files"],
         body_html=data["body_html"],
+        cc=data["cc"] if external else (),
     )
-    text = (
-        "Note envoyée au demandeur."
-        if note.visibility == TicketNote.Visibility.EXTERNE
-        else ("Note interne ajoutée.")
-    )
+    copied = note.email_message.cc_addresses if external and note.email_message else []
+    text = "Note interne ajoutée."
+    if external:
+        text = "Note envoyée au demandeur" + (f" (copie : {', '.join(copied)})." if copied else ".")
     return _done(request, ticket, text)
 
 

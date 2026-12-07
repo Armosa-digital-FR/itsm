@@ -379,8 +379,15 @@ def bulk_reassign(from_technician, actor, to_technician=None, to_group=None) -> 
 
 @transaction.atomic
 def add_note(
-    ticket: Ticket, actor, visibility: str, body: str, files=(), body_html: str = ""
+    ticket: Ticket,
+    actor,
+    visibility: str,
+    body: str,
+    files=(),
+    body_html: str = "",
+    cc=(),
 ) -> TicketNote:
+    """Note interne, ou réponse au demandeur envoyée par e-mail (`cc` : en copie, FR-014h)."""
     rich = _rich(body_html)
     body = (rich.text if rich else body or "").strip()
     if not body and not (rich and rich.files):
@@ -400,7 +407,7 @@ def add_note(
         ticket, TicketEvent.Kind.NOTE, actor, "", note.get_visibility_display(), note=note.pk
     )
     if external:
-        outbound.queue_email(ticket, EmailMessage.Kind.NOTE_EXTERNE, note=note)
+        outbound.queue_email(ticket, EmailMessage.Kind.NOTE_EXTERNE, note=note, cc=cc)
     else:
         mentions.notify(note)
     return note

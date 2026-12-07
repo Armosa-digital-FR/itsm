@@ -1,0 +1,21 @@
+{# Suggestions pour la copie d'une réponse (FR-014h) : data-cc-add = adresse ajoutée. #}
+{% if query|length >= 2 %}
+{% if people or typed %}
+<ul class="people-add-results cc-results">
+  {% for person in people %}
+  <li><button type="button" class="people-add-result" data-cc-add="{{ person.email }}">
+    <span>{{ person }}</span>
+    <span class="muted">{{ person.email }} · {{ person.subsidiary|default:"entité ?" }}</span>
+  </button></li>
+  {% endfor %}
+  {% if typed %}
+  <li><button type="button" class="people-add-result" data-cc-add="{{ typed }}">
+    <span>Ajouter {{ typed }}</span>
+    <span class="muted">adresse hors annuaire</span>
+  </button></li>
+  {% endif %}
+</ul>
+{% else %}
+<p class="people-add-empty muted">Aucun utilisateur ne correspond. Tapez une adresse e-mail complète pour une personne extérieure.</p>
+{% endif %}
+{% endif %}

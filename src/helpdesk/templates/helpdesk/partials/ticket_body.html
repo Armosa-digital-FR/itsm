@@ -125,6 +125,7 @@
                 {% if item.quoted %}<details class="quoted"><summary>Afficher l'historique cité</summary><div class="note-body">{{ item.quoted }}</div></details>{% endif %}
               {% endif %}
               {% if item.files %}<ul class="attachments">{% for a in item.files %}<li><a class="attachment-link" href="{% url 'helpdesk:attachment' a.pk %}">{{ a.filename }}</a></li>{% endfor %}</ul>{% endif %}
+              {% if n.direction == "sortant" and n.email_message.cc_addresses %}<p class="mentions-line">Copie : {{ n.email_message.cc_addresses|join:", " }}</p>{% endif %}
               {% with notified=n.mentions.all %}{% if notified %}
               <p class="mentions-line">Notifié{{ notified|length|pluralize }} : {% for m in notified %}{{ m.account.display_name }} <span class="muted">({% if m.read_at %}lu le {{ m.read_at|date:"d/m H:i" }}{% else %}non lu{% endif %})</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
               {% endif %}{% endwith %}
@@ -163,6 +164,16 @@
             </div>
           </fieldset>
           <p class="hint" data-composer-hint aria-live="polite">{% if note_form.visibility.value == "externe" %}Le message est envoyé par e-mail au demandeur et ajouté au fil.{% else %}Visible des techniciens uniquement : le demandeur n'est pas notifié. Tapez @ pour prévenir un collègue.{% endif %}</p>
+          <div class="cc-field" data-cc{% if note_form.visibility.value != "externe" %} hidden{% endif %}>
+            <label for="cc-search">Copie (Cc)</label>
+            <div class="cc-box">
+              <ul class="cc-chips" data-cc-chips>{% for email in note_form.cc.value %}{% if email %}<li class="cc-chip"><input type="hidden" name="cc" value="{{ email }}"><span>{{ email }}</span><button type="button" data-cc-remove aria-label="Retirer {{ email }} de la copie">×</button></li>{% endif %}{% endfor %}</ul>
+              <input id="cc-search" type="search" name="cc_q" autocomplete="off" placeholder="Nom ou adresse e-mail" aria-describedby="cc-hint"
+                     hx-get="{% url 'directory:search' %}?target=cc" hx-trigger="input changed delay:250ms, search" hx-target="#cc-results" hx-swap="innerHTML" hx-include="this" hx-sync="this:replace">
+            </div>
+            <div id="cc-results"></div>
+            <p class="hint" id="cc-hint">Ces personnes reçoivent la réponse en copie. Entrée ajoute la première suggestion ou l'adresse tapée.</p>
+          </div>
           {% include "core/partials/rich_editor.html" with field=note_form.body html_field=note_form.body_html label="Message" placeholder="Votre message ; collez ou glissez une image pour l'illustrer." %}
           {{ mentionable|json_script:"mentionable" }}
           <div class="footer">
