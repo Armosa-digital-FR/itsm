@@ -178,6 +178,7 @@ class TicketFilterForm(ITSMForm):
         widget=forms.TextInput(attrs={"type": "search", "placeholder": "Titre, n°, demandeur…"}),
     )
     onglet = forms.ChoiceField(choices=TAB_CHOICES, required=False, widget=forms.HiddenInput)
+    tri = forms.CharField(required=False, widget=forms.HiddenInput)  # FR-085
     priority = forms.ChoiceField(
         label="Priorité", required=False, choices=[("", "Toutes"), *Ticket.Priority.choices]
     )

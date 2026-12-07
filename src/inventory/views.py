@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core import sorting
 from core.auth import technician_required
 from directory.models import DirectoryUser
 
@@ -53,13 +54,45 @@ def filtered_equipment(form: EquipmentFilterForm):
     return qs.order_by("type__name", "name")
 
 
+def equipment_columns() -> list[sorting.Column]:
+    """Colonnes de la liste du parc et leur tri (FR-085)."""
+    return [
+        sorting.Column("nom", "Nom", (sorting.text("name"),)),
+        sorting.Column("type", "Type", (sorting.text("type__name"),)),
+        sorting.Column("statut", "Statut", ("status",)),
+        sorting.Column(
+            "entite",
+            "Entité · site",
+            (sorting.text("site__subsidiary__name"), sorting.text("site__name")),
+        ),
+        sorting.Column("affecte", "Affecté à", (sorting.text("assigned_to__display_name"),)),
+        sorting.Column("serie", "N° de série", ("serial_number",)),
+        sorting.Column("source", "Source", ("source",)),
+    ]
+
+
+def sorted_equipment(request, form: EquipmentFilterForm):
+    sort = sorting.parse(request, equipment_columns())
+    return sorting.apply(
+        filtered_equipment(form), sort, tiebreak=(sorting.text("name"), "pk")
+    ), sort
+
+
 @technician_required
 def equipment_list(request):
     form = EquipmentFilterForm(request.GET or None)
-    page = Paginator(filtered_equipment(form), PAGE_SIZE).get_page(request.GET.get("page"))
+    equipment, sort = sorted_equipment(request, form)
+    page = Paginator(equipment, PAGE_SIZE).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
-    context = {"form": form, "page": page, "query": query.urlencode()}
+    context = {
+        "form": form,
+        "page": page,
+        "query": query.urlencode(),
+        "headers": sorting.headers(request, equipment_columns(), sort),
+        "sort": sort.value,
+        "htmx": is_htmx(request),
+    }
     template = (
         "inventory/partials/equipment_table.html"
         if is_htmx(request)
@@ -94,7 +127,7 @@ def equipment_export(request):
             "Fin de garantie",
         ]
     )
-    for e in filtered_equipment(form).iterator(chunk_size=500):
+    for e in sorted_equipment(request, form)[0].iterator(chunk_size=500):
         writer.writerow(
             [
                 e.name,

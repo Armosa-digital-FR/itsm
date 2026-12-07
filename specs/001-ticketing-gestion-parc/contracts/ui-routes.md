@@ -26,7 +26,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 
 | Méthode | Route | Rôle | Exigences | Comportement |
 |---|---|---|---|---|
-| GET | `/tickets/` | T | FR-073, FR-082, SC-006 | onglets `onglet` = `a_traiter` (défaut), `en_cours`, `traites`, `tous`, avec compteurs ; liste filtrable : priorité, entité, site, assigné (dont « moi », « non affecté »), groupe, filiale, catégorie, outil, dépassement, texte ; tri par échéance ; pagination 50 |
+| GET | `/tickets/` | T | FR-073, FR-082, SC-006 | onglets `onglet` = `a_traiter` (défaut), `en_cours`, `traites`, `tous`, avec compteurs ; liste filtrable : priorité, entité, site, assigné (dont « moi », « non affecté »), groupe, filiale, catégorie, outil, dépassement, texte ; tri par échéance par défaut, ou `tri` = clé de colonne (`numero`, `titre`, `statut`, `priorite`, `demandeur`, `entite`, `assigne`, `echeance` / `resolu`, `temps`), préfixe `-` pour descendant (FR-085) ; l'export CSV suit le même tri ; pagination 50 |
 | GET | `/tickets/?view=dispatch` | T | FR-021 | tickets sans assigné ni groupe |
 | GET | `/tickets/alertes/?apres=<id>` | T | FR-084 | JSON des nouveaux tickets reçus par e-mail ou par l'agent depuis `<id>` (3 au plus, avec le total) ; sans `apres`, seulement le dernier identifiant |
 | GET | `/tickets/export.csv` | T | principe V | export CSV des tickets filtrés |
@@ -69,7 +69,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 
 | Méthode | Route | Rôle | Exigences | Comportement |
 |---|---|---|---|---|
-| GET | `/inventory/` | T | FR-065 | liste filtrable : type, site, statut, filiale, utilisateur, source, « retiré d'Intune » |
+| GET | `/inventory/` | T | FR-065 | liste filtrable : type, site, statut, filiale, utilisateur, source, « retiré d'Intune » ; `tri` = `nom`, `type`, `statut`, `entite`, `affecte`, `serie`, `source` (préfixe `-` : descendant, FR-085) |
 | GET | `/inventory/export.csv` | T | principe V | export CSV |
 | GET/POST | `/inventory/new/` | T | FR-060, FR-061 | création manuelle (type, site, statut obligatoires) |
 | GET | `/inventory/<id>/` | T | US4-2 | fiche ; champs Intune affichés en lecture seule ; historique ; tickets liés ; identifiant TeamViewer avec bouton de copie |

@@ -696,6 +696,12 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   l'en-tête coupe ou rétablit les alertes (préférence propre au navigateur) et demande
   l'autorisation des notifications. Après plus de 5 minutes sans relevé, les tickets arrivés
   entre-temps ne sont pas rejoués.
+- **FR-085**: Les listes des tickets et du parc DOIVENT pouvoir être triées par un clic sur
+  l'en-tête d'une colonne : premier clic ascendant, second descendant ; la colonne triée et le
+  sens sont signalés (flèche, `aria-sort`). Les valeurs vides restent en fin de liste ; les
+  textes sont triés à la française (accents et casse ignorés) ; la priorité va de haute à
+  basse, le statut suit le cycle de vie. Le tri est conservé dans l'URL, par les filtres, les
+  onglets, la pagination et l'export CSV.
 
 **Identité visuelle**
 

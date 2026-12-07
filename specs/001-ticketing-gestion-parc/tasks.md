@@ -516,6 +516,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T171 Tests : `tests/integration/test_affectation_email.py`
 - [X] T172 [US1] Changer le demandeur : `tickets.change_requester`, route `helpdesk:ticket_requester`, carte « Demandeur » ; proposition du demandeur d'origine d'un e-mail transféré (`tickets.forwarded_requester`) ; correctif du sélecteur de personne (`hx-swap` hérité de la fiche) (FR-014i)
 - [X] T173 Tests : `tests/integration/test_changer_demandeur.py`
+- [X] T174 [US1] Tri par en-tête de colonne : `core.sorting` (colonnes, `?tri=`, collation `fr-x-icu`), partiel `core/partials/sort_headers.html` ; liste des tickets (et export CSV) et liste du parc (FR-085)
+- [X] T175 Tests : `tests/integration/test_tri_colonnes.py`, `tests/e2e/test_tri_colonnes.py`
 
 ---
 
