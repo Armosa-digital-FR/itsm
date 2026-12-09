@@ -9,6 +9,7 @@ urlpatterns = [
     path("inventory/renouvellement/", views.renewal_list, name="renewal_list"),
     path("inventory/renouvellement/export.csv", views.renewal_export, name="renewal_export"),
     path("inventory/renouvellement/synthese/", views.renewal_summary, name="renewal_summary"),
+    path("inventory/renouvellement/import/", views.renewal_import, name="renewal_import"),
     path(
         "inventory/renouvellement/non-rattaches/",
         views.renewal_unattached,

@@ -1,0 +1,9 @@
+{% if items %}
+<details class="card">
+  <summary>{{ title }} ({{ items|length }})</summary>
+  <p class="muted">{{ hint }}</p>
+  <table class="list"><thead><tr><th class="num">Ligne</th><th>Personne</th><th>Détail</th></tr></thead>
+    <tbody>{% for item in items %}<tr><td class="num">{{ item.line }}</td><td>{{ item.name }}</td><td>{{ item.detail|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
+{% endif %}

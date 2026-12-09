@@ -108,6 +108,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   administrateurs.
 - Q: Reprise de l'existant ? → A: Import unique du fichier Excel (rapprochement par e-mail des
   personnes et par numéro de série ou IMEI des appareils), puis l'ITSM devient la référence.
+- Q: Comment importer en production ? → A: Depuis une page de l'ITSM réservée aux
+  administrateurs (envoi du fichier, aperçu, confirmation), sans manipulation sur le serveur.
+  Un appareil de l'Excel absent de l'ITSM est seulement signalé.
 
 ### Session 2026-12-01 (retour : licences Microsoft 365)
 
@@ -683,9 +686,14 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
   et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé ou
   compte partagé).
-- **FR-066d**: Une commande d'import unique DOIT reprendre le fichier Excel de suivi du parc
-  (profils, besoins, années retenues, IMEI, remarques, pays des entités) : aperçu par défaut,
-  écriture avec confirmation, liste des lignes non rapprochées.
+- **FR-066d**: Une page d'import réservée aux administrateurs DOIT reprendre une fois le fichier
+  Excel de suivi du parc (onglet « Parc par utilisateur ») : équipement prévu des personnes
+  (rapprochées par e-mail, sinon par nom unique), année de mise en route des PC et téléphones
+  (rapprochés par numéro de série ou IMEI ; devient la date retenue quand elle diffère de la mise
+  en service connue), comptes partagés ou de service (« hors parc »), pays des entités. Aperçu
+  sans écriture (personnes et appareils introuvables, valeurs non reconnues), puis import
+  confirmé, journalisé et relançable sans doublon. Les appareils introuvables sont seulement
+  signalés ; le fichier n'est pas conservé.
 
 **Sécurité et données**
 

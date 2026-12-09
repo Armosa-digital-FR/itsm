@@ -96,3 +96,23 @@ fiche du ticket) s'ils portent sa marque (FR-014g) :
 - **En-tête (facultatif)** : si l'envoi passe par l'API Graph (action « Envoyer une requête HTTP »
   vers `/me/sendMail`), ajouter `"internetMessageHeaders": [{"name": "X-ITSM-Canal", "value":
   "agent"}]` au message.
+
+## 6. Reprendre le fichier Excel de suivi du parc (une fois)
+
+Après le déploiement du renouvellement du parc (FR-066) :
+
+1. Attendre une synchronisation Intune (toutes les heures, ou « Lancer » dans l'administration,
+   Exécutions de synchronisation) : les PC et téléphones sont alors en base avec leur numéro de
+   série, leur IMEI et leur propriété (société ou personnel).
+2. Vérifier les prix de référence : Administration › Profils PC et Types de téléphone ; le
+   cycle : Paramètres › Renouvellement du parc (3 ans).
+3. Dans l'ITSM, avec un compte administrateur : Parc › Renouvellement › « Importer le fichier
+   Excel ». Choisir le classeur (onglet « Parc par utilisateur », avec une colonne « E-mail »),
+   puis « Analyser ».
+4. Lire l'aperçu (rien n'est encore enregistré) : personnes introuvables, rapprochées par le
+   nom, appareils introuvables dans l'ITSM, valeurs non reconnues, entités inconnues.
+5. « Importer ». L'opération est journalisée (`parc.import`). Elle peut être relancée après
+   correction du fichier : les mêmes personnes sont mises à jour, sans doublon.
+
+Le fichier n'est pas conservé sur le serveur. Ensuite, l'ITSM est la référence : le fichier
+Excel n'est plus tenu à jour.

@@ -73,6 +73,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET | `/inventory/renouvellement/` | T | FR-066c | une ligne par personne suivie : profil, PC et téléphone retenus, priorités ; filtres `q`, `country`, `subsidiary`, `site`, `profile`, `priority` ; `tri` = `personne`, `entite`, `profil`, `pc`, `prio_pc`, `telephone`, `prio_tel`, `priorite` (défaut : priorité globale) |
 | GET | `/inventory/renouvellement/export.csv` | T | FR-066c | export CSV de la page Renouvellement (mêmes filtres et tri) |
 | GET | `/inventory/renouvellement/synthese/` | T | FR-066c | compteurs et budget par priorité, plan par année, budget PC par profil, par pays et par entité |
+| GET, POST | `/inventory/renouvellement/import/` | A | FR-066d | import du fichier Excel de suivi du parc : `fichier` + `action=analyser` (aperçu, rien d'écrit), `action=importer` (enregistre l'aperçu gardé en session), `action=annuler` |
 | GET | `/inventory/renouvellement/non-rattaches/` | T | FR-066c | PC et téléphones société sans personne suivie : stock, compte désactivé, compte hors parc |
 | POST | `/inventory/personnes/<entra_id>/equipement-prevu/` | T | FR-066 | `pc_profile`, `phone_need`, `phone_type`, `notes`, `excluded` ; retour à la fiche personne |
 | GET | `/inventory/export.csv` | T | principe V | export CSV |

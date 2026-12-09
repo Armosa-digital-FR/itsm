@@ -7,6 +7,7 @@
     <h1>Renouvellement PC et téléphones</h1>
   </div>
   <div class="row">
+    {% if user.is_admin %}<a class="btn" href="{% url 'inventory:renewal_import' %}">Importer le fichier Excel</a>{% endif %}
     <a class="btn" href="{% url 'inventory:renewal_export' %}?{{ query }}">Exporter (CSV)</a>
   </div>
 </div>

@@ -22,6 +22,8 @@ from tests.factories import (
 pytestmark = pytest.mark.django_db
 
 PUBLIC = {"core:login", "core:dev_login", "core:access_denied", "core:logout", "core:healthz"}
+# Routes applicatives réservées aux administrateurs (technicien : 403).
+ADMIN_ONLY = {"inventory:renewal_import"}
 
 
 def app_routes():
@@ -121,9 +123,18 @@ def test_technicien_et_administrateur_acceptes(name, pattern, objects, traits):
     # 405 : route en POST seul ; 302 : redirection applicative (jamais vers la connexion).
     # 403 n'est admis que pour les corrections de temps : réservées à l'auteur de la saisie.
     allowed = (200, 302, 405, 403) if name.startswith("helpdesk:time_entry") else (200, 302, 405)
+    if name in ADMIN_ONLY and not traits:
+        allowed = (403,)
     assert response.status_code in allowed, name
     if response.status_code == 302:
         assert not response["Location"].startswith("/connexion/"), name
+
+
+@pytest.mark.parametrize("name", sorted(ADMIN_ONLY))
+def test_routes_applicatives_reservees_aux_administrateurs(name):
+    for method in ("get", "post"):
+        assert getattr(logged(), method)(reverse(name)).status_code == 403
+    assert logged(admin=True).get(reverse(name)).status_code == 200
 
 
 ADMIN_ROUTES = [

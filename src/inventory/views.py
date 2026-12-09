@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core import sorting
-from core.auth import technician_required
+from core.auth import admin_required, technician_required
 from directory.models import DirectoryUser
 
 from .forms import (
@@ -27,7 +27,7 @@ from .forms import (
 )
 from .models import Equipment, Licence, PersonEquipmentPlan
 from .services import equipment as svc
-from .services import licences, renewal
+from .services import licences, parc_import, renewal
 
 PAGE_SIZE = 50
 
@@ -625,3 +625,58 @@ def person_renewal_block(person) -> dict:
         "form": EquipmentPlanForm(instance=result.plan),
         "ctx": ctx,
     }
+
+
+IMPORT_SESSION_KEY = "parc_import"
+IMPORT_MAX_BYTES = 10 * 1024 * 1024
+
+
+@admin_required
+def renewal_import(request):
+    """Import unique du suivi Excel du parc (FR-066d) : aperçu, puis enregistrement.
+
+    Le fichier n'est pas conservé : seules les actions extraites restent en session entre
+    l'aperçu et la confirmation.
+    """
+    report = None
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "importer":
+            report = request.session.pop(IMPORT_SESSION_KEY, None)
+            if report is None:
+                messages.error(request, "Aperçu expiré : renvoyez le fichier.")
+                return redirect("inventory:renewal_import")
+            counts = parc_import.apply(report, request.user)
+            messages.success(
+                request,
+                f"Import terminé : {counts.get('plans', 0)} personne(s), "
+                f"{counts.get('dated', 0)} date(s) retenue(s), "
+                f"{counts.get('excluded', 0)} compte(s) hors parc.",
+            )
+            return redirect("inventory:renewal_list")
+        if action == "annuler":
+            request.session.pop(IMPORT_SESSION_KEY, None)
+            return redirect("inventory:renewal_import")
+        upload = request.FILES.get("fichier")
+        if upload is None:
+            error = "Choisissez le fichier Excel."
+        elif upload.size > IMPORT_MAX_BYTES:
+            error = "Fichier trop volumineux (10 Mo maximum)."
+        else:
+            try:
+                report = parc_import.analyze(parc_import.read_workbook(upload))
+            except parc_import.ImportFileError as exc:
+                error = str(exc)
+            else:
+                request.session[IMPORT_SESSION_KEY] = report
+    return render(
+        request,
+        "inventory/renewal_import.html",
+        {
+            "report": report,
+            "error": error,
+            "tabs": parc_tabs("inventory:renewal_list"),
+        },
+        status=422 if error else 200,
+    )
