@@ -6,6 +6,7 @@ de requête delta). Une page = une transaction ; les appareils absents ne sont m
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 
 from django.db import transaction
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 SELECT = (
     "id,deviceName,manufacturer,model,serialNumber,operatingSystem,osVersion,userId,"
-    "userPrincipalName,lastSyncDateTime,enrolledDateTime,managedDeviceOwnerType"
+    "userPrincipalName,lastSyncDateTime,enrolledDateTime,managedDeviceOwnerType,imei"
 )
 PATH = "/deviceManagement/managedDevices"
 E = Equipment.Status
@@ -135,6 +136,10 @@ def _apply(item: dict, state: _State) -> None:
         logger.warning("numéro de série en double dans Intune", extra={"intune_id": intune_id})
         serial = ""
     equipment.serial_number = serial
+    # Propriété (FR-066a) : « company », « personal » ou « unknown » ; la saisie ITSM prime.
+    equipment.intune_owner_type = (item.get("managedDeviceOwnerType") or "")[:20]
+    if imei := re.sub(r"\s+", "", item.get("imei") or ""):
+        equipment.imei = imei[:20]
 
     returned = equipment.intune_removed_at is not None
     equipment.intune_removed_at = None

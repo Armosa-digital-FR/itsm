@@ -23,6 +23,10 @@ ITSM_FIELDS = (
     "purchase_date",
     "warranty_end",
     "teamviewer_id",
+    "ownership",
+    "renewal_from",
+    "purchase_price",
+    "imei",
 )
 # Champs descriptifs, modifiables seulement pour une saisie manuelle.
 MANUAL_FIELDS = ("type", "name", "manufacturer", "model", "serial_number")

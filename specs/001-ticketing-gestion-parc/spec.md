@@ -88,6 +88,27 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-12-09 (retour : renouvellement du parc PC et téléphones)
+
+- Q: Quel matériel planifier ? → A: Les PC et les téléphones, comme le fichier Excel de suivi
+  du parc : un profil PC et un besoin de téléphone par personne, un renouvellement et un
+  budget. Les autres équipements restent au parc, sans planification.
+- Q: Quelles personnes ? → A: Celles de l'annuaire Entra uniquement ; un nouvel arrivant a le
+  profil « À vérifier », l'IT le choisit.
+- Q: Quel cycle ? → A: Un cycle unique pour tout le matériel (3 ans), paramétrable.
+- Q: À partir de quelle date ? → A: Une « date retenue pour le renouvellement », égale par
+  défaut à la date de mise en service (inscription Intune), corrigeable à la main.
+- Q: Quel budget ? → A: Prix de référence par profil PC et par type de téléphone pour le
+  prévisionnel ; prix d'achat réel facultatif sur l'appareil, pour information.
+- Q: Appareils personnels (BYOD) ? → A: Suivis (propriété reprise d'Intune, corrigeable) mais
+  hors renouvellement et hors budget.
+- Q: Plusieurs PC pour une personne ? → A: Seul le plus récent compte ; les autres sont
+  signalés « à récupérer ».
+- Q: Qui y a accès ? → A: Tous les techniciens consultent ; prix et cycle réservés aux
+  administrateurs.
+- Q: Reprise de l'existant ? → A: Import unique du fichier Excel (rapprochement par e-mail des
+  personnes et par numéro de série ou IMEI des appareils), puis l'ITSM devient la référence.
+
 ### Session 2026-12-01 (retour : licences Microsoft 365)
 
 - Q: Comment peupler les licences Microsoft sans ressaisir un fichier Excel ? → A: Les licences
@@ -639,6 +660,30 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   équipements se choisissent par recherche (nom ou numéro de série) dans le formulaire.
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
+- **FR-066**: Chaque personne de l'annuaire DOIT porter son équipement prévu : un profil PC
+  (référentiel administrable avec prix de référence : Standard 16", Commercial 14" tactile,
+  Puissant (direction), MAC, À vérifier, Pas de PC), un besoin de téléphone (Oui, Non, À
+  vérifier), un type de téléphone (référentiel avec prix de référence) et des remarques. Par
+  défaut : « À vérifier ». Modifiable par les techniciens depuis la fiche de la personne.
+- **FR-066a**: Chaque équipement DOIT porter sa propriété (société ou personnel, reprise
+  d'Intune et corrigeable), sa date de mise en service (inscription Intune par défaut), une
+  date retenue pour le renouvellement (la mise en service par défaut, corrigeable), un prix
+  d'achat réel facultatif et, pour un téléphone, son IMEI. Chaque entité porte son pays.
+- **FR-066b**: Le renouvellement DOIT être calculé avec un cycle unique paramétrable (3 ans par
+  défaut) : année de renouvellement = année retenue + cycle. Priorité d'un appareil société :
+  « 1 - Urgent » (année atteinte), « 2 - Année prochaine », « 3 - À compléter » (date
+  manquante), « 4 - OK ». Pour une personne : priorité PC selon son PC société le plus récent
+  (les autres sont « à récupérer ») ou « À compléter » si son profil prévoit un PC qu'elle n'a
+  pas ; même règle pour le téléphone ; priorité globale = la plus urgente. Les appareils
+  personnels sont hors calcul. Le budget utilise les prix de référence.
+- **FR-066c**: L'onglet Parc DOIT offrir une page « Renouvellement » (une ligne par personne,
+  filtrable par pays, entité, site, priorité et profil, triable, exportable en CSV), une page
+  « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
+  et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé ou
+  compte partagé).
+- **FR-066d**: Une commande d'import unique DOIT reprendre le fichier Excel de suivi du parc
+  (profils, besoins, années retenues, IMEI, remarques, pays des entités) : aperçu par défaut,
+  écriture avec confirmation, liste des lignes non rapprochées.
 
 **Sécurité et données**
 

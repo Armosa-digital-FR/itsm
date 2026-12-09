@@ -17,6 +17,7 @@ module applicatif (voir la structure du code dans [plan.md](./plan.md)).
 |---|---|---|
 | `name` | texte | unique, obligatoire |
 | `entra_company_names` | liste de textes | valeurs de `companyName` Entra correspondant à cette filiale |
+| `country` | texte | pays (synthèse du renouvellement par pays, FR-066a) |
 | `is_active` | booléen | défaut vrai |
 
 ### Site (`Site`)
@@ -332,6 +333,11 @@ TeamViewer (R13).
 | `assigned_to` | → DirectoryUser | optionnel |
 | `teamviewer_id` | texte | identifiant TeamViewer (9 à 10 chiffres, espaces ignorés) ; optionnel |
 | `purchase_date`, `warranty_end` | date | optionnels |
+| `intune_owner_type` | texte | propriété dans Intune (`company`, `personal`, `unknown`) ; lecture seule |
+| `ownership` | énum {`societe`, `personnel`} ou vide | saisie ITSM ; vide = selon Intune, sinon société (FR-066a) |
+| `renewal_from` | date | date retenue pour le renouvellement ; vide = mise en service (inscription Intune, sinon date d'achat) |
+| `purchase_price` | décimal | prix d'achat réel, facultatif |
+| `imei` | texte | téléphones ; repris d'Intune quand il est fourni |
 | `notes` | texte | |
 
 **Règles** :
@@ -345,6 +351,25 @@ TeamViewer (R13).
 - Rapprochement (FR-003) : un équipement `manuel` dont le numéro de série correspond à un
   appareil Intune devient `source = intune` et reçoit les champs Intune ; son historique est
   conservé.
+
+### Profil PC (`PcProfile`) et type de téléphone (`PhoneType`)
+
+Référentiels du renouvellement (FR-066), administrables : `name` (unique), `reference_price`
+(prix de référence du budget), `order`, `is_active`. `PcProfile` : `needs_pc` (faux pour « Pas
+de PC »), `is_default` (un seul : « À vérifier »). `PhoneType` : `manufacturers` (fabricants
+Intune reconnus, ex. « Apple »).
+
+### Équipement prévu (`PersonEquipmentPlan`)
+
+| Champ | Type | Règles |
+|---|---|---|
+| `person` | → DirectoryUser | unique |
+| `pc_profile` | → PcProfile | vide = profil par défaut |
+| `phone_need` | énum {`oui`, `non`, `a_verifier`} | défaut `a_verifier` |
+| `phone_type` | → PhoneType | optionnel |
+| `notes` | texte | remarques |
+
+Absent pour une personne = profil par défaut et besoin de téléphone « À vérifier ».
 
 ### Licence (`Licence`)
 
@@ -388,6 +413,7 @@ utilisent la même table avec une référence vers la licence.
 | `support_mailboxes` | liste | FR-010 |
 | `internal_domains` | liste | accusé de réception des inconnus (R10) |
 | `licence_expiry_warning_days` | 30 | FR-064 |
+| `renewal_cycle_years` | 3 | cycle de renouvellement des PC et téléphones (FR-066b) |
 
 ### Jour de fermeture (`ClosureDay`)
 

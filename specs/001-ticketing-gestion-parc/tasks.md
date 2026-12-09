@@ -519,6 +519,14 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T174 [US1] Tri par en-tête de colonne : `core.sorting` (colonnes, `?tri=`, collation `fr-x-icu`), partiel `core/partials/sort_headers.html` ; liste des tickets (et export CSV) et liste du parc (FR-085)
 - [X] T175 Tests : `tests/integration/test_tri_colonnes.py`, `tests/e2e/test_tri_colonnes.py`
 
+### Retour : renouvellement du parc PC et téléphones (2026-12-09)
+
+- [X] T176 [US4] Données : référentiels `PcProfile` et `PhoneType` (prix de référence, préremplis), équipement prévu par personne (`PersonEquipmentPlan`), `Settings.renewal_cycle_years`, champs d'équipement (propriété, mise en service, date retenue, prix d'achat, IMEI), pays des entités ; propriété reprise d'Intune (FR-066, FR-066a)
+- [ ] T177 [US4] Calcul du renouvellement par appareil et par personne, budget (FR-066b)
+- [ ] T178 [US4] Écrans : bloc « Équipement prévu » de la fiche personne, pages Renouvellement, Synthèse et Appareils non rattachés (FR-066c)
+- [ ] T179 [US4] Commande `import_parc` (aperçu, `--confirm`, rapprochement par e-mail, numéro de série ou IMEI) (FR-066d)
+- [ ] T180 Tests des étapes T176 à T179
+
 ---
 
 ## Implementation Strategy

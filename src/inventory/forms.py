@@ -59,6 +59,17 @@ class EquipmentFilterForm(forms.Form):
     tri = forms.CharField(required=False, widget=forms.HiddenInput)  # FR-085
 
 
+# Renouvellement (FR-066a) : propriété, date retenue, prix d'achat, IMEI.
+RENEWAL_FIELDS = ("ownership", "renewal_from", "purchase_price", "imei")
+
+
+def _renewal_labels(form) -> None:
+    form.fields["ownership"].choices = [
+        ("", "Automatique (Intune, sinon société)"),
+        *Equipment.Ownership.choices,
+    ]
+
+
 class EquipmentCreateForm(forms.ModelForm):
     assigned_to = forms.ModelChoiceField(
         label="Affecté à",
@@ -80,6 +91,7 @@ class EquipmentCreateForm(forms.ModelForm):
             "teamviewer_id",
             "purchase_date",
             "warranty_end",
+            *RENEWAL_FIELDS,
             "notes",
             "assigned_to",
         ]
@@ -87,6 +99,7 @@ class EquipmentCreateForm(forms.ModelForm):
         widgets = {
             "purchase_date": DATE["widget"],
             "warranty_end": DATE["widget"],
+            "renewal_from": DATE["widget"],
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
 
@@ -94,6 +107,7 @@ class EquipmentCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["type"].queryset = EquipmentType.objects.filter(is_active=True)
         self.fields["site"].queryset = active_sites()
+        _renewal_labels(self)
 
 
 class EquipmentEditForm(forms.ModelForm):
@@ -112,18 +126,21 @@ class EquipmentEditForm(forms.ModelForm):
             "teamviewer_id",
             "purchase_date",
             "warranty_end",
+            *RENEWAL_FIELDS,
             "notes",
         ]
         field_classes = {"teamviewer_id": TeamViewerIdField}
         widgets = {
             "purchase_date": DATE["widget"],
             "warranty_end": DATE["widget"],
+            "renewal_from": DATE["widget"],
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["site"].queryset = active_sites()
+        _renewal_labels(self)
         if self.instance.is_from_intune:
             for name in ("type", "name", "manufacturer", "model", "serial_number"):
                 del self.fields[name]

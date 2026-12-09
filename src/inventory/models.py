@@ -62,6 +62,10 @@ class Equipment(models.Model):
         STOCK = "stock", "En stock"
         EN_UTILISATION = "en_utilisation", "En utilisation"
 
+    class Ownership(models.TextChoices):
+        SOCIETE = "societe", "Société"
+        PERSONNEL = "personnel", "Personnel"
+
     # Champs alimentés par Intune, en lecture seule dans l'ITSM quand source = intune (FR-062).
     INTUNE_FIELDS = (
         "name",
@@ -119,6 +123,27 @@ class Equipment(models.Model):
     )
     purchase_date = models.DateField("date d'achat", null=True, blank=True)
     warranty_end = models.DateField("fin de garantie", null=True, blank=True)
+    # Renouvellement (FR-066a) : propriété, date retenue, prix d'achat, IMEI.
+    intune_owner_type = models.CharField(
+        "propriété dans Intune", max_length=20, blank=True, editable=False
+    )
+    ownership = models.CharField(
+        "propriété",
+        max_length=10,
+        choices=Ownership.choices,
+        blank=True,
+        help_text="Vide : selon Intune (société par défaut).",
+    )
+    renewal_from = models.DateField(
+        "date retenue pour le renouvellement",
+        null=True,
+        blank=True,
+        help_text="Vide : date de mise en service (inscription Intune, sinon date d'achat).",
+    )
+    purchase_price = models.DecimalField(
+        "prix d'achat (€)", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    imei = models.CharField("IMEI", max_length=20, blank=True, db_index=True)
     notes = models.TextField("notes", blank=True)
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
@@ -149,6 +174,138 @@ class Equipment(models.Model):
     @property
     def is_from_intune(self) -> bool:
         return self.source == self.Source.INTUNE
+
+    @property
+    def effective_ownership(self) -> str:
+        """Propriété saisie, sinon celle d'Intune (« personal » = personnel), sinon société."""
+        if self.ownership:
+            return self.ownership
+        if self.intune_owner_type == "personal":
+            return self.Ownership.PERSONNEL
+        return self.Ownership.SOCIETE
+
+    @property
+    def is_personal(self) -> bool:
+        return self.effective_ownership == self.Ownership.PERSONNEL
+
+    @property
+    def in_service_date(self):
+        """Mise en service : inscription Intune, sinon date d'achat."""
+        if self.intune_enrolled_at:
+            return timezone.localdate(self.intune_enrolled_at)
+        return self.purchase_date
+
+    @property
+    def renewal_start(self):
+        """Date retenue pour le renouvellement (FR-066a) : saisie, sinon mise en service."""
+        return self.renewal_from or self.in_service_date
+
+
+class PcProfile(models.Model):
+    """Profil PC d'une personne (FR-066) : référentiel avec prix de référence du budget."""
+
+    name = models.CharField("nom", max_length=100, unique=True)
+    reference_price = models.DecimalField(
+        "prix de référence (€)", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    needs_pc = models.BooleanField(
+        "prévoit un PC", default=True, help_text="Décoché pour « Pas de PC »."
+    )
+    is_default = models.BooleanField(
+        "par défaut", default=False, help_text="Profil d'une personne pas encore évaluée."
+    )
+    order = models.PositiveSmallIntegerField("ordre", default=0)
+    is_active = models.BooleanField("actif", default=True)
+
+    class Meta:
+        verbose_name = "profil PC"
+        verbose_name_plural = "profils PC"
+        ordering = ["order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.is_default:  # un seul profil par défaut
+            PcProfile.objects.exclude(pk=self.pk).filter(is_default=True).update(is_default=False)
+
+    @classmethod
+    def default(cls) -> "PcProfile | None":
+        return cls.objects.filter(is_default=True).first()
+
+
+class PhoneType(models.Model):
+    """Type de téléphone (FR-066) : prix de référence et fabricants reconnus."""
+
+    name = models.CharField("nom", max_length=100, unique=True)
+    reference_price = models.DecimalField(
+        "prix de référence (€)", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    manufacturers = models.CharField(
+        "fabricants",
+        max_length=255,
+        blank=True,
+        help_text="Fabricants Intune reconnus, séparés par des virgules (ex. « Apple »).",
+    )
+    order = models.PositiveSmallIntegerField("ordre", default=0)
+    is_active = models.BooleanField("actif", default=True)
+
+    class Meta:
+        verbose_name = "type de téléphone"
+        verbose_name_plural = "types de téléphone"
+        ordering = ["order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def matches(self, manufacturer: str) -> bool:
+        names = {m.strip().lower() for m in self.manufacturers.split(",") if m.strip()}
+        return (manufacturer or "").strip().lower() in names
+
+
+class PersonEquipmentPlan(models.Model):
+    """Équipement prévu pour une personne de l'annuaire (FR-066).
+
+    Absent = profil par défaut (« À vérifier ») et besoin de téléphone « À vérifier ».
+    """
+
+    class PhoneNeed(models.TextChoices):
+        OUI = "oui", "Oui"
+        NON = "non", "Non"
+        A_VERIFIER = "a_verifier", "À vérifier"
+
+    person = models.OneToOneField(
+        DirectoryUser,
+        on_delete=models.CASCADE,
+        related_name="equipment_plan",
+        verbose_name="personne",
+    )
+    pc_profile = models.ForeignKey(
+        PcProfile, on_delete=models.PROTECT, null=True, blank=True, verbose_name="profil PC"
+    )
+    phone_need = models.CharField(
+        "besoin de téléphone",
+        max_length=10,
+        choices=PhoneNeed.choices,
+        default=PhoneNeed.A_VERIFIER,
+    )
+    phone_type = models.ForeignKey(
+        PhoneType,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="type de téléphone",
+    )
+    notes = models.TextField("remarques", blank=True)
+    updated_at = models.DateTimeField("modifié le", auto_now=True)
+
+    class Meta:
+        verbose_name = "équipement prévu"
+        verbose_name_plural = "équipements prévus"
+
+    def __str__(self) -> str:
+        return f"{self.person} · {self.pc_profile or 'profil à définir'}"
 
 
 class Licence(models.Model):
