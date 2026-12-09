@@ -27,6 +27,7 @@ ITSM_FIELDS = (
     "renewal_from",
     "purchase_price",
     "imei",
+    "for_sale",
 )
 # Champs descriptifs, modifiables seulement pour une saisie manuelle.
 MANUAL_FIELDS = ("type", "name", "manufacturer", "model", "serial_number")
@@ -80,8 +81,12 @@ def create_manual(
 
 
 def _label(value) -> str:
+    if isinstance(value, bool):
+        return "oui" if value else "non"
     if value in (None, ""):
         return ""
+    if hasattr(value, "strftime"):
+        return value.strftime("%d/%m/%Y")
     if isinstance(value, str) and value in E.values:
         return E(value).label
     return str(value)
@@ -97,6 +102,8 @@ def update(equipment: Equipment, actor, data: dict) -> list[str]:
     for name, value in data.items():
         if name not in allowed:
             continue
+        if name == "for_sale" and value and not _sellable(equipment):
+            continue  # « À vendre » : PC non rattaché seulement (FR-066e)
         current = getattr(equipment, name)
         if name == "serial_number":
             value = normalize_serial(value)
@@ -116,6 +123,12 @@ def update(equipment: Equipment, actor, data: dict) -> list[str]:
     return changed
 
 
+def _sellable(equipment: Equipment) -> bool:
+    from inventory.services.renewal import can_be_sold
+
+    return can_be_sold(equipment)
+
+
 def assign(
     equipment: Equipment, actor, user: DirectoryUser | None, *, back_to_stock=True, save=True
 ) -> Equipment:
@@ -125,6 +138,11 @@ def assign(
         return equipment
     equipment.assigned_to = user
     record_event(equipment, EquipmentEvent.Kind.AFFECTATION, actor, old or "", user or "")
+    if equipment.for_sale and user is not None and user.is_active:
+        equipment.for_sale = False  # réaffecté : plus à vendre (FR-066e)
+        record_event(
+            equipment, EquipmentEvent.Kind.MODIFICATION, actor, "à vendre", "", field="for_sale"
+        )
     if user is not None and equipment.status == E.STOCK:
         equipment.status = E.EN_UTILISATION
         record_event(

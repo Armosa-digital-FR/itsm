@@ -8,13 +8,13 @@
   </div>
 </div>
 {% include "inventory/partials/parc_tabs.html" %}
-<p class="muted">PC et téléphones société qui ne sont rattachés à aucune personne suivie.{% for label, count in reasons.items %} {{ label }} : {{ count }}.{% endfor %}</p>
+<p class="muted">PC et téléphones société qui ne sont rattachés à aucune personne suivie. Un PC non rattaché peut être mis « À vendre ».{% for label, count in reasons.items %} {{ label }} : {{ count }}.{% endfor %}</p>
 <div class="table-wrap">
 <table class="list">
-  <thead><tr><th>Statut</th><th>Utilisateur</th><th>Type</th><th>Appareil</th><th>N° de série / IMEI</th><th>Entité · site</th><th>Année retenue</th><th>Renouvellement</th><th>Priorité</th></tr></thead>
+  <thead><tr><th>Statut</th><th>Utilisateur</th><th>Type</th><th>Appareil</th><th>N° de série / IMEI</th><th>Entité · site</th><th>Mise en service</th><th>Renouvellement</th><th>Priorité</th><th><span class="visually-hidden">Vente</span></th></tr></thead>
   <tbody>
   {% for i in items %}{% with d=i.device r=i.renewal %}
-    <tr>
+    <tr id="equipement-{{ d.pk }}">
       <td>{{ i.reason_label }}</td>
       <td>{% if d.assigned_to %}<a href="{% url 'directory:person' d.assigned_to.entra_id %}">{{ d.assigned_to }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{{ d.type }}</td>
@@ -24,9 +24,10 @@
       <td class="num">{{ r.start.year|default:"—" }}</td>
       <td class="num">{{ r.renewal_year|default:"—" }}</td>
       <td><span class="tag tag-{{ i.tone }}">{{ i.label }}</span></td>
+      <td>{% if i.can_sell %}<form method="post" action="{% url 'inventory:equipment_for_sale' d.pk %}">{% csrf_token %}<input type="hidden" name="for_sale" value="{% if d.for_sale %}0{% else %}1{% endif %}"><button class="btn btn-small{% if not d.for_sale %} btn-white{% endif %}" type="submit" style="white-space:nowrap">{% if d.for_sale %}Retirer de la vente{% else %}Mettre à vendre{% endif %}</button></form>{% endif %}</td>
     </tr>
   {% endwith %}{% empty %}
-    <tr><td colspan="9" class="empty">Tous les PC et téléphones société sont rattachés à une personne suivie.</td></tr>
+    <tr><td colspan="10" class="empty">Tous les PC et téléphones société sont rattachés à une personne suivie.</td></tr>
   {% endfor %}
   </tbody>
 </table>

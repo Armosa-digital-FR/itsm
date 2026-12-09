@@ -335,7 +335,8 @@ TeamViewer (R13).
 | `purchase_date`, `warranty_end` | date | optionnels |
 | `intune_owner_type` | texte | propriété dans Intune (`company`, `personal`, `unknown`) ; lecture seule |
 | `ownership` | énum {`societe`, `personnel`} ou vide | saisie ITSM ; vide = selon Intune, sinon société (FR-066a) |
-| `renewal_from` | date | date retenue pour le renouvellement ; vide = mise en service (inscription Intune, sinon date d'achat) |
+| `renewal_from` | date | « date de mise en service » saisie ; vide = mise en service Intune (inscription), sinon date d'achat ; une saisie égale à cette date n'est pas enregistrée |
+| `for_sale` | booléen | « À vendre » : PC non rattaché seulement, remis à faux à la réaffectation (FR-066e) |
 | `purchase_price` | décimal | prix d'achat réel, facultatif |
 | `imei` | texte | téléphones ; repris d'Intune quand il est fourni |
 | `notes` | texte | |
@@ -355,7 +356,8 @@ TeamViewer (R13).
 ### Profil PC (`PcProfile`) et type de téléphone (`PhoneType`)
 
 Référentiels du renouvellement (FR-066), administrables : `name` (unique), `reference_price`
-(prix de référence du budget), `order`, `is_active`. `PcProfile` : `needs_pc` (faux pour « Pas
+(prix de référence du budget), `renewal_cycle_years` (cycle de renouvellement, 3 ans par
+défaut, FR-066b), `order`, `is_active`. `PcProfile` : `needs_pc` (faux pour « Pas
 de PC »), `is_default` (un seul : « À vérifier »). `PhoneType` : `manufacturers` (fabricants
 Intune reconnus, ex. « Apple »).
 
@@ -414,7 +416,6 @@ utilisent la même table avec une référence vers la licence.
 | `support_mailboxes` | liste | FR-010 |
 | `internal_domains` | liste | accusé de réception des inconnus (R10) |
 | `licence_expiry_warning_days` | 30 | FR-064 |
-| `renewal_cycle_years` | 3 | cycle de renouvellement des PC et téléphones (FR-066b) |
 
 ### Jour de fermeture (`ClosureDay`)
 

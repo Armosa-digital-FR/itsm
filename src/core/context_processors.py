@@ -9,9 +9,17 @@ NAV = [
     ("Base de résolution", "helpdesk:knowledge", "helpdesk", {"knowledge"}),
     (
         "Parc",
-        "inventory:equipment_list",
+        "inventory:renewal_list",
         "inventory",
-        {"equipment_list", "equipment_detail", "equipment_new"},
+        {
+            "equipment_list",
+            "equipment_detail",
+            "equipment_new",
+            "renewal_list",
+            "renewal_summary",
+            "renewal_unattached",
+            "renewal_import",
+        },
     ),
     (
         "Licences",

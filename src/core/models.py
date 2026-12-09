@@ -66,11 +66,6 @@ class Settings(models.Model):
             "créé par un tel e-mail est classé dans le canal « Agent ». Vide : désactivé."
         ),
     )
-    renewal_cycle_years = models.PositiveSmallIntegerField(
-        "cycle de renouvellement (années)",
-        default=3,
-        help_text="PC et téléphones : année de renouvellement = année retenue + cycle (FR-066b).",
-    )
     licence_expiry_warning_days = models.PositiveSmallIntegerField(
         "alerte d'expiration des licences (jours)", default=30
     )

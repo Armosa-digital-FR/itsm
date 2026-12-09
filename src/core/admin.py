@@ -30,7 +30,6 @@ class SettingsAdmin(admin.ModelAdmin):
         ),
         ("Messagerie", {"fields": ["support_mailboxes", "internal_domains", "agent_signature"]}),
         ("Données et licences", {"fields": ["retention_years", "licence_expiry_warning_days"]}),
-        ("Renouvellement du parc", {"fields": ["renewal_cycle_years"]}),
     ]
 
     def has_add_permission(self, request):

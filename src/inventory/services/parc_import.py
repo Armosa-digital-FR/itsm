@@ -4,9 +4,9 @@ Deux temps : `read_workbook` + `analyze` produisent un aperçu sans rien écrire
 anomalies, actions prévues, sérialisables pour la session) ; `apply` enregistre les actions.
 
 Repris : équipement prévu de chaque personne (profil PC, besoin et type de téléphone,
-remarques), année de mise en route des PC et téléphones (devient la « date retenue » quand elle
-diffère de la mise en service connue), comptes partagés ou de service (« hors parc »), pays des
-entités. Les appareils introuvables dans l'ITSM sont seulement signalés.
+remarques), année de mise en route des PC et téléphones (devient la « date de mise en
+service » quand elle diffère de celle d'Intune), comptes partagés ou de service (« hors
+parc »), pays des entités. Les appareils introuvables dans l'ITSM sont seulement signalés.
 """
 
 import re
@@ -261,7 +261,7 @@ def analyze(data: dict) -> dict:
                         "detail": f"{device.name} est affecté à {holder} dans l'ITSM",
                     }
                 )
-            known = device.in_service_date
+            known = device.default_service_date
             if (
                 year
                 and (known is None or known.year != year)

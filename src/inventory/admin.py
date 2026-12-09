@@ -51,8 +51,16 @@ class LicenceAdmin(admin.ModelAdmin):
 class PcProfileAdmin(admin.ModelAdmin):
     """Profils PC et prix de référence du budget de renouvellement (FR-066)."""
 
-    list_display = ["name", "reference_price", "needs_pc", "is_default", "order", "is_active"]
-    list_editable = ["reference_price", "order", "is_active"]
+    list_display = [
+        "name",
+        "reference_price",
+        "renewal_cycle_years",
+        "needs_pc",
+        "is_default",
+        "order",
+        "is_active",
+    ]
+    list_editable = ["reference_price", "renewal_cycle_years", "order", "is_active"]
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -60,8 +68,15 @@ class PcProfileAdmin(admin.ModelAdmin):
 
 @admin.register(PhoneType)
 class PhoneTypeAdmin(admin.ModelAdmin):
-    list_display = ["name", "reference_price", "manufacturers", "order", "is_active"]
-    list_editable = ["reference_price", "order", "is_active"]
+    list_display = [
+        "name",
+        "reference_price",
+        "renewal_cycle_years",
+        "manufacturers",
+        "order",
+        "is_active",
+    ]
+    list_editable = ["reference_price", "renewal_cycle_years", "order", "is_active"]
 
     def has_delete_permission(self, request, obj=None):
         return False

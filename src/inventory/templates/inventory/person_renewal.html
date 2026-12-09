@@ -7,7 +7,7 @@
   </div>
   {% if not r.plan.excluded %}
   <table class="list">
-    <thead><tr><th></th><th>Appareil</th><th>Année retenue</th><th>Renouvellement</th><th>Priorité</th></tr></thead>
+    <thead><tr><th></th><th>Appareil</th><th>Mise en service</th><th>Renouvellement</th><th>Priorité</th></tr></thead>
     <tbody>
       <tr><td>PC <div class="muted">{{ r.profile|default:"—" }}</div></td>{% include "inventory/partials/person_renewal_slot.html" with slot=r.pc %}</tr>
       <tr><td>Téléphone <div class="muted">{{ r.plan.get_phone_need_display }}{% if r.plan.phone_type %} · {{ r.plan.phone_type }}{% endif %}</div></td>{% include "inventory/partials/person_renewal_slot.html" with slot=r.phone %}</tr>

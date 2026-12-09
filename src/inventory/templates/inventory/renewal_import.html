@@ -14,7 +14,7 @@
   <p>Reprise du fichier de suivi du parc (onglet « Parc par utilisateur ») :</p>
   <ul>
     <li><strong>Personnes</strong>, retrouvées par leur e-mail (colonne « E-mail », « Mail » ou « UPN »), sinon par leur nom s'il est unique dans l'annuaire : profil PC, besoin et type de téléphone, remarques.</li>
-    <li><strong>PC et téléphones</strong>, retrouvés par numéro de série ou IMEI : l'année de mise en route devient la date retenue quand elle diffère de la mise en service connue. Les appareils introuvables sont seulement signalés.</li>
+    <li><strong>PC et téléphones</strong>, retrouvés par numéro de série ou IMEI : l'année de mise en route devient la date de mise en service quand elle diffère de celle d'Intune. Les appareils introuvables sont seulement signalés.</li>
     <li><strong>Comptes partagés ou de service</strong> (onglet « Appareils non rattachés ») : marqués « hors parc ».</li>
     <li><strong>Pays</strong> des entités.</li>
   </ul>
@@ -32,7 +32,7 @@
   <div class="kpis">
     <div class="kpi"><div class="label">Lignes lues</div><div class="value">{{ c.rows|default:0 }}</div></div>
     <div class="kpi"><div class="label">Personnes rapprochées</div><div class="value">{{ c.plans|default:0 }}</div><div class="muted">{{ c.by_email|default:0 }} par e-mail · {{ c.by_nom|default:0 }} par le nom</div></div>
-    <div class="kpi"><div class="label">Appareils retrouvés</div><div class="value">{{ c.devices_found|default:0 }}</div><div class="muted">{{ c.dated|default:0 }} date{{ c.dated|default:0|pluralize }} retenue{{ c.dated|default:0|pluralize }} à corriger</div></div>
+    <div class="kpi"><div class="label">Appareils retrouvés</div><div class="value">{{ c.devices_found|default:0 }}</div><div class="muted">{{ c.dated|default:0 }} date{{ c.dated|default:0|pluralize }} de mise en service à corriger</div></div>
     <div class="kpi"><div class="label">Comptes hors parc</div><div class="value">{{ c.excluded|default:0 }}</div><div class="muted">{{ c.countries|default:0 }} entité{{ c.countries|default:0|pluralize }} avec pays</div></div>
   </div>
 

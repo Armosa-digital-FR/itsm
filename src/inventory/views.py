@@ -176,7 +176,12 @@ def equipment_new(request):
 def equipment_detail(request, pk: int):
     equipment = get_object_or_404(
         Equipment.objects.select_related(
-            "type", "site__subsidiary", "assigned_to__subsidiary", "intune_primary_user"
+            "type",
+            "site__subsidiary",
+            "assigned_to__subsidiary",
+            "assigned_to__equipment_plan__pc_profile",
+            "assigned_to__equipment_plan__phone_type",
+            "intune_primary_user",
         ),
         pk=pk,
     )
@@ -376,19 +381,34 @@ def licence_people_search(request):
 
 
 def _device_renewal(equipment: Equipment):
-    """Renouvellement d'un PC ou téléphone société (aucun pour un autre type ou un BYOD)."""
+    """Renouvellement d'un PC ou téléphone société (aucun pour un autre type ou un BYOD).
+
+    Le cycle suit le profil PC (ou le type de téléphone) de la personne affectée.
+    """
     if equipment.type.name not in renewal.PC_TYPES + renewal.PHONE_TYPES:
         return None
     if equipment.is_personal:
         return None
-    ctx = renewal.Context()
-    result = renewal.device_renewal(equipment, ctx.cycle, ctx.year)
-    return {
-        "result": result,
-        "label": renewal.LABELS[result.priority],
-        "tone": renewal.TONES[result.priority],
-        "cycle": ctx.cycle,
-    }
+    person = equipment.assigned_to
+    plan = getattr(person, "equipment_plan", None) if person else None
+    return renewal.Context().renewal(equipment, plan)
+
+
+@technician_required
+@require_POST
+def equipment_for_sale(request, pk: int):
+    """Marque (ou démarque) « À vendre » un PC non rattaché, depuis la liste (FR-066e)."""
+    equipment = get_object_or_404(
+        Equipment.objects.select_related("type", "assigned_to__equipment_plan"), pk=pk
+    )
+    for_sale = request.POST.get("for_sale") == "1"
+    if for_sale and not renewal.can_be_sold(equipment):
+        messages.error(request, "Seul un PC non rattaché peut être mis en vente.")
+    elif svc.update(equipment, request.user, {"for_sale": for_sale}):
+        messages.success(
+            request, f"{equipment} {'marqué « À vendre »' if for_sale else 'retiré de la vente'}."
+        )
+    return redirect(reverse("inventory:renewal_unattached") + f"#equipement-{equipment.pk}")
 
 
 @technician_required
@@ -409,8 +429,8 @@ def equipment_plan(request, entra_id):
 
 
 RENEWAL_TABS = [
+    ("inventory:renewal_list", "Suivi des utilisateurs"),
     ("inventory:equipment_list", "Équipements"),
-    ("inventory:renewal_list", "Renouvellement"),
     ("inventory:renewal_summary", "Synthèse"),
     ("inventory:renewal_unattached", "Non rattachés"),
 ]
@@ -532,14 +552,14 @@ def renewal_export(request):
             "Profil PC",
             "PC",
             "PC – n° de série",
-            "PC – année retenue",
+            "PC – mise en service",
             "PC – renouvellement",
             "PC – priorité",
             "PC – coût de référence",
             "Besoin téléphone",
             "Téléphone",
             "Tél. – IMEI",
-            "Tél. – année retenue",
+            "Tél. – mise en service",
             "Tél. – renouvellement",
             "Tél. – priorité",
             "Tél. – coût de référence",
@@ -651,7 +671,7 @@ def renewal_import(request):
             messages.success(
                 request,
                 f"Import terminé : {counts.get('plans', 0)} personne(s), "
-                f"{counts.get('dated', 0)} date(s) retenue(s), "
+                f"{counts.get('dated', 0)} date(s) de mise en service, "
                 f"{counts.get('excluded', 0)} compte(s) hors parc.",
             )
             return redirect("inventory:renewal_list")

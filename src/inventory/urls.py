@@ -25,6 +25,7 @@ urlpatterns = [
     path("inventory/person-equipment/", views.person_equipment_choices, name="person_equipment"),
     path("inventory/<int:pk>/", views.equipment_detail, name="equipment_detail"),
     path("inventory/<int:pk>/assign/", views.equipment_assign, name="equipment_assign"),
+    path("inventory/<int:pk>/a-vendre/", views.equipment_for_sale, name="equipment_for_sale"),
     path("licences/", views.licence_list, name="licence_list"),
     path("licences/new/", views.licence_new, name="licence_new"),
     path("licences/<int:pk>/", views.licence_detail, name="licence_detail"),

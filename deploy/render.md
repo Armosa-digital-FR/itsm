@@ -104,9 +104,9 @@ Après le déploiement du renouvellement du parc (FR-066) :
 1. Attendre une synchronisation Intune (toutes les heures, ou « Lancer » dans l'administration,
    Exécutions de synchronisation) : les PC et téléphones sont alors en base avec leur numéro de
    série, leur IMEI et leur propriété (société ou personnel).
-2. Vérifier les prix de référence : Administration › Profils PC et Types de téléphone ; le
-   cycle : Paramètres › Renouvellement du parc (3 ans).
-3. Dans l'ITSM, avec un compte administrateur : Parc › Renouvellement › « Importer le fichier
+2. Vérifier les prix de référence et les cycles de renouvellement (3 ans par défaut) :
+   Administration › Profils PC et Types de téléphone.
+3. Dans l'ITSM, avec un compte administrateur : Parc › Suivi des utilisateurs › « Importer le fichier
    Excel ». Choisir le classeur (onglet « Parc par utilisateur », avec une colonne « E-mail »),
    puis « Analyser ».
 4. Lire l'aperçu (rien n'est encore enregistré) : personnes introuvables, rapprochées par le

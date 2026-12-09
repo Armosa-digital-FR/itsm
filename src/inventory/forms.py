@@ -59,18 +59,62 @@ class EquipmentFilterForm(forms.Form):
     tri = forms.CharField(required=False, widget=forms.HiddenInput)  # FR-085
 
 
-# Renouvellement (FR-066a) : propriété, date retenue, prix d'achat, IMEI.
-RENEWAL_FIELDS = ("ownership", "renewal_from", "purchase_price", "imei")
+# Renouvellement (FR-066a) : propriété, mise en service, prix d'achat, IMEI, à vendre.
+RENEWAL_FIELDS = ("ownership", "renewal_from", "purchase_price", "imei", "for_sale")
+
+# Sections du formulaire d'équipement : champs courts côte à côte, notes en pleine largeur.
+FIELD_GROUPS = [
+    ("Identification", ["type", "name", "manufacturer", "model", "serial_number", "imei"]),
+    ("Emplacement et état", ["site", "status", "ownership", "for_sale"]),
+    (
+        "Mise en service et achat",
+        ["renewal_from", "purchase_date", "purchase_price", "warranty_end"],
+    ),
+    ("Prise en main à distance", ["teamviewer_id"]),
+    ("", ["notes"]),  # pleine largeur, sans titre de section
+]
 
 
-def _renewal_labels(form) -> None:
-    form.fields["ownership"].choices = [
-        ("", "Automatique (Intune, sinon société)"),
-        *Equipment.Ownership.choices,
-    ]
+class EquipmentFieldsMixin:
+    """Libellés et sections communs à la création et à la fiche d'un équipement."""
+
+    def setup_renewal_fields(self, sellable: bool) -> None:
+        self.fields["ownership"].choices = [("", "Selon Intune"), *Equipment.Ownership.choices]
+        self.fields["ownership"].help_text = "Société si Intune ne précise rien."
+        self.fields["purchase_price"].widget.attrs.update({"step": "0.01", "min": "0"})
+        if not sellable:
+            del self.fields["for_sale"]
+        else:
+            self.fields["for_sale"].help_text = "PC non rattaché : à sortir du parc et à vendre."
+        instance = self.instance
+        default = instance.default_service_date if instance.pk else None
+        field = self.fields["renewal_from"]
+        if default:
+            source = "l'inscription Intune" if instance.intune_service_date else "la date d'achat"
+            field.help_text = (
+                f"Par défaut, {source} ({default:%d/%m/%Y}). Corrigez-la si l'appareil est plus "
+                "ancien (ré-enrôlement) ; videz-la pour revenir à cette date."
+            )
+            if not instance.renewal_from:
+                self.initial["renewal_from"] = default
+        else:
+            field.help_text = "Sert au calcul du renouvellement (vide : date d'achat)."
+
+    def clean_renewal_from(self):
+        value = self.cleaned_data.get("renewal_from")
+        default = self.instance.default_service_date if self.instance.pk else None
+        return None if value == default else value  # identique à la date par défaut : rien
+
+    def groups(self):
+        result = []
+        for title, names in FIELD_GROUPS:
+            fields = [self[name] for name in names if name in self.fields]
+            if fields:
+                result.append({"title": title, "fields": fields, "wide": names == ["notes"]})
+        return result
 
 
-class EquipmentCreateForm(forms.ModelForm):
+class EquipmentCreateForm(EquipmentFieldsMixin, forms.ModelForm):
     assigned_to = forms.ModelChoiceField(
         label="Affecté à",
         required=False,
@@ -107,10 +151,10 @@ class EquipmentCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["type"].queryset = EquipmentType.objects.filter(is_active=True)
         self.fields["site"].queryset = active_sites()
-        _renewal_labels(self)
+        self.setup_renewal_fields(sellable=False)
 
 
-class EquipmentEditForm(forms.ModelForm):
+class EquipmentEditForm(EquipmentFieldsMixin, forms.ModelForm):
     """Champs ITSM ; champs descriptifs seulement pour une saisie manuelle (FR-062)."""
 
     class Meta:
@@ -139,8 +183,10 @@ class EquipmentEditForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from inventory.services.renewal import can_be_sold
+
         self.fields["site"].queryset = active_sites()
-        _renewal_labels(self)
+        self.setup_renewal_fields(sellable=can_be_sold(self.instance))
         if self.instance.is_from_intune:
             for name in ("type", "name", "manufacturer", "model", "serial_number"):
                 del self.fields[name]

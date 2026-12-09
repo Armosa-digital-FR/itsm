@@ -1,13 +1,15 @@
 """Renouvellement des PC et téléphones (FR-066b) : priorités par appareil et par personne, budget.
 
 Règles reprises du fichier Excel de suivi du parc :
-- année de renouvellement = année de la date retenue + cycle (paramètre unique, 3 ans) ;
+- année de renouvellement = année de mise en service + cycle ; le cycle dépend du profil PC de
+  la personne, ou du type de téléphone (3 ans par défaut) ;
 - priorité : « 1 - Urgent » (année atteinte), « 2 - Année prochaine », « 3 - À compléter »
   (date manquante, ou appareil prévu mais absent), « 4 - OK » ; « — » quand rien n'est prévu ;
 - une personne est évaluée sur son PC société le plus récent (les autres sont « à récupérer »)
   et sur son téléphone société le plus récent ; priorité globale = la plus urgente ;
 - les appareils personnels, retirés d'Intune ou d'une personne « hors parc » sont hors calcul ;
-- le budget utilise les prix de référence (profil PC, type de téléphone).
+- le budget utilise les prix de référence (profil PC, type de téléphone) ;
+- un PC non rattaché peut être marqué « À vendre » (FR-066e).
 """
 
 from dataclasses import dataclass, field
@@ -17,22 +19,31 @@ from decimal import Decimal
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from core.models import Settings
 from directory.models import DirectoryUser
 from inventory.models import Equipment, PcProfile, PersonEquipmentPlan, PhoneType
 
 PC_TYPES = ("PC",)
 PHONE_TYPES = ("Téléphone",)
 
-URGENT, NEXT_YEAR, TO_COMPLETE, OK = 1, 2, 3, 4
+DEFAULT_CYCLE = 3  # sans profil ni type de téléphone connu
+
+URGENT, NEXT_YEAR, TO_COMPLETE, OK, FOR_SALE = 1, 2, 3, 4, 5
 LABELS = {
     URGENT: "1 - Urgent",
     NEXT_YEAR: "2 - Année prochaine",
     TO_COMPLETE: "3 - À compléter",
     OK: "4 - OK",
+    FOR_SALE: "À vendre",
     None: "—",
 }
-TONES = {URGENT: "danger", NEXT_YEAR: "warning", TO_COMPLETE: "muted", OK: "success", None: "plain"}
+TONES = {
+    URGENT: "danger",
+    NEXT_YEAR: "warning",
+    TO_COMPLETE: "muted",
+    OK: "success",
+    FOR_SALE: "info",
+    None: "plain",
+}
 
 
 @dataclass
@@ -42,20 +53,32 @@ class DeviceRenewal:
     renewal_year: int | None
     age: int | None
     priority: int
+    cycle: int = DEFAULT_CYCLE
+
+    @property
+    def label(self) -> str:
+        return LABELS[self.priority]
+
+    @property
+    def tone(self) -> str:
+        return TONES[self.priority]
 
 
 def device_renewal(device: Equipment, cycle: int, year: int) -> DeviceRenewal:
     start = device.renewal_start
+    age = max(0, year - start.year) if start else None
+    renewal_year = start.year + cycle if start else None
+    if device.for_sale:
+        return DeviceRenewal(device, start, renewal_year, age, FOR_SALE, cycle)
     if start is None:
-        return DeviceRenewal(device, None, None, None, TO_COMPLETE)
-    renewal_year = start.year + cycle
+        return DeviceRenewal(device, None, None, None, TO_COMPLETE, cycle)
     if renewal_year <= year:
         priority = URGENT
     elif renewal_year == year + 1:
         priority = NEXT_YEAR
     else:
         priority = OK
-    return DeviceRenewal(device, start, renewal_year, max(0, year - start.year), priority)
+    return DeviceRenewal(device, start, renewal_year, age, priority, cycle)
 
 
 @dataclass
@@ -120,21 +143,36 @@ def _slot(devices, needed: bool | None, cost: Decimal | None) -> Slot:
 
 
 class Context:
-    """Paramètres d'un calcul : cycle, année en cours, profil par défaut, types de téléphone."""
+    """Paramètres d'un calcul : année en cours, profil par défaut, types de téléphone."""
 
     def __init__(self, today: date | None = None):
-        self.cycle = Settings.load().renewal_cycle_years
         self.year = (today or timezone.localdate()).year
         self.default_profile = PcProfile.default()
         self.phone_types = list(PhoneType.objects.filter(is_active=True))
 
-    def phone_cost(self, plan: PersonEquipmentPlan, phone: DeviceRenewal | None):
-        phone_type = plan.phone_type
-        if phone_type is None and phone is not None:
-            phone_type = next(
-                (t for t in self.phone_types if t.matches(phone.device.manufacturer)), None
-            )
-        return phone_type.reference_price if phone_type else None
+    def pc_cycle(self, profile: PcProfile | None) -> int:
+        profile = profile or self.default_profile
+        return profile.renewal_cycle_years if profile else DEFAULT_CYCLE
+
+    def phone_type_for(self, plan: PersonEquipmentPlan | None, device: Equipment | None):
+        """Type de téléphone : celui prévu pour la personne, sinon reconnu au fabricant."""
+        if plan is not None and plan.phone_type_id:
+            return plan.phone_type
+        if device is not None:
+            return next((t for t in self.phone_types if t.matches(device.manufacturer)), None)
+        return None
+
+    def phone_cycle(self, phone_type: PhoneType | None) -> int:
+        return phone_type.renewal_cycle_years if phone_type else DEFAULT_CYCLE
+
+    def device_cycle(self, device: Equipment, plan: PersonEquipmentPlan | None = None) -> int:
+        """Cycle d'un appareil : profil PC de la personne, ou type de téléphone."""
+        if device.type.name in PHONE_TYPES:
+            return self.phone_cycle(self.phone_type_for(plan, device))
+        return self.pc_cycle(plan.pc_profile if plan is not None else None)
+
+    def renewal(self, device: Equipment, plan: PersonEquipmentPlan | None = None):
+        return device_renewal(device, self.device_cycle(device, plan), self.year)
 
 
 def tracked_devices():
@@ -152,15 +190,16 @@ def person_renewal(person: DirectoryUser, ctx: Context | None = None) -> PersonR
     if devices is None:
         devices = list(tracked_devices().filter(assigned_to=person))
     company = [d for d in devices if not d.is_personal]
-    pcs = [device_renewal(d, ctx.cycle, ctx.year) for d in company if d.type.name in PC_TYPES]
-    phones = [device_renewal(d, ctx.cycle, ctx.year) for d in company if d.type.name in PHONE_TYPES]
+    pcs = [ctx.renewal(d, plan) for d in company if d.type.name in PC_TYPES]
+    phones = [ctx.renewal(d, plan) for d in company if d.type.name in PHONE_TYPES]
     needs_pc = profile.needs_pc if profile else None
-    need = plan.phone_need
-    needs_phone = {"oui": True, "non": False}.get(need)
+    needs_phone = {"oui": True, "non": False}.get(plan.phone_need)
     pc = _slot(pcs, needs_pc, profile.reference_price if profile and needs_pc else None)
     phone_slot = _slot(phones, needs_phone, None)
     if needs_phone is not False:
-        phone_slot.cost = ctx.phone_cost(plan, phone_slot.current)
+        current = phone_slot.current.device if phone_slot.current else None
+        phone_type = ctx.phone_type_for(plan, current)
+        phone_slot.cost = phone_type.reference_price if phone_type else None
     return PersonRenewal(
         person=person,
         plan=plan,
@@ -286,6 +325,7 @@ def summary(data: list[PersonRenewal], ctx: Context) -> dict:
         "by_entity": grouped(lambda r: r.person.subsidiary.name if r.person.subsidiary else ""),
         "people": len(data),
         "to_recover": sum(len(r.pc.to_recover) + len(r.phone.to_recover) for r in data),
+        "for_sale": tracked_devices().filter(type__name__in=PC_TYPES, for_sale=True).count(),
     }
 
 
@@ -298,32 +338,44 @@ UNATTACHED_LABELS = {
 }
 
 
+def unattached_reason(device: Equipment) -> str | None:
+    """Pourquoi un appareil société n'est rattaché à aucune personne suivie (None : rattaché)."""
+    if device.is_personal:
+        return None
+    person = device.assigned_to
+    if person is None:
+        return "stock"
+    if not person.is_active:
+        return "inactive"
+    if getattr(getattr(person, "equipment_plan", None), "excluded", False):
+        return "excluded"
+    return None
+
+
+def can_be_sold(device: Equipment) -> bool:
+    """« À vendre » : réservé aux PC non rattachés (FR-066e)."""
+    return device.type.name in PC_TYPES and unattached_reason(device) is not None
+
+
 def unattached(ctx: Context | None = None) -> list[dict]:
     """Appareils société sans personne suivie : stock, compte désactivé, compte hors parc."""
     ctx = ctx or Context()
     devices = tracked_devices().select_related("assigned_to__equipment_plan")
     result = []
     for device in devices.order_by("type__name", "name"):
-        if device.is_personal:
+        reason = unattached_reason(device)
+        if reason is None:
             continue
-        person = device.assigned_to
-        if person is None:
-            reason = "stock"
-        elif not person.is_active:
-            reason = "inactive"
-        elif getattr(getattr(person, "equipment_plan", None), "excluded", False):
-            reason = "excluded"
-        else:
-            continue
-        renewal = device_renewal(device, ctx.cycle, ctx.year)
+        renewal = ctx.renewal(device)
         result.append(
             {
                 "reason": reason,
                 "reason_label": UNATTACHED_LABELS[reason],
                 "device": device,
                 "renewal": renewal,
-                "label": LABELS[renewal.priority],
-                "tone": TONES[renewal.priority],
+                "label": renewal.label,
+                "tone": renewal.tone,
+                "can_sell": device.type.name in PC_TYPES,
             }
         )
     return result

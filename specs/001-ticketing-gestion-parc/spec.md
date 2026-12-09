@@ -95,9 +95,13 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   budget. Les autres équipements restent au parc, sans planification.
 - Q: Quelles personnes ? → A: Celles de l'annuaire Entra uniquement ; un nouvel arrivant a le
   profil « À vérifier », l'IT le choisit.
-- Q: Quel cycle ? → A: Un cycle unique pour tout le matériel (3 ans), paramétrable.
-- Q: À partir de quelle date ? → A: Une « date retenue pour le renouvellement », égale par
-  défaut à la date de mise en service (inscription Intune), corrigeable à la main.
+- Q: Quel cycle ? → A: Il dépend du matériel : un cycle par profil PC et par type de
+  téléphone, 3 ans par défaut.
+- Q: À partir de quelle date ? → A: La « date de mise en service », égale par défaut à la
+  « mise en service Intune » (date d'inscription), corrigeable à la main dans un champ
+  prérempli avec cette date.
+- Q: Que faire d'un PC dont personne n'a besoin ? → A: Statut « À vendre », réservé aux PC non
+  rattachés, posé depuis la liste des appareils non rattachés ou la fiche de l'appareil.
 - Q: Quel budget ? → A: Prix de référence par profil PC et par type de téléphone pour le
   prévisionnel ; prix d'achat réel facultatif sur l'appareil, pour information.
 - Q: Appareils personnels (BYOD) ? → A: Suivis (propriété reprise d'Intune, corrigeable) mais
@@ -671,21 +675,27 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   personne peut être marquée « hors parc » (compte partagé, salle, service) : elle sort du
   renouvellement et ses appareils apparaissent dans les appareils non rattachés.
 - **FR-066a**: Chaque équipement DOIT porter sa propriété (société ou personnel, reprise
-  d'Intune et corrigeable), sa date de mise en service (inscription Intune par défaut), une
-  date retenue pour le renouvellement (la mise en service par défaut, corrigeable), un prix
-  d'achat réel facultatif et, pour un téléphone, son IMEI. Chaque entité porte son pays.
-- **FR-066b**: Le renouvellement DOIT être calculé avec un cycle unique paramétrable (3 ans par
-  défaut) : année de renouvellement = année retenue + cycle. Priorité d'un appareil société :
+  d'Intune et corrigeable), sa date de mise en service (par défaut la « mise en service
+  Intune », c'est-à-dire l'inscription, sinon la date d'achat ; corrigeable dans un champ
+  prérempli), un prix d'achat réel facultatif et, pour un téléphone, son IMEI. Le formulaire
+  d'un équipement est découpé en sections aux champs côte à côte. Chaque entité porte son
+  pays.
+- **FR-066b**: Le renouvellement DOIT être calculé avec le cycle du profil PC de la personne
+  (PC) ou du type de téléphone (prévu, sinon reconnu au fabricant), 3 ans par défaut :
+  année de renouvellement = année de mise en service + cycle. Priorité d'un appareil société :
   « 1 - Urgent » (année atteinte), « 2 - Année prochaine », « 3 - À compléter » (date
   manquante), « 4 - OK ». Pour une personne : priorité PC selon son PC société le plus récent
   (les autres sont « à récupérer ») ou « À compléter » si son profil prévoit un PC qu'elle n'a
   pas ; même règle pour le téléphone ; priorité globale = la plus urgente. Les appareils
   personnels sont hors calcul. Le budget utilise les prix de référence.
-- **FR-066c**: L'onglet Parc DOIT offrir une page « Renouvellement » (une ligne par personne,
+- **FR-066c**: L'onglet Parc DOIT s'ouvrir sur la page « Suivi des utilisateurs » (une ligne par personne,
   filtrable par pays, entité, site, priorité et profil, triable, exportable en CSV), une page
   « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
   et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé ou
   compte partagé).
+- **FR-066e**: Un PC non rattaché (stock, compte désactivé, compte hors parc) DOIT pouvoir être
+  marqué « À vendre », statut qui remplace sa priorité de renouvellement ; un PC rattaché ne
+  peut pas l'être, et un PC réaffecté à une personne suivie n'est plus à vendre.
 - **FR-066d**: Une page d'import réservée aux administrateurs DOIT reprendre une fois le fichier
   Excel de suivi du parc (onglet « Parc par utilisateur ») : équipement prévu des personnes
   (rapprochées par e-mail, sinon par nom unique), année de mise en route des PC et téléphones

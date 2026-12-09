@@ -1,5 +1,5 @@
 {% if htmx %}<input type="hidden" name="tri" id="id_tri" value="{{ sort }}" hx-swap-oob="true">{% endif %}
-<p class="muted">Cycle de {{ ctx.cycle }} ans : renouvellement = année retenue + {{ ctx.cycle }}. Une personne est évaluée sur son PC et son téléphone société les plus récents.</p>
+<p class="muted">PC et téléphones de chaque personne : renouvellement = année de mise en service + cycle du profil PC (ou du type de téléphone). Une personne est évaluée sur son PC et son téléphone société les plus récents.</p>
 <div class="table-wrap">
 <table class="list">
   <thead><tr>{% include "core/partials/sort_headers.html" with target="#renewal-table" %}</tr></thead>

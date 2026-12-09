@@ -123,7 +123,7 @@ class Equipment(models.Model):
     )
     purchase_date = models.DateField("date d'achat", null=True, blank=True)
     warranty_end = models.DateField("fin de garantie", null=True, blank=True)
-    # Renouvellement (FR-066a) : propriété, date retenue, prix d'achat, IMEI.
+    # Renouvellement (FR-066a) : propriété, mise en service, prix d'achat, IMEI, à vendre.
     intune_owner_type = models.CharField(
         "propriété dans Intune", max_length=20, blank=True, editable=False
     )
@@ -135,15 +135,18 @@ class Equipment(models.Model):
         help_text="Vide : selon Intune (société par défaut).",
     )
     renewal_from = models.DateField(
-        "date retenue pour le renouvellement",
+        "date de mise en service",
         null=True,
         blank=True,
-        help_text="Vide : date de mise en service (inscription Intune, sinon date d'achat).",
+        help_text="Vide : inscription Intune, sinon date d'achat (FR-066a).",
     )
     purchase_price = models.DecimalField(
         "prix d'achat (€)", max_digits=10, decimal_places=2, null=True, blank=True
     )
     imei = models.CharField("IMEI", max_length=20, blank=True, db_index=True)
+    for_sale = models.BooleanField(
+        "à vendre", default=False, help_text="PC non rattaché seulement (FR-066e)."
+    )
     notes = models.TextField("notes", blank=True)
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
@@ -189,16 +192,19 @@ class Equipment(models.Model):
         return self.effective_ownership == self.Ownership.PERSONNEL
 
     @property
-    def in_service_date(self):
-        """Mise en service : inscription Intune, sinon date d'achat."""
-        if self.intune_enrolled_at:
-            return timezone.localdate(self.intune_enrolled_at)
-        return self.purchase_date
+    def intune_service_date(self):
+        """Mise en service Intune : date d'inscription de l'appareil."""
+        return timezone.localdate(self.intune_enrolled_at) if self.intune_enrolled_at else None
+
+    @property
+    def default_service_date(self):
+        """Mise en service par défaut : inscription Intune, sinon date d'achat."""
+        return self.intune_service_date or self.purchase_date
 
     @property
     def renewal_start(self):
-        """Date retenue pour le renouvellement (FR-066a) : saisie, sinon mise en service."""
-        return self.renewal_from or self.in_service_date
+        """Mise en service retenue (FR-066a) : saisie dans l'ITSM, sinon celle par défaut."""
+        return self.renewal_from or self.default_service_date
 
 
 class PcProfile(models.Model):
@@ -213,6 +219,12 @@ class PcProfile(models.Model):
     )
     is_default = models.BooleanField(
         "par défaut", default=False, help_text="Profil d'une personne pas encore évaluée."
+    )
+    renewal_cycle_years = models.PositiveSmallIntegerField(
+        "cycle de renouvellement (années)",
+        default=3,
+        validators=[MinValueValidator(1)],
+        help_text="Renouvellement = année de mise en service + cycle (FR-066b).",
     )
     order = models.PositiveSmallIntegerField("ordre", default=0)
     is_active = models.BooleanField("actif", default=True)
@@ -247,6 +259,12 @@ class PhoneType(models.Model):
         max_length=255,
         blank=True,
         help_text="Fabricants Intune reconnus, séparés par des virgules (ex. « Apple »).",
+    )
+    renewal_cycle_years = models.PositiveSmallIntegerField(
+        "cycle de renouvellement (années)",
+        default=3,
+        validators=[MinValueValidator(1)],
+        help_text="Renouvellement = année de mise en service + cycle (FR-066b).",
     )
     order = models.PositiveSmallIntegerField("ordre", default=0)
     is_active = models.BooleanField("actif", default=True)

@@ -8,7 +8,7 @@
   </div>
 </div>
 {% include "inventory/partials/parc_tabs.html" %}
-<p class="muted">Calculé au {% now "d/m/Y" %} – cycle de {{ ctx.cycle }} ans – {{ summary.people }} personne{{ summary.people|pluralize }} suivie{{ summary.people|pluralize }}{% if summary.to_recover %} – {{ summary.to_recover }} appareil{{ summary.to_recover|pluralize }} à récupérer{% endif %}. Budget aux prix de référence.</p>
+<p class="muted">Calculé au {% now "d/m/Y" %} – cycles selon les profils PC et types de téléphone – {{ summary.people }} personne{{ summary.people|pluralize }} suivie{{ summary.people|pluralize }}{% if summary.to_recover %} – {{ summary.to_recover }} appareil{{ summary.to_recover|pluralize }} à récupérer{% endif %}{% if summary.for_sale %} – {{ summary.for_sale }} PC à vendre{% endif %}. Budget aux prix de référence.</p>
 
 <section class="stack" aria-labelledby="prio-title">
   <h2 id="prio-title">Par priorité</h2>
