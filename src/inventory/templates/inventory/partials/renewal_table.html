@@ -1,0 +1,24 @@
+{% if htmx %}<input type="hidden" name="tri" id="id_tri" value="{{ sort }}" hx-swap-oob="true">{% endif %}
+<p class="muted">Cycle de {{ ctx.cycle }} ans : renouvellement = année retenue + {{ ctx.cycle }}. Une personne est évaluée sur son PC et son téléphone société les plus récents.</p>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr>{% include "core/partials/sort_headers.html" with target="#renewal-table" %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="{% url 'directory:person' r.person.entra_id %}#equipement-prevu">{{ r.person }}</a>{% if r.person.job_title %}<div class="muted">{{ r.person.job_title }}</div>{% endif %}</td>
+      <td>{{ r.person.subsidiary|default:"—" }}<div class="muted">{{ r.person.site|default:"" }}{% if r.country %} · {{ r.country }}{% endif %}</div></td>
+      <td>{{ r.profile|default:"—" }}</td>
+      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.pc %}</td>
+      <td><span class="tag tag-{{ r.pc.tone }}">{{ r.pc.label }}</span></td>
+      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.phone %}</td>
+      <td><span class="tag tag-{{ r.phone.tone }}">{{ r.phone.label }}</span></td>
+      <td><span class="tag tag-{{ r.tone }}">{{ r.label }}</span></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="empty">Aucune personne ne correspond à ces filtres.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:var(--space-3)">{{ rows|length }} personne{{ rows|length|pluralize }}</p>

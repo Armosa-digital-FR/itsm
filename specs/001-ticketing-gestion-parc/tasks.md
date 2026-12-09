@@ -522,8 +522,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 ### Retour : renouvellement du parc PC et téléphones (2026-12-09)
 
 - [X] T176 [US4] Données : référentiels `PcProfile` et `PhoneType` (prix de référence, préremplis), équipement prévu par personne (`PersonEquipmentPlan`), `Settings.renewal_cycle_years`, champs d'équipement (propriété, mise en service, date retenue, prix d'achat, IMEI), pays des entités ; propriété reprise d'Intune (FR-066, FR-066a)
-- [ ] T177 [US4] Calcul du renouvellement par appareil et par personne, budget (FR-066b)
-- [ ] T178 [US4] Écrans : bloc « Équipement prévu » de la fiche personne, pages Renouvellement, Synthèse et Appareils non rattachés (FR-066c)
+- [X] T177 [US4] Calcul du renouvellement par appareil et par personne, budget (FR-066b)
+- [X] T178 [US4] Écrans : bloc « Équipement prévu » de la fiche personne (option « hors parc » : compte partagé, salle, service), onglets du parc, pages Renouvellement (filtres, tri, export CSV), Synthèse et Appareils non rattachés, carte « Renouvellement » de la fiche équipement (FR-066c) ; tests `tests/integration/test_parc_renouvellement.py`
 - [ ] T179 [US4] Commande `import_parc` (aperçu, `--confirm`, rapprochement par e-mail, numéro de série ou IMEI) (FR-066d)
 - [ ] T180 Tests des étapes T176 à T179
 

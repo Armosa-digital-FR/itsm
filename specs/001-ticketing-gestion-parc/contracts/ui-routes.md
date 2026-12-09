@@ -70,6 +70,11 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | Méthode | Route | Rôle | Exigences | Comportement |
 |---|---|---|---|---|
 | GET | `/inventory/` | T | FR-065 | liste filtrable : type, site, statut, filiale, utilisateur, source, « retiré d'Intune » ; `tri` = `nom`, `type`, `statut`, `entite`, `affecte`, `serie`, `source` (préfixe `-` : descendant, FR-085) |
+| GET | `/inventory/renouvellement/` | T | FR-066c | une ligne par personne suivie : profil, PC et téléphone retenus, priorités ; filtres `q`, `country`, `subsidiary`, `site`, `profile`, `priority` ; `tri` = `personne`, `entite`, `profil`, `pc`, `prio_pc`, `telephone`, `prio_tel`, `priorite` (défaut : priorité globale) |
+| GET | `/inventory/renouvellement/export.csv` | T | FR-066c | export CSV de la page Renouvellement (mêmes filtres et tri) |
+| GET | `/inventory/renouvellement/synthese/` | T | FR-066c | compteurs et budget par priorité, plan par année, budget PC par profil, par pays et par entité |
+| GET | `/inventory/renouvellement/non-rattaches/` | T | FR-066c | PC et téléphones société sans personne suivie : stock, compte désactivé, compte hors parc |
+| POST | `/inventory/personnes/<entra_id>/equipement-prevu/` | T | FR-066 | `pc_profile`, `phone_need`, `phone_type`, `notes`, `excluded` ; retour à la fiche personne |
 | GET | `/inventory/export.csv` | T | principe V | export CSV |
 | GET/POST | `/inventory/new/` | T | FR-060, FR-061 | création manuelle (type, site, statut obligatoires) |
 | GET | `/inventory/<id>/` | T | US4-2 | fiche ; champs Intune affichés en lecture seule ; historique ; tickets liés ; identifiant TeamViewer avec bouton de copie |

@@ -1,0 +1,6 @@
+{% if slot.current %}{% with d=slot.current.device %}
+<td><a href="{% url 'inventory:equipment_detail' d.pk %}">{{ d.name }}</a>{% if d.model %}<div class="muted">{{ d.model }}</div>{% endif %}</td>
+<td class="num">{{ slot.current.start.year|default:"—" }}</td>
+<td class="num">{{ slot.current.renewal_year|default:"—" }}</td>
+{% endwith %}{% else %}<td class="muted">{% if slot.priority %}Aucun appareil société{% else %}—{% endif %}</td><td></td><td></td>{% endif %}
+<td><span class="tag tag-{{ slot.tone }}">{{ slot.label }}</span></td>

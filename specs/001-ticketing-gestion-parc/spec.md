@@ -664,7 +664,9 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   (référentiel administrable avec prix de référence : Standard 16", Commercial 14" tactile,
   Puissant (direction), MAC, À vérifier, Pas de PC), un besoin de téléphone (Oui, Non, À
   vérifier), un type de téléphone (référentiel avec prix de référence) et des remarques. Par
-  défaut : « À vérifier ». Modifiable par les techniciens depuis la fiche de la personne.
+  défaut : « À vérifier ». Modifiable par les techniciens depuis la fiche de la personne. Une
+  personne peut être marquée « hors parc » (compte partagé, salle, service) : elle sort du
+  renouvellement et ses appareils apparaissent dans les appareils non rattachés.
 - **FR-066a**: Chaque équipement DOIT porter sa propriété (société ou personnel, reprise
   d'Intune et corrigeable), sa date de mise en service (inscription Intune par défaut), une
   date retenue pour le renouvellement (la mise en service par défaut, corrigeable), un prix

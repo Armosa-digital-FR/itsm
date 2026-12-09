@@ -6,6 +6,19 @@ app_name = "inventory"
 
 urlpatterns = [
     path("inventory/", views.equipment_list, name="equipment_list"),
+    path("inventory/renouvellement/", views.renewal_list, name="renewal_list"),
+    path("inventory/renouvellement/export.csv", views.renewal_export, name="renewal_export"),
+    path("inventory/renouvellement/synthese/", views.renewal_summary, name="renewal_summary"),
+    path(
+        "inventory/renouvellement/non-rattaches/",
+        views.renewal_unattached,
+        name="renewal_unattached",
+    ),
+    path(
+        "inventory/personnes/<uuid:entra_id>/equipement-prevu/",
+        views.equipment_plan,
+        name="equipment_plan",
+    ),
     path("inventory/export.csv", views.equipment_export, name="equipment_export"),
     path("inventory/new/", views.equipment_new, name="equipment_new"),
     path("inventory/person-equipment/", views.person_equipment_choices, name="person_equipment"),

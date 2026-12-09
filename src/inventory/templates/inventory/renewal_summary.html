@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load l10n %}
+{% block title %}Synthèse du parc{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Parc · Synthèse</div>
+    <h1>Synthèse du renouvellement</h1>
+  </div>
+</div>
+{% include "inventory/partials/parc_tabs.html" %}
+<p class="muted">Calculé au {% now "d/m/Y" %} – cycle de {{ ctx.cycle }} ans – {{ summary.people }} personne{{ summary.people|pluralize }} suivie{{ summary.people|pluralize }}{% if summary.to_recover %} – {{ summary.to_recover }} appareil{{ summary.to_recover|pluralize }} à récupérer{% endif %}. Budget aux prix de référence.</p>
+
+<section class="stack" aria-labelledby="prio-title">
+  <h2 id="prio-title">Par priorité</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>Priorité</th><th class="num">PC</th><th class="num">Budget PC</th><th class="num">Téléphones</th><th class="num">Budget tél.</th><th class="num">Personnes (globale)</th></tr></thead>
+    <tbody>{% for p in summary.by_priority %}<tr>
+      <td><span class="tag tag-{{ p.tone }}">{{ p.label }}</span></td>
+      <td class="num">{{ p.pc.count }}</td><td class="num">{{ p.pc.cost|floatformat:"0g" }} €</td>
+      <td class="num">{{ p.phone.count }}</td><td class="num">{{ p.phone.cost|floatformat:"0g" }} €</td>
+      <td class="num">{{ p.people }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="stack stats-section" aria-labelledby="plan-title">
+  <h2 id="plan-title">Plan de renouvellement par année</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>Année</th><th class="num">PC à renouveler</th><th class="num">Budget PC</th><th class="num">Téléphones à renouveler</th><th class="num">Budget tél.</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for y in summary.plan %}<tr>
+      <td>{{ y.label }}</td>
+      <td class="num">{{ y.pc.count }}</td><td class="num">{{ y.pc.cost|floatformat:"0g" }} €</td>
+      <td class="num">{{ y.phone.count }}</td><td class="num">{{ y.phone.cost|floatformat:"0g" }} €</td>
+      <td class="num"><strong>{{ y.cost|floatformat:"0g" }} €</strong></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted">Appareils dont la date est connue. Les personnes « À compléter » n'y figurent pas.</p>
+</section>
+
+<section class="stack stats-section" aria-labelledby="budget-title">
+  <h2 id="budget-title">Budget PC par profil</h2>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th>Profil</th>{% for label in priorities %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+    <tbody>{% for b in summary.budget %}<tr>
+      <td>{{ b.name }}</td>
+      {% for c in b.cells %}<td class="num">{{ c.count }}<div class="muted">{{ c.cost|floatformat:"0g" }} €</div></td>{% endfor %}
+      <td class="num"><strong>{{ b.count }}</strong><div class="muted">{{ b.cost|floatformat:"0g" }} €</div></td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">Aucun PC prévu.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<div class="grid-2 stats-section">
+  <section class="stack" aria-labelledby="country-title">
+    <h2 id="country-title">Par pays</h2>
+    {% include "inventory/partials/renewal_groups.html" with groups=summary.by_country label="Pays" %}
+  </section>
+  <section class="stack" aria-labelledby="entity-title">
+    <h2 id="entity-title">Par entité</h2>
+    {% include "inventory/partials/renewal_groups.html" with groups=summary.by_entity label="Entité" %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Appareils non rattachés{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Parc · Non rattachés</div>
+    <h1>Appareils non rattachés</h1>
+  </div>
+</div>
+{% include "inventory/partials/parc_tabs.html" %}
+<p class="muted">PC et téléphones société qui ne sont rattachés à aucune personne suivie.{% for label, count in reasons.items %} {{ label }} : {{ count }}.{% endfor %}</p>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>Statut</th><th>Utilisateur</th><th>Type</th><th>Appareil</th><th>N° de série / IMEI</th><th>Entité · site</th><th>Année retenue</th><th>Renouvellement</th><th>Priorité</th></tr></thead>
+  <tbody>
+  {% for i in items %}{% with d=i.device r=i.renewal %}
+    <tr>
+      <td>{{ i.reason_label }}</td>
+      <td>{% if d.assigned_to %}<a href="{% url 'directory:person' d.assigned_to.entra_id %}">{{ d.assigned_to }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ d.type }}</td>
+      <td><a href="{% url 'inventory:equipment_detail' d.pk %}">{{ d.name }}</a>{% if d.model %}<div class="muted">{{ d.model }}</div>{% endif %}</td>
+      <td class="num">{{ d.serial_number|default:"—" }}{% if d.imei %}<div class="muted">{{ d.imei }}</div>{% endif %}</td>
+      <td>{{ d.site.subsidiary|default:"—" }}<div class="muted">{{ d.site }}</div></td>
+      <td class="num">{{ r.start.year|default:"—" }}</td>
+      <td class="num">{{ r.renewal_year|default:"—" }}</td>
+      <td><span class="tag tag-{{ i.tone }}">{{ i.label }}</span></td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="9" class="empty">Tous les PC et téléphones société sont rattachés à une personne suivie.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:var(--space-3)">{{ items|length }} appareil{{ items|length|pluralize }}</p>
+{% endblock %}

@@ -112,3 +112,266 @@ def test_saisie_des_champs_de_renouvellement(technician_client):
         EquipmentEvent.objects.filter(equipment=device).values_list("data__field", flat=True)
     )
     assert {"ownership", "renewal_from", "purchase_price", "imei"} <= fields
+
+
+# --- Étape 2 : calcul (FR-066b) -------------------------------------------------------
+
+from inventory.models import EquipmentType, PersonEquipmentPlan  # noqa: E402
+from inventory.services import renewal  # noqa: E402
+from tests.factories import DirectoryUserFactory  # noqa: E402
+
+TODAY = dt.date(2026, 12, 9)
+
+
+def kind(name):
+    return EquipmentType.objects.get_or_create(name=name)[0]
+
+
+def pc(person=None, year=None, **extra):
+    return EquipmentFactory(
+        type=kind("PC"),
+        assigned_to=person,
+        status="en_utilisation" if person else "stock",
+        purchase_date=dt.date(year, 6, 1) if year else None,
+        **extra,
+    )
+
+
+def phone(person=None, year=None, **extra):
+    extra.setdefault("manufacturer", "Apple")
+    return EquipmentFactory(
+        type=kind("Téléphone"),
+        assigned_to=person,
+        status="en_utilisation" if person else "stock",
+        purchase_date=dt.date(year, 6, 1) if year else None,
+        **extra,
+    )
+
+
+def plan(person, profile='Standard 16"', need="oui", **extra):
+    return PersonEquipmentPlan.objects.create(
+        person=person, pc_profile=PcProfile.objects.get(name=profile), phone_need=need, **extra
+    )
+
+
+@pytest.fixture
+def ctx():
+    return renewal.Context(today=TODAY)
+
+
+@pytest.mark.parametrize(
+    ("year", "priority", "renewal_year"),
+    [
+        (2023, renewal.URGENT, 2026),
+        (2021, renewal.URGENT, 2024),
+        (2024, renewal.NEXT_YEAR, 2027),
+        (2025, renewal.OK, 2028),
+    ],
+)
+def test_priorite_d_un_appareil(ctx, year, priority, renewal_year):
+    result = renewal.device_renewal(pc(year=year), ctx.cycle, ctx.year)
+    assert (result.priority, result.renewal_year, result.age) == (
+        priority,
+        renewal_year,
+        2026 - year,
+    )
+
+
+def test_sans_date_a_completer(ctx):
+    assert renewal.device_renewal(pc(), ctx.cycle, ctx.year).priority == renewal.TO_COMPLETE
+
+
+def test_cycle_parametrable():
+    conf = Settings.load()
+    conf.renewal_cycle_years = 4
+    conf.save()
+    ctx = renewal.Context(today=TODAY)
+    assert renewal.device_renewal(pc(year=2023), ctx.cycle, ctx.year).priority == renewal.NEXT_YEAR
+
+
+def test_personne_pc_le_plus_recent_et_a_recuperer(ctx):
+    person = DirectoryUserFactory()
+    plan(person, need="non")
+    old, new = pc(person, 2020), pc(person, 2025)
+    result = renewal.person_renewal(person, ctx)
+    assert result.pc.current.device == new and result.pc.priority == renewal.OK
+    assert [r.device for r in result.pc.to_recover] == [old]
+    assert result.pc.cost == Decimal("1100")
+    assert result.phone.priority is None and result.priority == renewal.OK
+
+
+def test_appareil_prevu_absent_a_completer(ctx):
+    person = DirectoryUserFactory()
+    plan(person, profile="MAC", need="oui", phone_type=PhoneType.objects.get(name="Samsung"))
+    result = renewal.person_renewal(person, ctx)
+    assert result.pc.priority == renewal.TO_COMPLETE and result.pc.cost == Decimal("4000")
+    assert result.phone.priority == renewal.TO_COMPLETE and result.phone.cost == Decimal("800")
+
+
+def test_pas_de_pc_tout_pc_a_recuperer(ctx):
+    person = DirectoryUserFactory()
+    plan(person, profile="Pas de PC", need="non")
+    device = pc(person, 2024)
+    result = renewal.person_renewal(person, ctx)
+    assert result.pc.priority is None and result.pc.current is None
+    assert [r.device for r in result.pc.to_recover] == [device]
+    assert result.priority is None and result.label == "—"
+
+
+def test_sans_plan_profil_par_defaut_a_verifier(ctx):
+    person = DirectoryUserFactory()
+    device = phone(person, 2023)
+    result = renewal.person_renewal(person, ctx)
+    assert result.profile.name == "À vérifier" and result.plan.phone_need == "a_verifier"
+    assert result.pc.priority == renewal.TO_COMPLETE
+    assert result.phone.current.device == device and result.phone.priority == renewal.URGENT
+    assert result.phone.cost == Decimal("900")  # iPhone reconnu au fabricant Apple
+    assert result.priority == renewal.URGENT and result.label == "1 - Urgent"
+
+
+def test_byod_et_retires_hors_calcul(ctx):
+    person = DirectoryUserFactory()
+    plan(person, need="oui")
+    byod = phone(person, 2020, ownership="personnel")
+    pc(person, 2019, intune_removed_at=timezone.now())
+    result = renewal.person_renewal(person, ctx)
+    assert result.phone.current is None and result.personal == [byod]
+    assert result.pc.current is None and result.pc.priority == renewal.TO_COMPLETE
+
+
+def test_personnes_suivies(ctx):
+    active, shared = DirectoryUserFactory(), DirectoryUserFactory()
+    DirectoryUserFactory(is_active=False)
+    PersonEquipmentPlan.objects.create(person=shared, excluded=True)
+    assert list(renewal.people()) == [active]
+
+
+def test_synthese(ctx):
+    a, b, c = DirectoryUserFactory(), DirectoryUserFactory(), DirectoryUserFactory()
+    plan(a, need="non")
+    pc(a, 2022)  # urgent, renouvelé en 2025
+    plan(b, profile="MAC", need="oui")
+    pc(b, 2024)  # 2027 : année prochaine
+    phone(b, 2025)  # 2028
+    plan(c, profile="Pas de PC", need="non")
+    summary = renewal.summary(renewal.rows(ctx=ctx), ctx)
+    urgent, next_year, _, ok = summary["by_priority"]
+    assert (urgent["pc"]["count"], urgent["pc"]["cost"]) == (1, Decimal("1100"))
+    assert (next_year["pc"]["count"], next_year["pc"]["cost"]) == (1, Decimal("4000"))
+    assert ok["phone"]["count"] == 1 and ok["phone"]["cost"] == Decimal("900")
+    assert [p["label"] for p in summary["plan"]] == ["≤ 2026 (retard)", "2027", "2028", "2029"]
+    assert [p["cost"] for p in summary["plan"]] == [
+        Decimal("1100"),
+        Decimal("4000"),
+        Decimal("900"),
+        0,
+    ]
+    names = [b["name"] for b in summary["budget"]]
+    assert names == ['Standard 16"', "MAC"]
+    assert summary["people"] == 3
+
+
+def test_non_rattaches(ctx):
+    stock = pc(None, 2022)
+    gone = DirectoryUserFactory(is_active=False)
+    old_account = pc(gone, 2023)
+    room = DirectoryUserFactory()
+    PersonEquipmentPlan.objects.create(person=room, excluded=True)
+    room_pc = pc(room, 2024)
+    pc(DirectoryUserFactory(), 2024)  # rattaché : absent
+    phone(None, 2024, ownership="personnel")  # personnel : absent
+    items = {i["device"]: i["reason"] for i in renewal.unattached(ctx)}
+    assert items == {stock: "stock", old_account: "inactive", room_pc: "excluded"}
+
+
+# --- Étape 3 : écrans (FR-066c) -------------------------------------------------------
+
+
+def test_page_renouvellement_filtres_et_tri(technician_client):
+    be = SubsidiaryFactory(name="Armosa SA", country="Belgique")
+    fr = SubsidiaryFactory(name="Armosa SAS", country="France")
+    zoe = DirectoryUserFactory(display_name="Zoé", subsidiary=be)
+    alain = DirectoryUserFactory(display_name="Alain", subsidiary=fr)
+    plan(zoe, need="non")
+    pc(zoe, 2021)
+    plan(alain, need="non")
+    pc(alain, 2025)
+    url = reverse("inventory:renewal_list")
+
+    def people(**params):
+        rows = technician_client.get(url, params).context["rows"]
+        return [r.person for r in rows if r.person in (zoe, alain)]  # hors compte du technicien
+
+    assert people() == [zoe, alain]  # urgents d'abord
+    assert people(tri="personne") == [alain, zoe]
+    assert people(tri="-personne") == [zoe, alain]
+    assert people(country="France") == [alain]
+    assert people(priority="1") == [zoe]
+    assert people(profile=PcProfile.default().pk) == []
+    assert people(profile=PcProfile.objects.get(name='Standard 16"').pk) == [zoe, alain]
+    content = technician_client.get(url).content.decode()
+    assert "1 - Urgent" in content and "4 - OK" in content
+
+
+def test_export_csv(technician_client):
+    person = DirectoryUserFactory(display_name="Léa")
+    plan(person, need="non", notes="Écran à prévoir")
+    pc(person, 2022, model="Latitude 5540", serial_number="HK3BPX3")
+    content = technician_client.get(reverse("inventory:renewal_export")).content.decode()
+    header, row = content.splitlines()[:2]
+    assert header.startswith("﻿Personne;E-mail;Pays")
+    cells = row.split(";")
+    assert cells[0] == "Léa" and "HK3BPX3" in cells and "1 - Urgent" in cells
+    assert cells[-1] == "Écran à prévoir"
+
+
+def test_synthese_et_non_rattaches(technician_client):
+    pc(None, 2022)
+    assert technician_client.get(reverse("inventory:renewal_summary")).status_code == 200
+    response = technician_client.get(reverse("inventory:renewal_unattached"))
+    assert len(response.context["items"]) == 1
+    assert "Sans utilisateur" in response.content.decode()
+
+
+def test_fiche_personne_et_modification(technician_client):
+    person = DirectoryUserFactory()
+    pc(person, 2022)
+    url = reverse("directory:person", args=[person.entra_id])
+    content = technician_client.get(url).content.decode()
+    assert 'id="equipement-prevu"' in content and "1 - Urgent" in content
+    mac = PcProfile.objects.get(name="MAC")
+    response = technician_client.post(
+        reverse("inventory:equipment_plan", args=[person.entra_id]),
+        {"pc_profile": mac.pk, "phone_need": "non", "notes": "Graphiste"},
+    )
+    assert response.status_code == 302 and response["Location"].endswith("#equipement-prevu")
+    saved = PersonEquipmentPlan.objects.get(person=person)
+    assert (saved.pc_profile, saved.phone_need, saved.notes) == (mac, "non", "Graphiste")
+    response = technician_client.post(
+        reverse("inventory:equipment_plan", args=[person.entra_id]), {"phone_need": "peut-être"}
+    )
+    assert PersonEquipmentPlan.objects.get(person=person).phone_need == "non"
+
+
+def test_fiche_equipement_renouvellement(technician_client):
+    device = pc(DirectoryUserFactory(), 2022)
+    content = technician_client.get(
+        reverse("inventory:equipment_detail", args=[device.pk])
+    ).content.decode()
+    assert "À renouveler en" in content and "2025" in content
+    byod = phone(DirectoryUserFactory(), 2022, ownership="personnel")
+    content = technician_client.get(
+        reverse("inventory:equipment_detail", args=[byod.pk])
+    ).content.decode()
+    assert "Appareil personnel : hors renouvellement." in content
+
+
+def test_pages_sans_requete_par_personne(technician_client, django_assert_max_num_queries):
+    for i in range(15):
+        person = DirectoryUserFactory(subsidiary=SubsidiaryFactory(country="France"))
+        plan(person, phone_type=PhoneType.objects.first())
+        pc(person, 2020 + i % 6)
+        phone(person, 2021 + i % 5)
+    for name in ("inventory:renewal_list", "inventory:renewal_summary"):
+        with django_assert_max_num_queries(20):
+            assert technician_client.get(reverse(name)).status_code == 200

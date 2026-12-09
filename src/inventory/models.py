@@ -298,6 +298,11 @@ class PersonEquipmentPlan(models.Model):
         verbose_name="type de téléphone",
     )
     notes = models.TextField("remarques", blank=True)
+    excluded = models.BooleanField(
+        "hors parc",
+        default=False,
+        help_text="Compte partagé, salle ou service : exclu du renouvellement.",
+    )
     updated_at = models.DateTimeField("modifié le", auto_now=True)
 
     class Meta:

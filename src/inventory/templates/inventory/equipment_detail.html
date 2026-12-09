@@ -47,6 +47,21 @@
     </section>
   </div>
   <aside class="stack">
+    {% if renewal %}{% with r=renewal.result %}
+    <section class="card">
+      <h3>Renouvellement</h3>
+      <dl class="facts">
+        <dt>Mise en service</dt><dd>{{ equipment.in_service_date|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Date retenue</dt><dd>{{ r.start|date:"d/m/Y"|default:"—" }}{% if equipment.renewal_from %} <span class="muted">(corrigée)</span>{% endif %}</dd>
+        <dt>Âge</dt><dd>{% if r.age is not None %}{{ r.age }} an{{ r.age|pluralize }}{% else %}—{% endif %}</dd>
+        <dt>À renouveler en</dt><dd>{{ r.renewal_year|default:"—" }}</dd>
+      </dl>
+      <p><span class="tag tag-{{ renewal.tone }}">{{ renewal.label }}</span></p>
+      <p class="muted">Cycle de {{ renewal.cycle }} ans. Corrigez la « date retenue » dans les informations si l'appareil est plus ancien que sa mise en service (ré-enrôlement).</p>
+    </section>
+    {% endwith %}{% elif equipment.is_personal %}
+    <section class="card"><h3>Renouvellement</h3><p class="muted">Appareil personnel : hors renouvellement.</p></section>
+    {% endif %}
     <section class="card">
       <h3>TeamViewer</h3>
       {% if equipment.teamviewer_id %}{% include "inventory/partials/teamviewer_id.html" with value=equipment.teamviewer_id %}

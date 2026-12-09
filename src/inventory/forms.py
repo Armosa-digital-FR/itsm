@@ -4,7 +4,7 @@ from django import forms
 
 from directory.models import DirectoryUser, Site, Subsidiary
 
-from .models import Equipment, EquipmentType, Licence
+from .models import Equipment, EquipmentType, Licence, PcProfile, PersonEquipmentPlan, PhoneType
 
 DATE = {"widget": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
 
@@ -213,3 +213,64 @@ class LicenceForm(forms.ModelForm):
             for name in ("vendor", "seats"):
                 self.fields[name].disabled = True
             self.fields["seats"].help_text = "Synchronisé depuis Microsoft 365 (postes achetés)."
+
+
+class EquipmentPlanForm(forms.ModelForm):
+    """Équipement prévu d'une personne (FR-066), depuis sa fiche."""
+
+    class Meta:
+        model = PersonEquipmentPlan
+        fields = ["pc_profile", "phone_need", "phone_type", "notes", "excluded"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        default = PcProfile.default()
+        self.fields["pc_profile"].queryset = PcProfile.objects.filter(is_active=True)
+        self.fields["pc_profile"].empty_label = f"Par défaut ({default})" if default else "—"
+        self.fields["phone_type"].queryset = PhoneType.objects.filter(is_active=True)
+        self.fields["phone_type"].empty_label = "Selon l'appareil"
+
+
+PRIORITY_CHOICES = [
+    ("", "Toutes"),
+    ("1", "1 - Urgent"),
+    ("2", "2 - Année prochaine"),
+    ("3", "3 - À compléter"),
+    ("4", "4 - OK"),
+]
+
+
+class RenewalFilterForm(forms.Form):
+    """Filtres de la page Renouvellement (FR-066c)."""
+
+    q = forms.CharField(
+        label="Recherche",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Nom, e-mail…"}),
+    )
+    country = forms.ChoiceField(label="Pays", required=False)
+    subsidiary = forms.ModelChoiceField(
+        label="Entité", required=False, queryset=Subsidiary.objects.none(), empty_label="Toutes"
+    )
+    site = forms.ModelChoiceField(
+        label="Site", required=False, queryset=Site.objects.none(), empty_label="Tous"
+    )
+    profile = forms.ModelChoiceField(
+        label="Profil PC", required=False, queryset=PcProfile.objects.none(), empty_label="Tous"
+    )
+    priority = forms.ChoiceField(label="Priorité", required=False, choices=PRIORITY_CHOICES)
+    tri = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        countries = (
+            Subsidiary.objects.exclude(country="")
+            .order_by("country")
+            .values_list("country", flat=True)
+            .distinct()
+        )
+        self.fields["country"].choices = [("", "Tous")] + [(c, c) for c in countries]
+        self.fields["subsidiary"].queryset = Subsidiary.objects.filter(is_active=True)
+        self.fields["site"].queryset = Site.objects.filter(is_active=True)
+        self.fields["profile"].queryset = PcProfile.objects.filter(is_active=True)

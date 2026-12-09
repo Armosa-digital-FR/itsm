@@ -368,6 +368,7 @@ Intune reconnus, ex. « Apple »).
 | `phone_need` | énum {`oui`, `non`, `a_verifier`} | défaut `a_verifier` |
 | `phone_type` | → PhoneType | optionnel |
 | `notes` | texte | remarques |
+| `excluded` | booléen | « hors parc » : compte partagé, salle ou service, exclu du renouvellement |
 
 Absent pour une personne = profil par défaut et besoin de téléphone « À vérifier ».
 
