@@ -41,13 +41,13 @@ def test_un_seul_profil_par_defaut():
     ]
 
 
-def test_propriete_saisie_puis_intune_puis_societe():
+def test_propriete_saisie_sinon_societe():
     device = EquipmentFactory()
     assert device.effective_ownership == OWN.SOCIETE and not device.is_personal
-    device.intune_owner_type = "personal"
-    assert device.is_personal
-    device.ownership = OWN.SOCIETE  # la saisie ITSM prime
+    device.intune_owner_type = "personal"  # téléphones société inscrits en « personnel »
     assert not device.is_personal
+    device.ownership = OWN.PERSONNEL  # seule la saisie ITSM rend un appareil personnel
+    assert device.is_personal
 
 
 def test_mise_en_service_par_defaut_intune_sinon_achat():
@@ -86,7 +86,7 @@ def test_intune_reprend_propriete_et_imei():
     client = GraphClient(credential=FakeCredential(), http=httpx.Client(), sleep=lambda s: None)
     sync_devices(client=client)
     device = Equipment.objects.get(serial_number="F17XYZ")
-    assert device.intune_owner_type == "personal" and device.is_personal
+    assert device.intune_owner_type == "personal" and not device.is_personal
     assert device.imei == "353565915450196"
 
 
@@ -94,7 +94,7 @@ def test_saisie_des_champs_de_renouvellement(technician_client):
     device = EquipmentFactory(source="intune", name="PC-ENGIS-01")
     url = reverse("inventory:equipment_detail", args=[device.pk])
     form = technician_client.get(url).context["form"]
-    assert form.fields["ownership"].choices[0] == ("", "Selon Intune")
+    assert form.fields["ownership"].choices[0] == ("", "Société (par défaut)")
     technician_client.post(
         url,
         {
@@ -479,3 +479,18 @@ def test_onglets_suivi_des_utilisateurs_en_premier(technician_client):
     nav = {i["label"]: i for i in response.context["nav_items"]}
     assert nav["Parc"]["url"] == reverse("inventory:renewal_list") and nav["Parc"]["active"]
     assert "<h1>Suivi des utilisateurs</h1>" in response.content.decode()
+
+
+def test_telephone_personnel_dans_intune_suivi_comme_societe(admin_client_itsm):
+    person = DirectoryUserFactory(display_name="Léa Martin")
+    plan(person, need="oui")
+    device = phone(person, 2021)
+    device.intune_owner_type = "personal"
+    device.save()
+    content = admin_client_itsm.get(reverse("inventory:renewal_list")).content.decode()
+    assert reverse("inventory:equipment_detail", args=[device.pk]) in content
+    assert " · personnel" not in content
+    device.ownership = OWN.PERSONNEL
+    device.save()
+    content = admin_client_itsm.get(reverse("inventory:renewal_list")).content.decode()
+    assert " · personnel</div>" in content  # visible, hors renouvellement

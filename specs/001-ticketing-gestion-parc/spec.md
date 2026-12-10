@@ -104,8 +104,9 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   rattachés, posé depuis la liste des appareils non rattachés ou la fiche de l'appareil.
 - Q: Quel budget ? → A: Prix de référence par profil PC et par type de téléphone pour le
   prévisionnel ; prix d'achat réel facultatif sur l'appareil, pour information.
-- Q: Appareils personnels (BYOD) ? → A: Suivis (propriété reprise d'Intune, corrigeable) mais
-  hors renouvellement et hors budget.
+- Q: Appareils personnels (BYOD) ? → A: Suivis mais hors renouvellement et hors budget. La
+  propriété Intune n'est pas reprise (les téléphones société y sont inscrits en « personnel ») :
+  un appareil est de la société sauf s'il est marqué « personnel » dans l'ITSM (2026-12-10).
 - Q: Plusieurs PC pour une personne ? → A: Seul le plus récent compte ; les autres sont
   signalés « à récupérer ».
 - Q: Qui y a accès ? → A: Tous les techniciens consultent ; prix et cycle réservés aux
@@ -690,8 +691,8 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   défaut : « À vérifier ». Modifiable par les techniciens depuis la fiche de la personne. Une
   personne peut être marquée « hors parc » (compte partagé, salle, service) : elle sort du
   renouvellement et ses appareils apparaissent dans les appareils non rattachés.
-- **FR-066a**: Chaque équipement DOIT porter sa propriété (société ou personnel, reprise
-  d'Intune et corrigeable), sa date de mise en service (par défaut la « mise en service
+- **FR-066a**: Chaque équipement DOIT porter sa propriété (société par défaut, personnel si
+  saisi dans l'ITSM ; la propriété Intune est affichée mais pas reprise), sa date de mise en service (par défaut la « mise en service
   Intune », c'est-à-dire l'inscription, sinon la date d'achat ; corrigeable dans un champ
   prérempli), un prix d'achat réel facultatif et, pour un téléphone, son IMEI. Le formulaire
   d'un équipement est découpé en sections aux champs côte à côte. Chaque entité porte son

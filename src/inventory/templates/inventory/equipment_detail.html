@@ -27,7 +27,7 @@
         <dt>Utilisateur Intune</dt><dd>{{ equipment.intune_primary_user|default:"—" }}</dd>
         <dt>Dernière synchro</dt><dd>{{ equipment.intune_last_sync_at|date:"d/m/Y H:i"|default:"—" }}</dd>
         <dt>Mise en service Intune</dt><dd>{{ equipment.intune_enrolled_at|date:"d/m/Y"|default:"—" }}</dd>
-        <dt>Propriété</dt><dd>{% if equipment.intune_owner_type == "personal" %}Personnel{% elif equipment.intune_owner_type == "company" %}Société{% else %}Non renseignée{% endif %}</dd>
+        <dt>Propriété Intune</dt><dd>{% if equipment.intune_owner_type == "personal" %}Personnel{% elif equipment.intune_owner_type == "company" %}Société{% else %}Non renseignée{% endif %} <span class="muted">(non reprise)</span></dd>
       </dl>
     </section>
     {% endif %}

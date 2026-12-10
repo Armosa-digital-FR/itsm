@@ -132,7 +132,7 @@ class Equipment(models.Model):
         max_length=10,
         choices=Ownership.choices,
         blank=True,
-        help_text="Vide : selon Intune (société par défaut).",
+        help_text="Vide : société (la propriété indiquée par Intune n'est pas reprise).",
     )
     renewal_from = models.DateField(
         "date de mise en service",
@@ -180,12 +180,12 @@ class Equipment(models.Model):
 
     @property
     def effective_ownership(self) -> str:
-        """Propriété saisie, sinon celle d'Intune (« personal » = personnel), sinon société."""
-        if self.ownership:
-            return self.ownership
-        if self.intune_owner_type == "personal":
-            return self.Ownership.PERSONNEL
-        return self.Ownership.SOCIETE
+        """Propriété saisie dans l'ITSM, sinon société.
+
+        La propriété Intune n'est pas reprise : les téléphones de la société y sont inscrits en
+        « personnel » (Portail d'entreprise). Un appareil personnel se marque dans l'ITSM.
+        """
+        return self.ownership or self.Ownership.SOCIETE
 
     @property
     def is_personal(self) -> bool:

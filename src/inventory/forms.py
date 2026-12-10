@@ -79,8 +79,11 @@ class EquipmentFieldsMixin:
     """Libellés et sections communs à la création et à la fiche d'un équipement."""
 
     def setup_renewal_fields(self, sellable: bool) -> None:
-        self.fields["ownership"].choices = [("", "Selon Intune"), *Equipment.Ownership.choices]
-        self.fields["ownership"].help_text = "Société si Intune ne précise rien."
+        self.fields["ownership"].choices = [
+            ("", "Société (par défaut)"),
+            *Equipment.Ownership.choices,
+        ]
+        self.fields["ownership"].help_text = "Personnel : hors renouvellement et hors budget."
         self.fields["purchase_price"].widget.attrs.update({"step": "0.01", "min": "0"})
         if not sellable:
             del self.fields["for_sale"]
