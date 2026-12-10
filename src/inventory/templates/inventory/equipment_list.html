@@ -8,6 +8,7 @@
     <a class="btn btn-primary" href="{% url 'inventory:equipment_new' %}">Ajouter un équipement</a>
   </div>
 </div>
+{% include "inventory/partials/parc_tabs.html" %}
 <form class="filters" method="get" hx-get="{% url 'inventory:equipment_list' %}" hx-target="#equipment-table" hx-push-url="true" hx-trigger="change, input changed delay:400ms from:input[type=search], submit">
   {% for field in form %}
     {% if field.is_hidden %}{{ field }}

@@ -94,3 +94,18 @@ def technician_required(view):
         return _check(request) or view(request, *args, **kwargs)
 
     return wrapper
+
+
+def admin_required(view):
+    """Réservé aux administrateurs de l'ITSM (ex. import du suivi du parc, FR-066d)."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        denied = _check(request)
+        if denied:
+            return denied
+        if not request.user.is_admin:
+            raise PermissionDenied("Accès réservé aux administrateurs de l'ITSM.")
+        return view(request, *args, **kwargs)
+
+    return wrapper

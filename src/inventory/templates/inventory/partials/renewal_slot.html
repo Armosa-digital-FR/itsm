@@ -1,0 +1,6 @@
+{# Une case PC ou téléphone de la page Renouvellement. Paramètre : slot (renewal.Slot). #}
+{% if slot.current %}{% with d=slot.current.device %}
+<a href="{% url 'inventory:equipment_detail' d.pk %}">{{ d.model|default:d.name }}</a>
+<div class="muted">{% if slot.current.start %}{{ slot.current.start.year }} → {{ slot.current.renewal_year }}{% else %}date à compléter{% endif %}</div>
+{% endwith %}{% elif slot.priority %}<span class="muted">aucun</span>{% else %}<span class="muted">—</span>{% endif %}
+{% if slot.to_recover %}<div><span class="tag tag-warning">{{ slot.to_recover|length }} à récupérer</span></div>{% endif %}

@@ -7,6 +7,7 @@
     <h1>{{ equipment.name }}</h1>
     <div class="row">
       {% if equipment.status == "stock" %}<span class="tag tag-info">En stock</span>{% else %}<span class="tag">En utilisation</span>{% endif %}
+      {% if equipment.for_sale %}<span class="tag tag-info">À vendre</span>{% endif %}
       {% if equipment.intune_removed_at %}<span class="tag tag-danger">Retiré d'Intune le {{ equipment.intune_removed_at|date:"d/m/Y" }}</span>{% endif %}
     </div>
   </div>
@@ -25,15 +26,15 @@
         <dt>Système</dt><dd>{{ equipment.os }} {{ equipment.os_version }}</dd>
         <dt>Utilisateur Intune</dt><dd>{{ equipment.intune_primary_user|default:"—" }}</dd>
         <dt>Dernière synchro</dt><dd>{{ equipment.intune_last_sync_at|date:"d/m/Y H:i"|default:"—" }}</dd>
-        <dt>Inscrit le</dt><dd>{{ equipment.intune_enrolled_at|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Mise en service Intune</dt><dd>{{ equipment.intune_enrolled_at|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Propriété</dt><dd>{% if equipment.intune_owner_type == "personal" %}Personnel{% elif equipment.intune_owner_type == "company" %}Société{% else %}Non renseignée{% endif %}</dd>
       </dl>
     </section>
     {% endif %}
     <section class="card">
       <h2>{% if equipment.is_from_intune %}Informations ITSM{% else %}Informations{% endif %}</h2>
       <form method="post">{% csrf_token %}
-        {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-          {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+        {% include "inventory/partials/equipment_fields.html" %}
         <button class="btn btn-primary" type="submit">Enregistrer</button>
       </form>
     </section>
@@ -46,6 +47,22 @@
     </section>
   </div>
   <aside class="stack">
+    {% if renewal %}
+    <section class="card">
+      <h3>Renouvellement</h3>
+      <dl class="facts">
+        <dt>Mise en service</dt><dd>{{ renewal.start|date:"d/m/Y"|default:"à compléter" }}{% if equipment.renewal_from %} <span class="muted">(saisie)</span>{% endif %}</dd>
+        {% if equipment.intune_enrolled_at %}<dt>Mise en service Intune</dt><dd>{{ equipment.intune_service_date|date:"d/m/Y" }}</dd>{% endif %}
+        <dt>Âge</dt><dd>{% if renewal.age is not None %}{{ renewal.age }} an{{ renewal.age|pluralize }}{% else %}—{% endif %}</dd>
+        <dt>Cycle</dt><dd>{{ renewal.cycle }} ans</dd>
+        <dt>À renouveler en</dt><dd>{{ renewal.renewal_year|default:"—" }}</dd>
+      </dl>
+      <p><span class="tag tag-{{ renewal.tone }}">{{ renewal.label }}</span></p>
+      <p class="muted">Le cycle dépend du profil PC de la personne (ou du type de téléphone). La date de mise en service se corrige dans les informations.</p>
+    </section>
+    {% elif equipment.is_personal %}
+    <section class="card"><h3>Renouvellement</h3><p class="muted">Appareil personnel : hors renouvellement.</p></section>
+    {% endif %}
     <section class="card">
       <h3>TeamViewer</h3>
       {% if equipment.teamviewer_id %}{% include "inventory/partials/teamviewer_id.html" with value=equipment.teamviewer_id %}

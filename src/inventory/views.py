@@ -1,6 +1,7 @@
 """Vues du parc et des licences (contracts/ui-routes.md, section Parc)."""
 
 import csv
+import unicodedata
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -12,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core import sorting
-from core.auth import technician_required
+from core.auth import admin_required, technician_required
 from directory.models import DirectoryUser
 
 from .forms import (
@@ -20,11 +21,13 @@ from .forms import (
     EquipmentCreateForm,
     EquipmentEditForm,
     EquipmentFilterForm,
+    EquipmentPlanForm,
     LicenceForm,
+    RenewalFilterForm,
 )
-from .models import Equipment, Licence
+from .models import Equipment, Licence, PersonEquipmentPlan
 from .services import equipment as svc
-from .services import licences
+from .services import licences, parc_import, renewal
 
 PAGE_SIZE = 50
 
@@ -92,6 +95,7 @@ def equipment_list(request):
         "headers": sorting.headers(request, equipment_columns(), sort),
         "sort": sort.value,
         "htmx": is_htmx(request),
+        "tabs": parc_tabs("inventory:equipment_list"),
     }
     template = (
         "inventory/partials/equipment_table.html"
@@ -172,7 +176,12 @@ def equipment_new(request):
 def equipment_detail(request, pk: int):
     equipment = get_object_or_404(
         Equipment.objects.select_related(
-            "type", "site__subsidiary", "assigned_to__subsidiary", "intune_primary_user"
+            "type",
+            "site__subsidiary",
+            "assigned_to__subsidiary",
+            "assigned_to__equipment_plan__pc_profile",
+            "assigned_to__equipment_plan__phone_type",
+            "intune_primary_user",
         ),
         pk=pk,
     )
@@ -192,6 +201,7 @@ def equipment_detail(request, pk: int):
             "events": equipment.events.select_related("actor__directory_user").order_by("-at"),
             "tickets": equipment.tickets.order_by("-created_at")[:20],
             "licences": licences.with_usage(equipment.licences.all()),
+            "renewal": _device_renewal(equipment),
         },
         status=422 if request.method == "POST" else 200,
     )
@@ -365,3 +375,328 @@ def licence_people_search(request):
         else reverse("inventory:licence_people_draft"),
     }
     return render(request, "inventory/partials/licence_people_results.html", context)
+
+
+# --- Renouvellement du parc (FR-066 à FR-066c) ----------------------------------------
+
+
+def _device_renewal(equipment: Equipment):
+    """Renouvellement d'un PC ou téléphone société (aucun pour un autre type ou un BYOD).
+
+    Le cycle suit le profil PC (ou le type de téléphone) de la personne affectée.
+    """
+    if equipment.type.name not in renewal.PC_TYPES + renewal.PHONE_TYPES:
+        return None
+    if equipment.is_personal:
+        return None
+    person = equipment.assigned_to
+    plan = getattr(person, "equipment_plan", None) if person else None
+    return renewal.Context().renewal(equipment, plan)
+
+
+@technician_required
+@require_POST
+def equipment_for_sale(request, pk: int):
+    """Marque (ou démarque) « À vendre » un PC non rattaché, depuis la liste (FR-066e)."""
+    equipment = get_object_or_404(
+        Equipment.objects.select_related("type", "assigned_to__equipment_plan"), pk=pk
+    )
+    for_sale = request.POST.get("for_sale") == "1"
+    if for_sale and not renewal.can_be_sold(equipment):
+        messages.error(request, "Seul un PC non rattaché peut être mis en vente.")
+    elif svc.update(equipment, request.user, {"for_sale": for_sale}):
+        messages.success(
+            request, f"{equipment} {'marqué « À vendre »' if for_sale else 'retiré de la vente'}."
+        )
+    return redirect(reverse("inventory:renewal_unattached") + f"#equipement-{equipment.pk}")
+
+
+@technician_required
+@require_POST
+def equipment_plan(request, entra_id):
+    """Équipement prévu d'une personne, depuis sa fiche (FR-066)."""
+    person = get_object_or_404(DirectoryUser, entra_id=entra_id)
+    plan = PersonEquipmentPlan.objects.filter(person=person).first() or PersonEquipmentPlan(
+        person=person
+    )
+    form = EquipmentPlanForm(request.POST, instance=plan)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Équipement prévu enregistré.")
+    else:
+        messages.error(request, "Équipement prévu invalide.")
+    return redirect(reverse("directory:person", args=[person.entra_id]) + "#equipement-prevu")
+
+
+RENEWAL_TABS = [
+    ("inventory:renewal_list", "Suivi des utilisateurs"),
+    ("inventory:equipment_list", "Équipements"),
+    ("inventory:renewal_summary", "Synthèse"),
+    ("inventory:renewal_unattached", "Non rattachés"),
+]
+
+
+def parc_tabs(current: str) -> list[dict]:
+    return [
+        {"url": reverse(name), "label": label, "active": name == current}
+        for name, label in RENEWAL_TABS
+    ]
+
+
+def renewal_columns() -> list[sorting.Column]:
+    """Colonnes de la page Renouvellement ; le tri se fait en Python (valeurs calculées)."""
+    C = sorting.Column
+    return [
+        C("personne", "Personne", ("x",)),
+        C("entite", "Entité · site", ("x",)),
+        C("profil", "Profil PC", ("x",)),
+        C("pc", "PC", ("x",)),
+        C("prio_pc", "Priorité PC", ("x",)),
+        C("telephone", "Téléphone", ("x",)),
+        C("prio_tel", "Priorité tél.", ("x",)),
+        C("priorite", "Priorité globale", ("x",)),
+    ]
+
+
+def _fold(value) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(c for c in text if not unicodedata.combining(c)).casefold()
+
+
+RENEWAL_KEYS = {
+    "personne": lambda r: _fold(r.person.display_name),
+    "entite": lambda r: (
+        _fold(r.person.subsidiary.name) if r.person.subsidiary else None,
+        _fold(r.person.site.name) if r.person.site else "",
+    ),
+    "profil": lambda r: (r.profile.order, _fold(r.profile.name)) if r.profile else None,
+    "pc": lambda r: r.pc.current.renewal_year if r.pc.current else None,
+    "prio_pc": lambda r: r.pc.priority,
+    "telephone": lambda r: r.phone.current.renewal_year if r.phone.current else None,
+    "prio_tel": lambda r: r.phone.priority,
+    "priorite": lambda r: r.priority,
+}
+
+
+def _sorted_rows(rows, sort: sorting.Sort):
+    """Tri d'une liste calculée : valeurs vides en fin, dans les deux sens."""
+    key = RENEWAL_KEYS.get(sort.column.key) if sort.column else RENEWAL_KEYS["priorite"]
+    filled = [r for r in rows if key(r) is not None and key(r) != (None, "")]
+    empty = [r for r in rows if r not in filled]
+    filled.sort(key=lambda r: (key(r), _fold(r.person.display_name)), reverse=sort.descending)
+    return filled + empty
+
+
+def filtered_renewal(request, form: RenewalFilterForm):
+    people = renewal.people()
+    data = form.cleaned_data if form.is_valid() else {}
+    if data.get("country"):
+        people = people.filter(subsidiary__country=data["country"])
+    if data.get("subsidiary"):
+        people = people.filter(subsidiary=data["subsidiary"])
+    if data.get("site"):
+        people = people.filter(site=data["site"])
+    if profile := data.get("profile"):
+        matches = Q(equipment_plan__pc_profile=profile)
+        if profile.is_default:
+            matches |= Q(equipment_plan__isnull=True) | Q(equipment_plan__pc_profile__isnull=True)
+        people = people.filter(matches)
+    if query := (data.get("q") or "").strip():
+        people = people.filter(Q(display_name__icontains=query) | Q(email__icontains=query))
+    ctx = renewal.Context()
+    rows = renewal.rows(people, ctx)
+    if data.get("priority"):
+        rows = [r for r in rows if r.priority == int(data["priority"])]
+    sort = sorting.parse(request, renewal_columns())
+    return _sorted_rows(rows, sort), sort, ctx
+
+
+@technician_required
+def renewal_list(request):
+    form = RenewalFilterForm(request.GET or None)
+    rows, sort, ctx = filtered_renewal(request, form)
+    query = request.GET.copy()
+    context = {
+        "form": form,
+        "rows": rows,
+        "ctx": ctx,
+        "query": query.urlencode(),
+        "headers": sorting.headers(request, renewal_columns(), sort),
+        "sort": sort.value,
+        "htmx": is_htmx(request),
+        "tabs": parc_tabs("inventory:renewal_list"),
+    }
+    template = (
+        "inventory/partials/renewal_table.html" if is_htmx(request) else "inventory/renewal.html"
+    )
+    return render(request, template, context)
+
+
+@technician_required
+def renewal_export(request):
+    form = RenewalFilterForm(request.GET or None)
+    rows, _, ctx = filtered_renewal(request, form)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="renouvellement-{timezone.localdate():%Y%m%d}.csv"'
+    )
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow(
+        [
+            "Personne",
+            "E-mail",
+            "Pays",
+            "Entité",
+            "Site",
+            "Profil PC",
+            "PC",
+            "PC – n° de série",
+            "PC – mise en service",
+            "PC – renouvellement",
+            "PC – priorité",
+            "PC – coût de référence",
+            "Besoin téléphone",
+            "Téléphone",
+            "Tél. – IMEI",
+            "Tél. – mise en service",
+            "Tél. – renouvellement",
+            "Tél. – priorité",
+            "Tél. – coût de référence",
+            "Priorité globale",
+            "À récupérer",
+            "Remarques",
+        ]
+    )
+    for r in rows:
+        pc, phone = r.pc.current, r.phone.current
+        recover = [d.device.name for d in r.pc.to_recover + r.phone.to_recover]
+        writer.writerow(
+            [
+                r.person.display_name,
+                r.person.email,
+                r.country,
+                r.person.subsidiary or "",
+                r.person.site or "",
+                r.profile or "",
+                f"{pc.device.name} ({pc.device.model})" if pc else "",
+                pc.device.serial_number if pc else "",
+                pc.start.year if pc and pc.start else "",
+                pc.renewal_year if pc and pc.renewal_year else "",
+                r.pc.label,
+                r.pc.cost if r.pc.cost is not None else "",
+                r.plan.get_phone_need_display(),
+                f"{phone.device.name} ({phone.device.model})" if phone else "",
+                phone.device.imei if phone else "",
+                phone.start.year if phone and phone.start else "",
+                phone.renewal_year if phone and phone.renewal_year else "",
+                r.phone.label,
+                r.phone.cost if r.phone.cost is not None else "",
+                r.label,
+                ", ".join(recover),
+                r.plan.notes,
+            ]
+        )
+    return response
+
+
+@technician_required
+def renewal_summary(request):
+    ctx = renewal.Context()
+    data = renewal.rows(ctx=ctx)
+    return render(
+        request,
+        "inventory/renewal_summary.html",
+        {
+            "summary": renewal.summary(data, ctx),
+            "ctx": ctx,
+            "priorities": [renewal.LABELS[p] for p in renewal.PRIORITIES],
+            "tabs": parc_tabs("inventory:renewal_summary"),
+        },
+    )
+
+
+@technician_required
+def renewal_unattached(request):
+    ctx = renewal.Context()
+    items = renewal.unattached(ctx)
+    reasons = {}
+    for item in items:
+        reasons[item["reason_label"]] = reasons.get(item["reason_label"], 0) + 1
+    return render(
+        request,
+        "inventory/renewal_unattached.html",
+        {
+            "items": items,
+            "reasons": reasons,
+            "ctx": ctx,
+            "tabs": parc_tabs("inventory:renewal_unattached"),
+        },
+    )
+
+
+def person_renewal_block(person) -> dict:
+    """Bloc « Équipement prévu » de la fiche personne (FR-066)."""
+    ctx = renewal.Context()
+    result = renewal.person_renewal(person, ctx)
+    return {
+        "person": person,
+        "renewal": result,
+        "form": EquipmentPlanForm(instance=result.plan),
+        "ctx": ctx,
+    }
+
+
+IMPORT_SESSION_KEY = "parc_import"
+IMPORT_MAX_BYTES = 10 * 1024 * 1024
+
+
+@admin_required
+def renewal_import(request):
+    """Import unique du suivi Excel du parc (FR-066d) : aperçu, puis enregistrement.
+
+    Le fichier n'est pas conservé : seules les actions extraites restent en session entre
+    l'aperçu et la confirmation.
+    """
+    report = None
+    error = ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "importer":
+            report = request.session.pop(IMPORT_SESSION_KEY, None)
+            if report is None:
+                messages.error(request, "Aperçu expiré : renvoyez le fichier.")
+                return redirect("inventory:renewal_import")
+            counts = parc_import.apply(report, request.user)
+            messages.success(
+                request,
+                f"Import terminé : {counts.get('plans', 0)} personne(s), "
+                f"{counts.get('dated', 0)} date(s) de mise en service, "
+                f"{counts.get('excluded', 0)} compte(s) hors parc.",
+            )
+            return redirect("inventory:renewal_list")
+        if action == "annuler":
+            request.session.pop(IMPORT_SESSION_KEY, None)
+            return redirect("inventory:renewal_import")
+        upload = request.FILES.get("fichier")
+        if upload is None:
+            error = "Choisissez le fichier Excel."
+        elif upload.size > IMPORT_MAX_BYTES:
+            error = "Fichier trop volumineux (10 Mo maximum)."
+        else:
+            try:
+                report = parc_import.analyze(parc_import.read_workbook(upload))
+            except parc_import.ImportFileError as exc:
+                error = str(exc)
+            else:
+                request.session[IMPORT_SESSION_KEY] = report
+    return render(
+        request,
+        "inventory/renewal_import.html",
+        {
+            "report": report,
+            "error": error,
+            "tabs": parc_tabs("inventory:renewal_list"),
+        },
+        status=422 if error else 200,
+    )

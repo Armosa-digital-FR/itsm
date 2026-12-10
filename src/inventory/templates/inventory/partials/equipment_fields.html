@@ -1,0 +1,17 @@
+{# Champs d'équipement regroupés par section (FR-066a). Paramètre : form (EquipmentFieldsMixin). #}
+{% for group in form.groups %}
+<fieldset class="form-section">
+  {% if group.title %}<legend>{{ group.title }}</legend>{% endif %}
+  <div class="form-grid{% if group.wide %} form-grid-wide{% endif %}">
+    {% for field in group.fields %}
+    {% if field.field.widget.input_type == "checkbox" %}
+    <div class="field field-check"><label class="check-label">{{ field }} {{ field.label }}</label>{% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}</div>
+    {% else %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+      {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}

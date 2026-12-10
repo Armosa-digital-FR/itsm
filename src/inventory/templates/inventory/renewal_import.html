@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Import du suivi du parc{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Parc · Renouvellement · Administrateurs</div>
+    <h1>Importer le fichier Excel du parc</h1>
+  </div>
+</div>
+{% include "inventory/partials/parc_tabs.html" %}
+
+{% if not report %}
+<section class="card stack" style="max-width:820px">
+  <p>Reprise du fichier de suivi du parc (onglet « Parc par utilisateur ») :</p>
+  <ul>
+    <li><strong>Personnes</strong>, retrouvées par leur e-mail (colonne « E-mail », « Mail » ou « UPN »), sinon par leur nom s'il est unique dans l'annuaire : profil PC, besoin et type de téléphone, remarques.</li>
+    <li><strong>PC et téléphones</strong>, retrouvés par numéro de série ou IMEI : l'année de mise en route devient la date de mise en service quand elle diffère de celle d'Intune. Les appareils introuvables sont seulement signalés.</li>
+    <li><strong>Comptes partagés ou de service</strong> (onglet « Appareils non rattachés ») : marqués « hors parc ».</li>
+    <li><strong>Pays</strong> des entités.</li>
+  </ul>
+  <p class="muted">Rien n'est enregistré avant votre confirmation. Le fichier n'est pas conservé. L'import peut être relancé : il met à jour, sans doublon.</p>
+  {% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="field"><label for="fichier">Fichier Excel (.xlsx)</label><input id="fichier" type="file" name="fichier" accept=".xlsx" required></div>
+    <button class="btn btn-primary" type="submit" name="action" value="analyser">Analyser</button>
+  </form>
+</section>
+{% else %}{% with c=report.counts i=report.issues %}
+<section class="stack">
+  <h2>Aperçu de l'import</h2>
+  {% if not report.has_email %}<p class="tag tag-warning">Pas de colonne e-mail : rapprochement par le nom uniquement.</p>{% endif %}
+  <div class="kpis">
+    <div class="kpi"><div class="label">Lignes lues</div><div class="value">{{ c.rows|default:0 }}</div></div>
+    <div class="kpi"><div class="label">Personnes rapprochées</div><div class="value">{{ c.plans|default:0 }}</div><div class="muted">{{ c.by_email|default:0 }} par e-mail · {{ c.by_nom|default:0 }} par le nom</div></div>
+    <div class="kpi"><div class="label">Appareils retrouvés</div><div class="value">{{ c.devices_found|default:0 }}</div><div class="muted">{{ c.dated|default:0 }} date{{ c.dated|default:0|pluralize }} de mise en service à corriger</div></div>
+    <div class="kpi"><div class="label">Comptes hors parc</div><div class="value">{{ c.excluded|default:0 }}</div><div class="muted">{{ c.countries|default:0 }} entité{{ c.countries|default:0|pluralize }} avec pays</div></div>
+  </div>
+
+  {% include "inventory/partials/import_issues.html" with items=i.unmatched title="Personnes introuvables dans l'annuaire" hint="Non importées : vérifiez l'e-mail." %}
+  {% include "inventory/partials/import_issues.html" with items=i.no_account title="Sans compte Entra (indiqué dans l'Excel)" hint="Non importées : l'ITSM ne suit que l'annuaire Entra." %}
+  {% include "inventory/partials/import_issues.html" with items=i.by_name title="Rapprochées par le nom" hint="Vérifiez que la bonne personne a été trouvée." %}
+  {% include "inventory/partials/import_issues.html" with items=i.duplicates title="Personnes en double dans le fichier" hint="Seule la première ligne est importée." %}
+  {% include "inventory/partials/import_issues.html" with items=i.unknown_values title="Valeurs non reconnues" hint="Le champ concerné n'est pas modifié." %}
+  {% include "inventory/partials/import_issues.html" with items=i.devices title="Appareils introuvables dans l'ITSM" hint="Seulement signalés : à saisir dans le parc si besoin." %}
+  {% include "inventory/partials/import_issues.html" with items=i.holders title="Appareils affectés à quelqu'un d'autre dans l'ITSM" hint="L'affectation n'est pas modifiée par l'import." %}
+  {% if i.entities %}<details class="card"><summary>Entités inconnues de l'ITSM ({{ i.entities|length }})</summary><p class="muted">Leur pays n'est pas repris. Les entités viennent d'Entra (« companyName »).</p><p>{{ i.entities|join:", " }}</p></details>{% endif %}
+
+  <form method="post" class="row">{% csrf_token %}
+    <button class="btn btn-primary" type="submit" name="action" value="importer">Importer</button>
+    <button class="btn" type="submit" name="action" value="annuler" formnovalidate>Annuler</button>
+  </form>
+</section>
+{% endwith %}{% endif %}
+{% endblock %}

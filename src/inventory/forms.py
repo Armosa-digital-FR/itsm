@@ -4,7 +4,7 @@ from django import forms
 
 from directory.models import DirectoryUser, Site, Subsidiary
 
-from .models import Equipment, EquipmentType, Licence
+from .models import Equipment, EquipmentType, Licence, PcProfile, PersonEquipmentPlan, PhoneType
 
 DATE = {"widget": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
 
@@ -59,7 +59,62 @@ class EquipmentFilterForm(forms.Form):
     tri = forms.CharField(required=False, widget=forms.HiddenInput)  # FR-085
 
 
-class EquipmentCreateForm(forms.ModelForm):
+# Renouvellement (FR-066a) : propriété, mise en service, prix d'achat, IMEI, à vendre.
+RENEWAL_FIELDS = ("ownership", "renewal_from", "purchase_price", "imei", "for_sale")
+
+# Sections du formulaire d'équipement : champs courts côte à côte, notes en pleine largeur.
+FIELD_GROUPS = [
+    ("Identification", ["type", "name", "manufacturer", "model", "serial_number", "imei"]),
+    ("Emplacement et état", ["site", "status", "ownership", "for_sale"]),
+    (
+        "Mise en service et achat",
+        ["renewal_from", "purchase_date", "purchase_price", "warranty_end"],
+    ),
+    ("Prise en main à distance", ["teamviewer_id"]),
+    ("", ["notes"]),  # pleine largeur, sans titre de section
+]
+
+
+class EquipmentFieldsMixin:
+    """Libellés et sections communs à la création et à la fiche d'un équipement."""
+
+    def setup_renewal_fields(self, sellable: bool) -> None:
+        self.fields["ownership"].choices = [("", "Selon Intune"), *Equipment.Ownership.choices]
+        self.fields["ownership"].help_text = "Société si Intune ne précise rien."
+        self.fields["purchase_price"].widget.attrs.update({"step": "0.01", "min": "0"})
+        if not sellable:
+            del self.fields["for_sale"]
+        else:
+            self.fields["for_sale"].help_text = "PC non rattaché : à sortir du parc et à vendre."
+        instance = self.instance
+        default = instance.default_service_date if instance.pk else None
+        field = self.fields["renewal_from"]
+        if default:
+            source = "l'inscription Intune" if instance.intune_service_date else "la date d'achat"
+            field.help_text = (
+                f"Par défaut, {source} ({default:%d/%m/%Y}). Corrigez-la si l'appareil est plus "
+                "ancien (ré-enrôlement) ; videz-la pour revenir à cette date."
+            )
+            if not instance.renewal_from:
+                self.initial["renewal_from"] = default
+        else:
+            field.help_text = "Sert au calcul du renouvellement (vide : date d'achat)."
+
+    def clean_renewal_from(self):
+        value = self.cleaned_data.get("renewal_from")
+        default = self.instance.default_service_date if self.instance.pk else None
+        return None if value == default else value  # identique à la date par défaut : rien
+
+    def groups(self):
+        result = []
+        for title, names in FIELD_GROUPS:
+            fields = [self[name] for name in names if name in self.fields]
+            if fields:
+                result.append({"title": title, "fields": fields, "wide": names == ["notes"]})
+        return result
+
+
+class EquipmentCreateForm(EquipmentFieldsMixin, forms.ModelForm):
     assigned_to = forms.ModelChoiceField(
         label="Affecté à",
         required=False,
@@ -80,6 +135,7 @@ class EquipmentCreateForm(forms.ModelForm):
             "teamviewer_id",
             "purchase_date",
             "warranty_end",
+            *RENEWAL_FIELDS,
             "notes",
             "assigned_to",
         ]
@@ -87,6 +143,7 @@ class EquipmentCreateForm(forms.ModelForm):
         widgets = {
             "purchase_date": DATE["widget"],
             "warranty_end": DATE["widget"],
+            "renewal_from": DATE["widget"],
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
 
@@ -94,9 +151,10 @@ class EquipmentCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["type"].queryset = EquipmentType.objects.filter(is_active=True)
         self.fields["site"].queryset = active_sites()
+        self.setup_renewal_fields(sellable=False)
 
 
-class EquipmentEditForm(forms.ModelForm):
+class EquipmentEditForm(EquipmentFieldsMixin, forms.ModelForm):
     """Champs ITSM ; champs descriptifs seulement pour une saisie manuelle (FR-062)."""
 
     class Meta:
@@ -112,18 +170,23 @@ class EquipmentEditForm(forms.ModelForm):
             "teamviewer_id",
             "purchase_date",
             "warranty_end",
+            *RENEWAL_FIELDS,
             "notes",
         ]
         field_classes = {"teamviewer_id": TeamViewerIdField}
         widgets = {
             "purchase_date": DATE["widget"],
             "warranty_end": DATE["widget"],
+            "renewal_from": DATE["widget"],
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from inventory.services.renewal import can_be_sold
+
         self.fields["site"].queryset = active_sites()
+        self.setup_renewal_fields(sellable=can_be_sold(self.instance))
         if self.instance.is_from_intune:
             for name in ("type", "name", "manufacturer", "model", "serial_number"):
                 del self.fields[name]
@@ -196,3 +259,64 @@ class LicenceForm(forms.ModelForm):
             for name in ("vendor", "seats"):
                 self.fields[name].disabled = True
             self.fields["seats"].help_text = "Synchronisé depuis Microsoft 365 (postes achetés)."
+
+
+class EquipmentPlanForm(forms.ModelForm):
+    """Équipement prévu d'une personne (FR-066), depuis sa fiche."""
+
+    class Meta:
+        model = PersonEquipmentPlan
+        fields = ["pc_profile", "phone_need", "phone_type", "notes", "excluded"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        default = PcProfile.default()
+        self.fields["pc_profile"].queryset = PcProfile.objects.filter(is_active=True)
+        self.fields["pc_profile"].empty_label = f"Par défaut ({default})" if default else "—"
+        self.fields["phone_type"].queryset = PhoneType.objects.filter(is_active=True)
+        self.fields["phone_type"].empty_label = "Selon l'appareil"
+
+
+PRIORITY_CHOICES = [
+    ("", "Toutes"),
+    ("1", "1 - Urgent"),
+    ("2", "2 - Année prochaine"),
+    ("3", "3 - À compléter"),
+    ("4", "4 - OK"),
+]
+
+
+class RenewalFilterForm(forms.Form):
+    """Filtres de la page Renouvellement (FR-066c)."""
+
+    q = forms.CharField(
+        label="Recherche",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Nom, e-mail…"}),
+    )
+    country = forms.ChoiceField(label="Pays", required=False)
+    subsidiary = forms.ModelChoiceField(
+        label="Entité", required=False, queryset=Subsidiary.objects.none(), empty_label="Toutes"
+    )
+    site = forms.ModelChoiceField(
+        label="Site", required=False, queryset=Site.objects.none(), empty_label="Tous"
+    )
+    profile = forms.ModelChoiceField(
+        label="Profil PC", required=False, queryset=PcProfile.objects.none(), empty_label="Tous"
+    )
+    priority = forms.ChoiceField(label="Priorité", required=False, choices=PRIORITY_CHOICES)
+    tri = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        countries = (
+            Subsidiary.objects.exclude(country="")
+            .order_by("country")
+            .values_list("country", flat=True)
+            .distinct()
+        )
+        self.fields["country"].choices = [("", "Tous")] + [(c, c) for c in countries]
+        self.fields["subsidiary"].queryset = Subsidiary.objects.filter(is_active=True)
+        self.fields["site"].queryset = Site.objects.filter(is_active=True)
+        self.fields["profile"].queryset = PcProfile.objects.filter(is_active=True)

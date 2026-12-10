@@ -17,6 +17,7 @@ module applicatif (voir la structure du code dans [plan.md](./plan.md)).
 |---|---|---|
 | `name` | texte | unique, obligatoire |
 | `entra_company_names` | liste de textes | valeurs de `companyName` Entra correspondant à cette filiale |
+| `country` | texte | pays (synthèse du renouvellement par pays, FR-066a) |
 | `is_active` | booléen | défaut vrai |
 
 ### Site (`Site`)
@@ -332,6 +333,12 @@ TeamViewer (R13).
 | `assigned_to` | → DirectoryUser | optionnel |
 | `teamviewer_id` | texte | identifiant TeamViewer (9 à 10 chiffres, espaces ignorés) ; optionnel |
 | `purchase_date`, `warranty_end` | date | optionnels |
+| `intune_owner_type` | texte | propriété dans Intune (`company`, `personal`, `unknown`) ; lecture seule |
+| `ownership` | énum {`societe`, `personnel`} ou vide | saisie ITSM ; vide = selon Intune, sinon société (FR-066a) |
+| `renewal_from` | date | « date de mise en service » saisie ; vide = mise en service Intune (inscription), sinon date d'achat ; une saisie égale à cette date n'est pas enregistrée |
+| `for_sale` | booléen | « À vendre » : PC non rattaché seulement, remis à faux à la réaffectation (FR-066e) |
+| `purchase_price` | décimal | prix d'achat réel, facultatif |
+| `imei` | texte | téléphones ; repris d'Intune quand il est fourni |
 | `notes` | texte | |
 
 **Règles** :
@@ -345,6 +352,27 @@ TeamViewer (R13).
 - Rapprochement (FR-003) : un équipement `manuel` dont le numéro de série correspond à un
   appareil Intune devient `source = intune` et reçoit les champs Intune ; son historique est
   conservé.
+
+### Profil PC (`PcProfile`) et type de téléphone (`PhoneType`)
+
+Référentiels du renouvellement (FR-066), administrables : `name` (unique), `reference_price`
+(prix de référence du budget), `renewal_cycle_years` (cycle de renouvellement, 3 ans par
+défaut, FR-066b), `order`, `is_active`. `PcProfile` : `needs_pc` (faux pour « Pas
+de PC »), `is_default` (un seul : « À vérifier »). `PhoneType` : `manufacturers` (fabricants
+Intune reconnus, ex. « Apple »).
+
+### Équipement prévu (`PersonEquipmentPlan`)
+
+| Champ | Type | Règles |
+|---|---|---|
+| `person` | → DirectoryUser | unique |
+| `pc_profile` | → PcProfile | vide = profil par défaut |
+| `phone_need` | énum {`oui`, `non`, `a_verifier`} | défaut `a_verifier` |
+| `phone_type` | → PhoneType | optionnel |
+| `notes` | texte | remarques |
+| `excluded` | booléen | « hors parc » : compte partagé, salle ou service, exclu du renouvellement |
+
+Absent pour une personne = profil par défaut et besoin de téléphone « À vérifier ».
 
 ### Licence (`Licence`)
 

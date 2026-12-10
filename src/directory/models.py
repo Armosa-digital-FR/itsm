@@ -15,6 +15,7 @@ class Subsidiary(models.Model):
         blank=True,
         verbose_name="valeurs « companyName » Entra",
     )
+    country = models.CharField("pays", max_length=100, blank=True)  # FR-066a
     is_active = models.BooleanField("active", default=True)
 
     class Meta:

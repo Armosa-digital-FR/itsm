@@ -22,8 +22,8 @@ ENTRA_FIELDS = [
 
 @admin.register(Subsidiary)
 class SubsidiaryAdmin(admin.ModelAdmin):
-    list_display = ["name", "entra_company_names", "is_active"]
-    list_filter = ["is_active"]
+    list_display = ["name", "country", "entra_company_names", "is_active"]
+    list_filter = ["is_active", "country"]
     search_fields = ["name"]
 
 

@@ -88,6 +88,34 @@ téléphone) ; emplacement (site) et statut (stock ou en utilisation)."
   ticket au statut « Pris en compte », mis à jour en direct (HH:MM:SS), figé pendant les
   attentes. « Ouvert depuis » est aussi en direct. Les deux ne comptent que les heures ouvrées.
 
+### Session 2026-12-09 (retour : renouvellement du parc PC et téléphones)
+
+- Q: Quel matériel planifier ? → A: Les PC et les téléphones, comme le fichier Excel de suivi
+  du parc : un profil PC et un besoin de téléphone par personne, un renouvellement et un
+  budget. Les autres équipements restent au parc, sans planification.
+- Q: Quelles personnes ? → A: Celles de l'annuaire Entra uniquement ; un nouvel arrivant a le
+  profil « À vérifier », l'IT le choisit.
+- Q: Quel cycle ? → A: Il dépend du matériel : un cycle par profil PC et par type de
+  téléphone, 3 ans par défaut.
+- Q: À partir de quelle date ? → A: La « date de mise en service », égale par défaut à la
+  « mise en service Intune » (date d'inscription), corrigeable à la main dans un champ
+  prérempli avec cette date.
+- Q: Que faire d'un PC dont personne n'a besoin ? → A: Statut « À vendre », réservé aux PC non
+  rattachés, posé depuis la liste des appareils non rattachés ou la fiche de l'appareil.
+- Q: Quel budget ? → A: Prix de référence par profil PC et par type de téléphone pour le
+  prévisionnel ; prix d'achat réel facultatif sur l'appareil, pour information.
+- Q: Appareils personnels (BYOD) ? → A: Suivis (propriété reprise d'Intune, corrigeable) mais
+  hors renouvellement et hors budget.
+- Q: Plusieurs PC pour une personne ? → A: Seul le plus récent compte ; les autres sont
+  signalés « à récupérer ».
+- Q: Qui y a accès ? → A: Tous les techniciens consultent ; prix et cycle réservés aux
+  administrateurs.
+- Q: Reprise de l'existant ? → A: Import unique du fichier Excel (rapprochement par e-mail des
+  personnes et par numéro de série ou IMEI des appareils), puis l'ITSM devient la référence.
+- Q: Comment importer en production ? → A: Depuis une page de l'ITSM réservée aux
+  administrateurs (envoi du fichier, aperçu, confirmation), sans manipulation sur le serveur.
+  Un appareil de l'Excel absent de l'ITSM est seulement signalé.
+
 ### Session 2026-12-01 (retour : licences Microsoft 365)
 
 - Q: Comment peupler les licences Microsoft sans ressaisir un fichier Excel ? → A: Les licences
@@ -639,6 +667,43 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   équipements se choisissent par recherche (nom ou numéro de série) dans le formulaire.
 - **FR-065**: Les techniciens DOIVENT pouvoir filtrer l'inventaire par type, site, statut,
   filiale et utilisateur, et consulter depuis une fiche utilisateur ses équipements et tickets.
+- **FR-066**: Chaque personne de l'annuaire DOIT porter son équipement prévu : un profil PC
+  (référentiel administrable avec prix de référence : Standard 16", Commercial 14" tactile,
+  Puissant (direction), MAC, À vérifier, Pas de PC), un besoin de téléphone (Oui, Non, À
+  vérifier), un type de téléphone (référentiel avec prix de référence) et des remarques. Par
+  défaut : « À vérifier ». Modifiable par les techniciens depuis la fiche de la personne. Une
+  personne peut être marquée « hors parc » (compte partagé, salle, service) : elle sort du
+  renouvellement et ses appareils apparaissent dans les appareils non rattachés.
+- **FR-066a**: Chaque équipement DOIT porter sa propriété (société ou personnel, reprise
+  d'Intune et corrigeable), sa date de mise en service (par défaut la « mise en service
+  Intune », c'est-à-dire l'inscription, sinon la date d'achat ; corrigeable dans un champ
+  prérempli), un prix d'achat réel facultatif et, pour un téléphone, son IMEI. Le formulaire
+  d'un équipement est découpé en sections aux champs côte à côte. Chaque entité porte son
+  pays.
+- **FR-066b**: Le renouvellement DOIT être calculé avec le cycle du profil PC de la personne
+  (PC) ou du type de téléphone (prévu, sinon reconnu au fabricant), 3 ans par défaut :
+  année de renouvellement = année de mise en service + cycle. Priorité d'un appareil société :
+  « 1 - Urgent » (année atteinte), « 2 - Année prochaine », « 3 - À compléter » (date
+  manquante), « 4 - OK ». Pour une personne : priorité PC selon son PC société le plus récent
+  (les autres sont « à récupérer ») ou « À compléter » si son profil prévoit un PC qu'elle n'a
+  pas ; même règle pour le téléphone ; priorité globale = la plus urgente. Les appareils
+  personnels sont hors calcul. Le budget utilise les prix de référence.
+- **FR-066c**: L'onglet Parc DOIT s'ouvrir sur la page « Suivi des utilisateurs » (une ligne par personne,
+  filtrable par pays, entité, site, priorité et profil, triable, exportable en CSV), une page
+  « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
+  et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé ou
+  compte partagé).
+- **FR-066e**: Un PC non rattaché (stock, compte désactivé, compte hors parc) DOIT pouvoir être
+  marqué « À vendre », statut qui remplace sa priorité de renouvellement ; un PC rattaché ne
+  peut pas l'être, et un PC réaffecté à une personne suivie n'est plus à vendre.
+- **FR-066d**: Une page d'import réservée aux administrateurs DOIT reprendre une fois le fichier
+  Excel de suivi du parc (onglet « Parc par utilisateur ») : équipement prévu des personnes
+  (rapprochées par e-mail, sinon par nom unique), année de mise en route des PC et téléphones
+  (rapprochés par numéro de série ou IMEI ; devient la date retenue quand elle diffère de la mise
+  en service connue), comptes partagés ou de service (« hors parc »), pays des entités. Aperçu
+  sans écriture (personnes et appareils introuvables, valeurs non reconnues), puis import
+  confirmé, journalisé et relançable sans doublon. Les appareils introuvables sont seulement
+  signalés ; le fichier n'est pas conservé.
 
 **Sécurité et données**
 

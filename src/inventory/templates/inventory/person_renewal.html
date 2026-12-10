@@ -1,0 +1,30 @@
+{# Bloc « Équipement prévu » de la fiche personne (FR-066). #}
+{% with r=block.renewal %}
+<section class="card" id="equipement-prevu" aria-labelledby="equipement-prevu-title">
+  <div class="row" style="justify-content:space-between">
+    <h2 id="equipement-prevu-title">Équipement prévu</h2>
+    {% if r.plan.excluded %}<span class="tag tag-muted">Hors parc</span>{% elif r.priority %}<span class="tag tag-{{ r.tone }}">{{ r.label }}</span>{% else %}<span class="muted">Rien à renouveler</span>{% endif %}
+  </div>
+  {% if not r.plan.excluded %}
+  <table class="list">
+    <thead><tr><th></th><th>Appareil</th><th>Mise en service</th><th>Renouvellement</th><th>Priorité</th></tr></thead>
+    <tbody>
+      <tr><td>PC <div class="muted">{{ r.profile|default:"—" }}</div></td>{% include "inventory/partials/person_renewal_slot.html" with slot=r.pc %}</tr>
+      <tr><td>Téléphone <div class="muted">{{ r.plan.get_phone_need_display }}{% if r.plan.phone_type %} · {{ r.plan.phone_type }}{% endif %}</div></td>{% include "inventory/partials/person_renewal_slot.html" with slot=r.phone %}</tr>
+    </tbody>
+  </table>
+  {% if r.pc.to_recover or r.phone.to_recover %}<p style="margin-top:var(--space-3)"><span class="tag tag-warning">À récupérer</span> {% for d in r.pc.to_recover %}<a href="{% url 'inventory:equipment_detail' d.device.pk %}">{{ d.device.name }}</a>{% if d.start %} ({{ d.start.year }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if r.pc.to_recover and r.phone.to_recover %}, {% endif %}{% for d in r.phone.to_recover %}<a href="{% url 'inventory:equipment_detail' d.device.pk %}">{{ d.device.name }}</a>{% if d.start %} ({{ d.start.year }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if r.personal %}<p class="muted" style="margin-top:var(--space-2)">Appareils personnels (hors renouvellement) : {% for d in r.personal %}{{ d.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% endif %}
+  {% if r.plan.notes %}<p style="margin-top:var(--space-3)">{{ r.plan.notes|linebreaksbr }}</p>{% endif %}
+  <details style="margin-top:var(--space-3)"><summary>Modifier l'équipement prévu</summary>
+    <form method="post" action="{% url 'inventory:equipment_plan' block.person.entra_id %}">{% csrf_token %}
+      {% for field in block.form %}
+        {% if field.name == "excluded" %}<label class="check-label">{{ field }} {{ field.label }} <span class="muted">· {{ field.help_text }}</span></label>
+        {% else %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}
+      {% endfor %}
+      <button class="btn btn-small btn-white" type="submit">Enregistrer</button>
+    </form>
+  </details>
+</section>
+{% endwith %}

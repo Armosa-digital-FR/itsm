@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Suivi des utilisateurs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Parc · Suivi des utilisateurs</div>
+    <h1>Suivi des utilisateurs</h1>
+  </div>
+  <div class="row">
+    {% if user.is_admin %}<a class="btn" href="{% url 'inventory:renewal_import' %}">Importer le fichier Excel</a>{% endif %}
+    <a class="btn" href="{% url 'inventory:renewal_export' %}?{{ query }}">Exporter (CSV)</a>
+  </div>
+</div>
+{% include "inventory/partials/parc_tabs.html" %}
+<form class="filters" method="get" hx-get="{% url 'inventory:renewal_list' %}" hx-target="#renewal-table" hx-push-url="true" hx-trigger="change, input changed delay:400ms from:input[type=search], submit">
+  {% for field in form %}
+    {% if field.is_hidden %}{{ field }}
+    {% else %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}
+  {% endfor %}
+  <noscript><button class="btn" type="submit">Filtrer</button></noscript>
+</form>
+<div id="renewal-table">{% include "inventory/partials/renewal_table.html" %}</div>
+{% endblock %}

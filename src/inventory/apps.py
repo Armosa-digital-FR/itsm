@@ -19,6 +19,7 @@ class InventoryConfig(AppConfig):
         register_sync("microsoft_licences", "Licences Microsoft", sync_licences)
         register_section("parc", "Parc", "inventory/dashboard.html", inventory_dashboard, 20)
         register_person_block("inventory/person_equipment.html", person_equipment, order=20)
+        register_person_block("inventory/person_renewal.html", person_renewal_block_lazy, order=15)
 
 
 def person_equipment(person) -> dict:
@@ -33,3 +34,9 @@ def person_equipment(person) -> dict:
         ),
         "licences": list(with_usage(person.licences.all()).order_by("name")),
     }
+
+
+def person_renewal_block_lazy(person) -> dict:
+    from .views import person_renewal_block
+
+    return person_renewal_block(person)
