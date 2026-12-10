@@ -31,6 +31,7 @@ REQUESTER_KINDS = frozenset(
         EmailMessage.Kind.RESOLUTION,
     }
 )
+CLOSE_LINK_KINDS = frozenset({EmailMessage.Kind.NOTE_EXTERNE, EmailMessage.Kind.RAPPEL})
 INLINE_ATTACHMENT_LIMIT = 3 * 1024 * 1024  # au-delà : session d'upload Graph
 
 
@@ -75,7 +76,13 @@ def queue_email(
         logger.info("pas de destinataire pour l'e-mail", extra={"ticket": ticket.pk, "kind": kind})
         return None
     mailbox = ticket.mailbox or default_mailbox()
+    close_url = ""
+    if kind in CLOSE_LINK_KINDS and ticket.status in Ticket.OPEN_STATUSES:
+        from helpdesk.services.closure import close_url as make_close_url
+
+        close_url = make_close_url(ticket)  # bouton « Ma demande est résolue » (FR-033a)
     context = _context(
+        close_url=close_url,
         ticket=ticket,
         note=note,
         extra=extra or {},

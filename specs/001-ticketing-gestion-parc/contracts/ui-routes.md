@@ -14,6 +14,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET | `/oidc/callback/` | public | création/mise à jour du compte, rôles recopiés du jeton |
 | POST | `/logout/` | connecté | fin de session |
 | GET | `/healthz` | public | `200` si base joignable et dernière relève mail < 5 min, sinon `503` ; aucune donnée métier |
+| GET, POST | `/demande/cloturer/<jeton>/` | public (lien signé) | FR-033a : GET = page de confirmation, sans effet ; POST = clôture du ticket par le demandeur ; jeton invalide ou expiré → `404` |
 
 ## Accueil
 

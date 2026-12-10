@@ -41,7 +41,9 @@ def app_routes():
     return sorted(set(walk(get_resolver().url_patterns)))
 
 
-ROUTES = [r for r in app_routes() if r[0] not in PUBLIC]
+# Liens signés envoyés au demandeur, sans compte (contrôlés dans test_cloture_demandeur.py).
+SIGNED_LINKS = {"helpdesk:requester_close"}
+ROUTES = [r for r in app_routes() if r[0] not in PUBLIC | SIGNED_LINKS]
 
 
 @pytest.fixture

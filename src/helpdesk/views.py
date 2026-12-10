@@ -18,7 +18,7 @@ from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from core import sorting
 from core.auth import technician_required
@@ -54,7 +54,7 @@ from .models import (
     TicketNote,
     TimeEntry,
 )
-from .services import catalog, knowledge, lifecycle, mentions, remote, sla, stats, timers
+from .services import catalog, closure, knowledge, lifecycle, mentions, remote, sla, stats, timers
 from .services import remote_image as remote_image_service
 from .services import tickets as svc
 
@@ -593,6 +593,7 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
         ),
         "requester_form": extra.pop("requester_form", None) or RequesterForm(),
         "forwarded_requester": svc.forwarded_requester(ticket),
+        "forwarded_by": svc.forwarded_by(ticket),
         "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
         "resolve_form": resolve_form
         or StatusForm(
@@ -1101,3 +1102,19 @@ def remote_image(request):
         return JsonResponse({"error": str(exc)}, status=422)
     encoded = base64.b64encode(image.content).decode()
     return JsonResponse({"data_url": f"data:{image.content_type};base64,{encoded}"})
+
+
+@require_http_methods(["GET", "POST"])
+def requester_close(request, token):
+    """Page publique (lien signé des e-mails) : le demandeur clôture sa demande (FR-033a).
+
+    L'ouverture du lien ne change rien ; seule la confirmation (POST) ferme le ticket.
+    """
+    ticket = closure.ticket_from_token(token)
+    if ticket is None:
+        return render(request, "helpdesk/requester_close.html", {"state": "invalid"}, status=404)
+    state = "confirm" if closure.can_close(ticket) else "closed"
+    if request.method == "POST" and state == "confirm":
+        closure.close_by_requester(ticket)
+        state = "done"
+    return render(request, "helpdesk/requester_close.html", {"ticket": ticket, "state": state})

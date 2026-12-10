@@ -1,3 +1,5 @@
 {% extends "email/base.txt" %}{% block content %}{{ note.body_text }}
 
-{{ note.author.directory_user.given_name|default:note.author.display_name }}, support informatique{% endblock %}
+{{ note.author.directory_user.given_name|default:note.author.display_name }}, support informatique{% if close_url %}
+
+Votre demande est réglée ? Clôturez-la vous-même : {{ close_url }}{% endif %}{% endblock %}

@@ -83,7 +83,9 @@ def change_status(
     resolution: str | None = None,
     resolution_kind: str = Ticket.ResolutionKind.TECHNICIEN,
     resolution_html: str = "",
+    notify: bool = True,
 ) -> Ticket:
+    """Applique une transition. `notify=False` : pas d'e-mail de résolution au demandeur."""
     old_status = ticket.status
     if new_status == old_status:
         return ticket
@@ -159,13 +161,14 @@ def change_status(
             ticket.resolution[:500],
             resolution_kind=ticket.resolution_kind,
         )
-        from helpdesk.mail.outbound import queue_email
+        if notify:
+            from helpdesk.mail.outbound import queue_email
 
-        queue_email(
-            ticket,
-            "resolution",
-            extra={"reopen_days": Settings.load().auto_close_business_days},
-        )
+            queue_email(
+                ticket,
+                "resolution",
+                extra={"reopen_days": Settings.load().auto_close_business_days},
+            )
 
     ticket_status_changed.send(
         sender=Ticket, ticket=ticket, old=old_status, new=new_status, actor=actor

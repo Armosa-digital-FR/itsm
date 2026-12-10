@@ -5,4 +5,5 @@
 {% if note_html %}<div style="margin:0 0 16px 0;white-space:pre-wrap;">{{ note_html|safe }}</div>
 {% else %}<div style="margin:0 0 16px 0;white-space:pre-wrap;">{{ note.body_text }}</div>{% endif %}
 <p style="margin:0;color:#1f454d;">{{ note.author.directory_user.given_name|default:note.author.display_name }}, support informatique</p>
+{% include "email/partials/close_button.html" %}
 {% endblock %}

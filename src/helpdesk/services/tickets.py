@@ -10,7 +10,8 @@ from datetime import date
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum, Value
+from django.db.models.functions import Concat
 from django.urls import reverse
 from django.utils import timezone
 
@@ -165,7 +166,17 @@ def create_from_email(
 ) -> Ticket:
     from helpdesk.mail.parsing import clean_subject
 
-    requester = find_requester(sender_email)
+    requester = sender = find_requester(sender_email)
+    requester_email = sender_email.lower()
+    # E-mail transféré à la boîte support : le demandeur est l'auteur du premier e-mail (FR-014j).
+    original = None
+    if channel == Ticket.Channel.EMAIL and related_ticket is None:
+        original = original_sender(subject, body_text)
+    if original is not None and original != sender:
+        requester = original
+        requester_email = (original.email or requester_email).lower()
+    else:
+        original = None
     ticket = Ticket(
         title=clean_subject(subject)[:255],
         description=body_text,
@@ -173,7 +184,7 @@ def create_from_email(
         channel=channel,
         mailbox=mailbox,
         requester=requester,
-        requester_email=sender_email.lower(),
+        requester_email=requester_email,
         subsidiary=requester.subsidiary if requester else None,
         site=requester.site if requester else None,
         related_ticket=related_ticket,
@@ -195,6 +206,15 @@ def create_from_email(
         sender=sender_email.lower(),
         related=related_ticket.reference if related_ticket else "",
     )
+    if original is not None:
+        record_event(
+            ticket,
+            TicketEvent.Kind.DEMANDEUR,
+            None,
+            str(sender) if sender else sender_email.lower(),
+            str(original),
+            forwarded_by=sender_email.lower(),
+        )
     if requester is not None or _sender_domain_is_internal(sender_email):
         outbound.queue_email(ticket, EmailMessage.Kind.ACCUSE_RECEPTION)
     ticket_created.send(sender=Ticket, ticket=ticket)
@@ -345,11 +365,54 @@ FORWARD_SUBJECT = re.compile(r"^\s*(?:(?:RE|AW)\s*:\s*)*(?:TR|FW|FWD|WG)\s*:", r
 EMAIL_IN_TEXT = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 
 
-def forwarded_requester(ticket: Ticket) -> DirectoryUser | None:
-    """Expéditeur d'origine d'un e-mail transféré (« De : Nom <adresse> »), s'il est connu.
+def _forward_sender(value: str) -> DirectoryUser | None:
+    """Personne active de l'annuaire derrière « Nom <adresse> », l'adresse seule ou le nom seul.
 
-    Cherché dans la description du ticket : par adresse, sinon par nom affiché (Outlook ne
-    montre que le nom pour un expéditeur interne). Rien si c'est déjà le demandeur.
+    Sans adresse (Outlook n'affiche que le nom d'un expéditeur interne), le nom doit être
+    unique : nom affiché, « Prénom Nom » ou « NOM Prénom ».
+    """
+    people = DirectoryUser.objects.filter(is_active=True)
+    email = EMAIL_IN_TEXT.search(value)
+    if email:
+        return people.filter(email__iexact=email.group(0)).first()
+    name = re.split(r"[<\[]", value)[0].strip().strip('"').strip()
+    if not name:
+        return None
+    matches = list(
+        people.annotate(
+            given_first=Concat("given_name", Value(" "), "surname"),
+            surname_first=Concat("surname", Value(" "), "given_name"),
+        )
+        .filter(
+            Q(display_name__iexact=name)
+            | Q(given_first__iexact=name)
+            | Q(surname_first__iexact=name)
+        )
+        .distinct()[:2]
+    )
+    return matches[0] if len(matches) == 1 else None
+
+
+def original_sender(subject: str, text: str) -> DirectoryUser | None:
+    """Expéditeur du premier e-mail d'un transfert (objet `TR:`, `Fwd:`…), s'il est connu.
+
+    Les en-têtes « De : » cités vont du plus récent au plus ancien : on part du dernier (le
+    premier e-mail de la conversation) et on remonte jusqu'à une personne de l'annuaire.
+    Rien hors transfert : un historique de réponses cité (`RE:`) ne change pas le demandeur.
+    """
+    if not FORWARD_SUBJECT.match(subject or "") or not text:
+        return None
+    for match in reversed(list(FORWARD_FROM.finditer(text))):
+        person = _forward_sender(match.group("value"))
+        if person is not None:
+            return person
+    return None
+
+
+def forwarded_requester(ticket: Ticket) -> DirectoryUser | None:
+    """Demandeur d'origine d'un e-mail transféré, s'il diffère du demandeur du ticket.
+
+    Sert aux tickets dont le demandeur n'a pas été repris à la création (FR-014i, FR-014j).
     """
     if ticket.channel == Ticket.Channel.APP or not ticket.description:
         return None
@@ -359,23 +422,20 @@ def forwarded_requester(ticket: Ticket) -> DirectoryUser | None:
         .values_list("subject", flat=True)
         .first()
     )
-    if not FORWARD_SUBJECT.match(first or ""):
-        return None  # seulement un transfert (TR:, Fwd:), pas un historique de réponses cité
-    match = FORWARD_FROM.search(ticket.description)
-    if not match:
-        return None
-    value = match.group("value")
-    people = DirectoryUser.objects.filter(is_active=True)
-    email = EMAIL_IN_TEXT.search(value)
-    if email:
-        person = people.filter(email__iexact=email.group(0)).first()
-    else:
-        name = value.split("<")[0].strip().strip('"')
-        matches = list(people.filter(display_name__iexact=name)[:2]) if name else []
-        person = matches[0] if len(matches) == 1 else None
+    person = original_sender(first or "", ticket.description)
     if person is None or person.pk == ticket.requester_id:
         return None
     return person
+
+
+def forwarded_by(ticket: Ticket) -> str:
+    """Qui a transféré l'e-mail quand le demandeur d'origine a été repris à la création."""
+    return (
+        ticket.events.filter(kind=TicketEvent.Kind.DEMANDEUR, data__has_key="forwarded_by")
+        .values_list("old_value", flat=True)
+        .first()
+        or ""
+    )
 
 
 @transaction.atomic

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Clôturer ma demande{% endblock %}
+{% block content %}
+<div class="login-shell">
+  <div class="card login-card">
+    <img src="{% static 'img/logo.svg' %}" alt="Armosa Digital">
+    <div class="eyebrow">Support informatique{% if ticket %} · Demande {{ ticket.reference }}{% endif %}</div>
+    {% if state == "confirm" %}
+      <h1>Clôturer ma demande</h1>
+      <p>« {{ ticket.title }} »</p>
+      <p class="muted">Confirmez que votre demande est résolue : elle sera fermée et le technicien en sera informé.</p>
+      <form method="post">{% csrf_token %}
+        <button class="btn btn-primary" type="submit">Oui, ma demande est résolue</button>
+      </form>
+      <p class="muted">Le problème persiste ? Répondez simplement à l'e-mail du support.</p>
+    {% elif state == "done" %}
+      <h1>Merci, votre demande est clôturée</h1>
+      <p>« {{ ticket.title }} »</p>
+      <p class="muted">Le support en est informé. Pour une nouvelle demande, écrivez au support.</p>
+    {% elif state == "closed" %}
+      <h1>Demande déjà clôturée</h1>
+      <p>« {{ ticket.title }} »</p>
+      <p class="muted">Pour signaler un nouveau problème, répondez à l'e-mail du support ou écrivez-lui : une nouvelle demande sera créée.</p>
+    {% else %}
+      <h1>Lien non valable</h1>
+      <p class="muted">Ce lien de clôture est incorrect ou a expiré. Pour clôturer votre demande, répondez simplement à l'e-mail du support.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
