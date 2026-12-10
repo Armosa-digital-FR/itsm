@@ -26,11 +26,19 @@ texte, `description_html` = corps HTML assaini, pièces jointes conservées (≤
 delà, la pièce est remplacée par une mention dans la description), demandeur = utilisateur
 d'annuaire dont l'e-mail correspond (insensible à la casse), filiale = filiale du demandeur.
 
+**E-mail transféré** (FR-014j, règle 7, canal `email`) : si l'objet commence par `TR:`, `Fwd:`,
+`FW:` ou `WG:` (éventuellement après des `RE:`), le demandeur est l'auteur du premier e-mail
+de la conversation : on parcourt les en-têtes « De : » / « From: » cités du dernier au premier
+et on retient la première personne active de l'annuaire (par adresse, sinon par nom unique).
+`requester_email`, filiale, site et accusé de réception suivent ce demandeur ; un événement
+`demandeur` (ancien = expéditeur, `data.forwarded_by` = adresse de l'expéditeur) est tracé.
+
 **Expéditeur inconnu** : ticket créé, `requester` vide, `requester_email` conservé, signalé
 « non identifié » dans la liste. Accusé envoyé seulement si le domaine de l'expéditeur figure
 dans `internal_domains`.
 
-**Destinataires en copie** : ignorés à la création (le demandeur est l'expéditeur). Une personne
+**Destinataires en copie** : ignorés à la création (le demandeur est l'expéditeur, ou l'auteur
+d'origine d'un e-mail transféré). Une personne
 mise en copie d'une réponse (FR-014h) qui répond à son tour est traitée par la règle 5 : sa
 réponse devient une note entrante du ticket, à son nom.
 

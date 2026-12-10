@@ -518,6 +518,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T173 Tests : `tests/integration/test_changer_demandeur.py`
 - [X] T174 [US1] Tri par en-tête de colonne : `core.sorting` (colonnes, `?tri=`, collation `fr-x-icu`), partiel `core/partials/sort_headers.html` ; liste des tickets (et export CSV) et liste du parc (FR-085)
 - [X] T175 Tests : `tests/integration/test_tri_colonnes.py`, `tests/e2e/test_tri_colonnes.py`
+- [X] T182 [US1] Demandeur d'un e-mail transféré = auteur du premier e-mail (`tickets.original_sender` dans `create_from_email`, événement `demandeur` avec `forwarded_by`, « Transféré par » sur la carte Demandeur) ; recherche par nom « Prénom Nom » / « NOM Prénom » (FR-014j)
+- [X] T183 Tests : `tests/integration/test_demandeur_transfert.py`
 
 ---
 

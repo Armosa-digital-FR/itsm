@@ -593,6 +593,7 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
         ),
         "requester_form": extra.pop("requester_form", None) or RequesterForm(),
         "forwarded_requester": svc.forwarded_requester(ticket),
+        "forwarded_by": svc.forwarded_by(ticket),
         "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
         "resolve_form": resolve_form
         or StatusForm(

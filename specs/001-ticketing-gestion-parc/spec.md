@@ -478,6 +478,14 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   cochée par défaut, ticket ouvert seulement). Pour un e-mail transféré (objet `TR:`, `Fwd:`…),
   l'expéditeur d'origine indiqué dans le transfert (« De : Nom <adresse> », ou le nom seul
   s'il est unique dans l'annuaire) est proposé en un clic.
+- **FR-014j**: Un ticket créé par un e-mail transféré à la boîte support (objet `TR:`, `Fwd:`…)
+  DOIT avoir pour demandeur l'auteur du premier e-mail de la conversation transférée, et non
+  le collègue qui l'a transféré : le dernier en-tête « De : » cité (adresse, ou nom unique dans
+  l'annuaire, « Prénom Nom » ou « NOM Prénom »), en remontant jusqu'à une personne active de
+  l'annuaire. L'entité, le site et l'accusé de réception suivent ce demandeur ; l'historique
+  et la carte « Demandeur » indiquent qui a transféré. Sans personne reconnue, le demandeur
+  reste l'expéditeur. Ne s'applique ni aux réponses (`RE:`), ni au canal agent, ni à la
+  réouverture d'un ticket fermé (règle 6).
 - **FR-014b**: L'e-mail est le seul canal côté demandeur : aucun portail demandeur n'est prévu
   dans cette version.
 - **FR-015**: Chaque ticket DOIT avoir un type : incident ou demande.

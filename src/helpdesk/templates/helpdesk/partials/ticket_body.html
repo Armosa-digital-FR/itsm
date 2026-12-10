@@ -248,6 +248,7 @@
           <dt>Mail</dt><dd>{% if ticket.requester %}{{ ticket.requester.email }}{% else %}{{ ticket.requester_email|default:"—" }}{% endif %}</dd>
           <dt>Entité</dt><dd>{{ ticket.subsidiary|default:"—" }}</dd>
           <dt>Site</dt><dd>{{ ticket.site|default:"—" }}</dd>
+          {% if forwarded_by %}<dt>Transféré par</dt><dd>{{ forwarded_by }}</dd>{% endif %}
         </dl>
         {% if forwarded_requester %}
         <div class="forward-hint">
