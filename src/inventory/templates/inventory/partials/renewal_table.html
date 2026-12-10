@@ -9,9 +9,9 @@
       <td><a href="{% url 'directory:person' r.person.entra_id %}#equipement-prevu">{{ r.person }}</a>{% if r.person.job_title %}<div class="muted">{{ r.person.job_title }}</div>{% endif %}</td>
       <td>{{ r.person.subsidiary|default:"—" }}<div class="muted">{{ r.person.site|default:"" }}{% if r.country %} · {{ r.country }}{% endif %}</div></td>
       <td>{{ r.profile|default:"—" }}</td>
-      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.pc %}</td>
+      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.pc %}{% for d in r.personal %}{% if d.type.name == "PC" %}<div class="muted"><a href="{% url 'inventory:equipment_detail' d.pk %}">{{ d.model|default:d.name }}</a> · personnel</div>{% endif %}{% endfor %}</td>
       <td><span class="tag tag-{{ r.pc.tone }}">{{ r.pc.label }}</span></td>
-      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.phone %}</td>
+      <td>{% include "inventory/partials/renewal_slot.html" with slot=r.phone %}{% for d in r.personal %}{% if d.type.name == "Téléphone" %}<div class="muted"><a href="{% url 'inventory:equipment_detail' d.pk %}">{{ d.model|default:d.name }}</a> · personnel</div>{% endif %}{% endfor %}</td>
       <td><span class="tag tag-{{ r.phone.tone }}">{{ r.phone.label }}</span></td>
       <td><span class="tag tag-{{ r.tone }}">{{ r.label }}</span></td>
     </tr>

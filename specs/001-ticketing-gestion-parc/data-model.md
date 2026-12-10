@@ -335,7 +335,7 @@ TeamViewer (R13).
 | `teamviewer_id` | texte | identifiant TeamViewer (9 à 10 chiffres, espaces ignorés) ; optionnel |
 | `purchase_date`, `warranty_end` | date | optionnels |
 | `intune_owner_type` | texte | propriété dans Intune (`company`, `personal`, `unknown`) ; lecture seule |
-| `ownership` | énum {`societe`, `personnel`} ou vide | saisie ITSM ; vide = selon Intune, sinon société (FR-066a) |
+| `ownership` | énum {`societe`, `personnel`} ou vide | saisie ITSM ; vide = société, `intune_owner_type` n'est pas repris (FR-066a) |
 | `renewal_from` | date | « date de mise en service » saisie ; vide = mise en service Intune (inscription), sinon date d'achat ; une saisie égale à cette date n'est pas enregistrée |
 | `for_sale` | booléen | « À vendre » : PC non rattaché seulement, remis à faux à la réaffectation (FR-066e) |
 | `purchase_price` | décimal | prix d'achat réel, facultatif |

@@ -531,6 +531,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T179 [US4] Import du fichier Excel : page administrateurs `inventory:renewal_import` (aperçu sans écriture, puis import journalisé et relançable), service `parc_import` (rapprochement par e-mail ou nom unique, numéro de série ou IMEI), décorateur `admin_required`, dépendances `openpyxl` et `defusedxml` ; procédure `deploy/render.md` §6 (FR-066d)
 - [X] T180 Tests : `tests/integration/test_parc_renouvellement.py`, `tests/integration/test_import_parc.py`, matrice des permissions (route réservée aux administrateurs)
 - [X] T181 [US4] Retours : onglet « Suivi des utilisateurs » en premier (lien « Parc »), formulaire d'équipement par sections, « date de mise en service » préremplie (mise en service Intune par défaut), cycle par profil PC et type de téléphone (fin du réglage global), statut « À vendre » pour les PC non rattachés (FR-066a, FR-066b, FR-066e) ; tests `tests/integration/test_parc_renouvellement.py`
+- [X] T186 [US4] Propriété Intune non reprise (téléphones société inscrits en « personnel ») : société sauf saisie « personnel » dans l'ITSM ; appareils personnels affichés dans le suivi des utilisateurs (FR-066a)
 
 ---
 
