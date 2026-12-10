@@ -21,7 +21,14 @@ from tests.factories import (
 
 pytestmark = pytest.mark.django_db
 
-PUBLIC = {"core:login", "core:dev_login", "core:access_denied", "core:logout", "core:healthz"}
+PUBLIC = {
+    "core:login",
+    "core:dev_login",
+    "core:access_denied",
+    "core:logout",
+    "core:healthz",
+    "helpdesk:requester_close",  # lien signé envoyé au demandeur (test_cloture_demandeur.py)
+}
 
 
 def app_routes():

@@ -554,6 +554,14 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   (FR-072) supprime les images et ne conserve que le texte masqué.
 - **FR-033**: Un ticket résolu DOIT passer automatiquement à « fermé » après 5 jours ouvrés sans
   contestation du demandeur ; une réponse du demandeur avant ce délai le rouvre.
+- **FR-033a**: Les réponses du technicien au demandeur et les rappels DOIVENT comporter un bouton
+  « Ma demande est résolue ». Il ouvre, sans connexion, une page de confirmation (lien signé
+  propre au ticket, valable 6 mois ; l'ouverture seule ne change rien, car les antivirus de
+  messagerie ouvrent les liens). À la confirmation, le ticket est fermé sans délai de
+  contestation : un ticket ouvert passe à « résolu » (type « confirmée par le demandeur »,
+  résolution = dernière réponse du support, sans e-mail de résolution) puis à « fermé » ; un
+  ticket déjà résolu est fermé. Le technicien affecté est prévenu par e-mail ; l'historique
+  trace la clôture par le demandeur.
 - **FR-034**: Le système DOIT envoyer un rappel au demandeur lorsqu'un ticket est « en attente
   de réponse » depuis 2 jours ouvrés, jusqu'à 3 rappels ; après le 3e rappel sans réponse, le
   ticket passe à « résolu » avec la résolution « sans réponse du demandeur ». Ces valeurs DOIVENT

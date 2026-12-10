@@ -149,7 +149,7 @@ Unicité (`technician`, `tool`). Supprimée automatiquement quand le technicien 
 | `last_reminder_at` | date-heure | |
 | `resolution` | texte | obligatoire pour `resolu` (FR-032) |
 | `resolution_html` | texte | HTML assaini de la résolution avec ses images (FR-032a) ; vide pour une résolution automatique ou après anonymisation |
-| `resolution_kind` | énum {`technicien`, `sans_reponse`} | |
+| `resolution_kind` | énum {`technicien`, `sans_reponse`, `demandeur`} | `demandeur` : clôture confirmée par le demandeur (FR-033a) |
 | `resolved_at`, `closed_at` | date-heure | |
 | `resolution_business_minutes` | entier | délai de résolution en minutes ouvrées (création → résolution, FR-037a) ; effacé à la réouverture |
 | `treatment_seconds` | entier ≥ 0 | temps de traitement cumulé en secondes ouvrées des périodes closes au statut « Pris en compte » (FR-035c) |
@@ -183,6 +183,7 @@ Unicité (`technician`, `tool`). Supprimée automatiquement quand le technicien 
 | `attente_reponse` | `resolu` | système, 2 jours ouvrés après le 3e rappel | `resolution_kind = sans_reponse` ; e-mail de résolution |
 | `resolu` | `pris_en_compte` | réponse du demandeur dans les 5 jours ouvrés, ou technicien | `resolved_at` effacé |
 | `resolu` | `ferme` | système (5 jours ouvrés) ou technicien | `closed_at` |
+| tout statut ouvert, `resolu` | `resolu` puis `ferme` | demandeur (bouton des e-mails, FR-033a) | `resolution_kind = demandeur` si le ticket était ouvert, résolution = dernière réponse du support ; pas d'e-mail de résolution ; alerte au technicien affecté |
 | `ferme` | — | état final | une réponse crée un nouveau ticket lié (`related_ticket`) |
 
 Toute autre transition est refusée. Une réponse du demandeur reçue en `cree`, `pris_en_compte`
@@ -282,7 +283,7 @@ auteur (événement `temps`).
 | `ticket` | → Ticket | |
 | `at` | date-heure | |
 | `actor` | → Account | vide = système |
-| `kind` | énum {`creation`, `statut`, `priorite`, `categorie`, `type`, `outil`, `affectation`, `filiale`, `site`, `demandeur`, `note`, `temps`, `resolution`, `equipement`, `rappel`, `alerte_delai`, `prise_en_main`, `fusion_reponse`} | |
+| `kind` | énum {`creation`, `statut`, `priorite`, `categorie`, `type`, `outil`, `affectation`, `filiale`, `site`, `demandeur`, `note`, `temps`, `resolution`, `equipement`, `rappel`, `alerte_delai`, `prise_en_main`, `fusion_reponse`, `cloture_demandeur`} | |
 | `old_value`, `new_value` | texte | libellés lisibles |
 | `data` | JSON | détails complémentaires |
 

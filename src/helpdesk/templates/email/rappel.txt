@@ -5,4 +5,6 @@ Rappel {{ extra.rank }}/{{ extra.total }} : pour avancer sur votre demande « {{
 Dernier message du support :
 {{ extra.last_note }}
 {% endif %}
-Sans réponse de votre part, la demande sera considérée comme résolue le {{ extra.auto_resolve_at|date:"l j F Y" }}.{% endblock %}
+Sans réponse de votre part, la demande sera considérée comme résolue le {{ extra.auto_resolve_at|date:"l j F Y" }}.{% if close_url %}
+
+Votre demande est réglée ? Clôturez-la vous-même : {{ close_url }}{% endif %}{% endblock %}

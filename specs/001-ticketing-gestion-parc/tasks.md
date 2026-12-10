@@ -520,6 +520,8 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T175 Tests : `tests/integration/test_tri_colonnes.py`, `tests/e2e/test_tri_colonnes.py`
 - [X] T182 [US1] Demandeur d'un e-mail transféré = auteur du premier e-mail (`tickets.original_sender` dans `create_from_email`, événement `demandeur` avec `forwarded_by`, « Transféré par » sur la carte Demandeur) ; recherche par nom « Prénom Nom » / « NOM Prénom » (FR-014j)
 - [X] T183 Tests : `tests/integration/test_demandeur_transfert.py`
+- [X] T184 [US1] Clôture par le demandeur : `services/closure.py` (lien signé, `close_by_requester`), route publique `helpdesk:requester_close`, bouton dans `note_externe` et `rappel`, alerte au technicien affecté, type de résolution « confirmée par le demandeur », événement `cloture_demandeur` (FR-033a)
+- [X] T185 Tests : `tests/integration/test_cloture_demandeur.py`
 
 ---
 

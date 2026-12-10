@@ -99,7 +99,7 @@
 
       {% if ticket.resolution and ticket.status == "resolu" or ticket.resolution and ticket.status == "ferme" %}
       <section aria-labelledby="resolution-title">
-        <h2 class="section-title" id="resolution-title">Résolution{% if ticket.resolution_kind == "sans_reponse" %} · sans réponse du demandeur{% endif %}</h2>
+        <h2 class="section-title" id="resolution-title">Résolution{% if ticket.resolution_kind == "sans_reponse" %} · sans réponse du demandeur{% elif ticket.resolution_kind == "demandeur" %} · confirmée par le demandeur{% endif %}</h2>
         {% if ticket.resolution_html %}<div class="note-body html rich-html">{{ ticket.resolution_html|rich_html }}</div>
         {% else %}<div class="note-body">{{ ticket.resolution }}</div>{% endif %}
       </section>

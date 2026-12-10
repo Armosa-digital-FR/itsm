@@ -54,8 +54,8 @@ aux espaces et aux apostrophes typographiques ; signature vide = désactivé). L
 | `kind` | Déclencheur | Destinataire | Contenu minimal |
 |---|---|---|---|
 | `accuse_reception` | création d'un ticket (e-mail ou application) ; changement de demandeur si le technicien le demande (FR-014i) | demandeur | numéro, titre, rappel « répondez à cet e-mail pour compléter votre demande » |
-| `note_externe` | note externe d'un technicien | demandeur, + copie choisie par le technicien (FR-014h, `cc_addresses`, ≤ 10, sans le demandeur ni les boîtes support) | texte de la note, prénom du technicien, pièces jointes de la note |
-| `rappel` | tâche de rappel (FR-034) | demandeur | rang du rappel (1/3…), dernière note externe, date de résolution automatique prévue |
+| `note_externe` | note externe d'un technicien | demandeur, + copie choisie par le technicien (FR-014h, `cc_addresses`, ≤ 10, sans le demandeur ni les boîtes support) | texte de la note, prénom du technicien, pièces jointes de la note ; bouton « Ma demande est résolue » si le ticket est ouvert (FR-033a) |
+| `rappel` | tâche de rappel (FR-034) | demandeur | rang du rappel (1/3…), dernière note externe, date de résolution automatique prévue ; bouton « Ma demande est résolue » (FR-033a) |
 | `resolution` | passage à `resolu` (technicien ou automatique) | demandeur | résolution ; « répondez sous 5 jours ouvrés si le problème persiste » |
 
 Aucun autre événement (prise en compte, en attente, fermeture, réaffectation, changement de
@@ -68,6 +68,7 @@ priorité) n'envoie d'e-mail au demandeur. Un test automatisé vérifie que l'en
 |---|---|---|
 | `alerte_technicien` | dépassement d'échéance de prise en compte (une fois par ticket) | assigné, sinon `email` du groupe, sinon membres du groupe, sinon administrateurs |
 | `alerte_technicien` | ticket affecté à un technicien par quelqu'un d'autre ou par la règle automatique (FR-024a) ; réaffectation en masse = un récapitulatif | technicien affecté |
+| `alerte_technicien` | demandeur qui clôture sa demande depuis le bouton des e-mails (FR-033a) | technicien affecté (rien si aucun) |
 | `alerte_technicien` | utilisateur désactivé ayant encore des équipements ou tickets ouverts | administrateurs |
 | `alerte_technicien` | 3 échecs consécutifs d'une synchronisation ou relève | administrateurs |
 | `alerte_technicien` | licences expirant sous 30 jours ou en dépassement (récapitulatif hebdomadaire) | administrateurs |
