@@ -589,3 +589,18 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--tiber); }
 .form-grid .field { margin-bottom: var(--space-3); min-width: 0; }
 .form-grid .help { font-size: 13px; }
 .field-check { justify-content: flex-end; }
+
+/* ---------- Retour en haut de page (fiche ticket) ---------- */
+
+.back-to-top { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 15;
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--tiber); border-radius: 0; background: var(--tiber); color: var(--white);
+  font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(5, 35, 47, 0.25); }
+.back-to-top:hover { background: var(--armosa); border-color: var(--armosa); }
+.back-to-top:focus-visible { outline: 2px solid var(--armosa); outline-offset: 2px; }
+.back-to-top[hidden] { display: none; }
+@media (max-width: 960px) {
+  .back-to-top { right: var(--space-3); bottom: var(--space-3); padding: 0 12px; }
+  .back-to-top span { display: none; }
+}

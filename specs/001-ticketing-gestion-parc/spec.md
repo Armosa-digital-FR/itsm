@@ -790,6 +790,10 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   textes sont triés à la française (accents et casse ignorés) ; la priorité va de haute à
   basse, le statut suit le cycle de vie. Le tri est conservé dans l'URL, par les filtres, les
   onglets, la pagination et l'export CSV.
+- **FR-086**: La fiche ticket DOIT proposer, dès que la page a défilé d'environ un écran, un
+  bouton « Haut de page » fixe en bas à droite (icône seule sur petit écran) qui remonte en
+  haut de la fiche ; le défilement est instantané si l'utilisateur a demandé à réduire les
+  animations.
 
 **Identité visuelle**
 
