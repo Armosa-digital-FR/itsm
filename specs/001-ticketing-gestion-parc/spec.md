@@ -794,6 +794,11 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   bouton « Haut de page » fixe en bas à droite (icône seule sur petit écran) qui remonte en
   haut de la fiche ; le défilement est instantané si l'utilisateur a demandé à réduire les
   animations.
+- **FR-087**: Un retour arrière vers une page de l'ITSM (liste de tickets ou du parc, filtrée
+  ou non) DOIT afficher son état à jour (affectation, statut…), sans recharger à la main : les
+  pages d'un utilisateur connecté ne sont pas conservées par le navigateur (`Cache-Control:
+  no-store, private`), HTMX ne garde pas de copie d'historique, et une page restaurée de la
+  mémoire du navigateur est rechargée.
 
 **Identité visuelle**
 

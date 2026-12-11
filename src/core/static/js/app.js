@@ -932,3 +932,9 @@ document.addEventListener("focusout", function (event) {
     if (main) { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
   });
 })();
+
+// Retour arrière : une page restaurée depuis la mémoire du navigateur est rechargée, pour
+// afficher l'état à jour (affectation, statut…) et non la copie d'avant la navigation.
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted) window.location.reload();
+});
