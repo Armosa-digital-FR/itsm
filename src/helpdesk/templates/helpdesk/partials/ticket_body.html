@@ -359,6 +359,14 @@
           <dt>Résolu</dt><dd>{{ ticket.resolved_at|date:"d/m/Y H:i"|default:"—" }}</dd>
           <dt>Fermé</dt><dd>{{ ticket.closed_at|date:"d/m/Y H:i"|default:"—" }}</dd>
         </dl>
+        {% if ticket.is_open %}
+        <details{% if deadline_form.errors %} open{% endif %}><summary>Modifier l'échéance</summary>
+          <form hx-post="{% url 'helpdesk:ticket_deadline' ticket.number %}" method="post" action="{% url 'helpdesk:ticket_deadline' ticket.number %}">{% csrf_token %}
+            <div class="field"><label for="{{ deadline_form.ack_due_at.id_for_label }}">{{ deadline_form.ack_due_at.label }}</label>{{ deadline_form.ack_due_at }}</div>
+            <button class="btn btn-small btn-white" type="submit">Enregistrer</button>
+          </form>
+        </details>
+        {% endif %}
       </section>
 
       <details class="danger-zone">

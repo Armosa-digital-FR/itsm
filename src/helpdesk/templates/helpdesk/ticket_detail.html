@@ -2,4 +2,9 @@
 {% block title %}{{ ticket.reference }} {{ ticket.title }}{% endblock %}
 {% block content %}
 {% include "helpdesk/partials/ticket_body.html" %}
+{# Hors de #ticket : n'est pas remplacé par les échanges HTMX de la fiche. #}
+<button type="button" class="back-to-top" data-back-to-top hidden title="Remonter en haut de la page">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5l-7 7m7-7l7 7M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+  <span>Haut de page</span>
+</button>
 {% endblock %}

@@ -284,7 +284,7 @@ auteur (événement `temps`).
 | `ticket` | → Ticket | |
 | `at` | date-heure | |
 | `actor` | → Account | vide = système |
-| `kind` | énum {`creation`, `statut`, `priorite`, `categorie`, `type`, `outil`, `affectation`, `filiale`, `site`, `demandeur`, `note`, `temps`, `resolution`, `equipement`, `rappel`, `alerte_delai`, `prise_en_main`, `fusion_reponse`, `cloture_demandeur`} | |
+| `kind` | énum {`creation`, `statut`, `priorite`, `categorie`, `type`, `outil`, `affectation`, `filiale`, `site`, `demandeur`, `note`, `temps`, `resolution`, `equipement`, `rappel`, `alerte_delai`, `prise_en_main`, `fusion_reponse`, `cloture_demandeur`, `echeance`} | |
 | `old_value`, `new_value` | texte | libellés lisibles |
 | `data` | JSON | détails complémentaires |
 

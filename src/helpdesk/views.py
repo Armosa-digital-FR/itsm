@@ -31,6 +31,7 @@ from .forms import (
     BulkAssignForm,
     CatalogSelectForm,
     CategoryQuickForm,
+    DeadlineForm,
     EquipmentLinkForm,
     KnowledgeSearchForm,
     NoteForm,
@@ -592,6 +593,8 @@ def detail_context(request, ticket: Ticket, **extra) -> dict:
             }
         ),
         "requester_form": extra.pop("requester_form", None) or RequesterForm(),
+        "deadline_form": extra.pop("deadline_form", None)
+        or DeadlineForm(initial={"ack_due_at": ticket.ack_due_at}),
         "forwarded_requester": svc.forwarded_requester(ticket),
         "forwarded_by": svc.forwarded_by(ticket),
         "note_form": extra.pop("note_form", None) or NoteForm(initial={"cc": _last_cc(ticket)}),
@@ -754,6 +757,25 @@ def ticket_requester(request, number: int):
     if acknowledge and ticket.status in Ticket.OPEN_STATUSES:
         text += " L'accusé de réception lui est envoyé."
     return _done(request, ticket, text)
+
+
+@technician_required
+@require_POST
+def ticket_deadline(request, number: int):
+    """Modifie l'échéance de prise en compte (FR-037a)."""
+    ticket = _get_ticket(number)
+    if not ticket.is_open:
+        return _error(request, ticket, "Ticket fermé ou résolu : l'échéance ne se modifie plus.")
+    form = DeadlineForm(request.POST)
+    if not form.is_valid():
+        errors = [e for errs in form.errors.values() for e in errs]
+        return _error(request, ticket, ValidationError(errors), deadline_form=form)
+    value = form.cleaned_data["ack_due_at"]
+    if not sla.set_ack_due(ticket, request.user, value):
+        return _done(request, ticket, "")
+    return _done(
+        request, ticket, f"Échéance modifiée : {timezone.localtime(value):%d/%m/%Y %H:%M}."
+    )
 
 
 @technician_required

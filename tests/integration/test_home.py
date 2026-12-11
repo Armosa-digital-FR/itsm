@@ -49,7 +49,7 @@ def test_prochaines_echeances_colonnes(technician_client):
     late = TicketFactory(title="En retard", ack_due_at=now - timedelta(minutes=5))
     soon = TicketFactory(title="À venir", ack_due_at=now + timedelta(hours=2))
     content = technician_client.get("/").content.decode()
-    block = content.split("Prochaines échéances à traiter")[1].split("</table>")[0]
+    block = content.split("Derniers tickets reçus à traiter")[1].split("</table>")[0]
     headers = "<th>N°</th><th>Demande</th><th>Priorité</th><th>Échéance</th><th>Créé le</th>"
     assert headers in block
 
@@ -68,3 +68,11 @@ def test_prochaines_echeances_colonnes(technician_client):
 def test_connexion_redirige_vers_l_accueil(technician_client):
     response = technician_client.get("/connexion/")
     assert response.status_code == 302 and response["Location"] == "/"
+
+
+def test_derniers_tickets_recus_en_premier(technician_client):
+    now = timezone.now()
+    old = TicketFactory(title="Ancien", created_at=now - timedelta(days=3), ack_due_at=now)
+    new = TicketFactory(title="Récent", created_at=now - timedelta(minutes=5), ack_due_at=now)
+    upcoming = technician_client.get("/").context["blocks"][0]["context"]["upcoming"]
+    assert [t.pk for t in upcoming] == [new.pk, old.pk]

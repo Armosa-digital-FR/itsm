@@ -33,6 +33,31 @@ def compute_ack_due(ticket: Ticket, conf: Settings | None = None, cal=None) -> N
     ticket.save(update_fields=["ack_due_at", "ack_breached", "breach_alerted_at", "updated_at"])
 
 
+@transaction.atomic
+def set_ack_due(ticket: Ticket, actor, value) -> bool:
+    """Échéance saisie par un technicien (FR-037a) ; faux si elle ne change pas.
+
+    Le dépassement est recalculé : avant la prise en compte, une échéance future efface le
+    dépassement et réarme l'alerte ; après, il compare la prise en compte à la nouvelle date.
+    Un changement de priorité ultérieur recalcule l'échéance (FR-037).
+    """
+    if ticket.ack_due_at == value:
+        return False
+    old = f"{timezone.localtime(ticket.ack_due_at):%d/%m/%Y %H:%M}" if ticket.ack_due_at else ""
+    ticket.ack_due_at = value
+    if ticket.acknowledged_at is not None:
+        ticket.ack_breached = ticket.acknowledged_at > value
+    else:
+        ticket.ack_breached = value <= timezone.now()
+        if not ticket.ack_breached:
+            ticket.breach_alerted_at = None
+    ticket.save(update_fields=["ack_due_at", "ack_breached", "breach_alerted_at", "updated_at"])
+    record_event(
+        ticket, TicketEvent.Kind.ECHEANCE, actor, old, f"{timezone.localtime(value):%d/%m/%Y %H:%M}"
+    )
+    return True
+
+
 @receiver(ticket_created, dispatch_uid="helpdesk_sla_on_create")
 def on_created(sender, ticket, **kwargs):
     compute_ack_due(ticket)

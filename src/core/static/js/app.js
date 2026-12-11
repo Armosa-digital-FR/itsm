@@ -914,3 +914,27 @@ document.addEventListener("focusout", function (event) {
   var timer = setInterval(poll, EVERY + Math.floor(Math.random() * 3000));
   poll();
 })();
+
+// Bouton « Haut de page » : visible après un défilement d'un écran environ.
+(function () {
+  function backToTop() { return document.querySelector("[data-back-to-top]"); }
+  function toggle() {
+    var button = backToTop();
+    if (button) button.hidden = window.scrollY < Math.max(400, window.innerHeight * 0.8);
+  }
+  window.addEventListener("scroll", toggle, { passive: true });
+  document.addEventListener("DOMContentLoaded", toggle);
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("[data-back-to-top]")) return;
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    var main = document.getElementById("contenu");
+    if (main) { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
+  });
+})();
+
+// Retour arrière : une page restaurée depuis la mémoire du navigateur est rechargée, pour
+// afficher l'état à jour (affectation, statut…) et non la copie d'avant la navigation.
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted) window.location.reload();
+});

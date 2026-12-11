@@ -615,6 +615,11 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 - **FR-037**: Le système DOIT permettre de définir un délai cible de prise en compte par
   priorité, en heures ouvrées : haute 1 h, normale 4 h, basse 1 jour ouvré (valeurs
   paramétrables), signaler les tickets en dépassement et alerter le technicien ou le groupe affecté.
+- **FR-037a**: Le technicien DOIT pouvoir modifier l'échéance de prise en compte d'un ticket
+  ouvert (date et heure, carte « Dates »). Le dépassement est recalculé : avant la prise en
+  compte, une échéance future l'efface et réarme l'alerte ; après, il compare la date de prise
+  en compte à la nouvelle échéance. La modification est tracée dans l'historique. Un
+  changement de priorité ultérieur recalcule l'échéance.
 - **FR-037a**: Le système DOIT calculer le délai de résolution de chaque ticket (de la création
   à la résolution, en heures ouvrées), le recalculer si le ticket est rouvert puis résolu à
   nouveau, et l'afficher sur la fiche, dans l'onglet « Traités », dans l'export et en moyenne
@@ -763,7 +768,8 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 
 - **FR-081**: Après connexion, le technicien DOIT arriver sur une page d'accueil présentant une
   section de tableau de bord par module (tickets ; parc à partir de US4) : indicateurs clés
-  cliquables vers les listes filtrées et listes courtes (prochaines échéances, mes tickets).
+  cliquables vers les listes filtrées et listes courtes (derniers tickets reçus à traiter, du
+  plus récent au plus ancien ; mes tickets).
 - **FR-082**: La liste des tickets DOIT séparer les tickets « À traiter » (créés), « En cours »
   (pris en compte, en attente de réponse, en attente) et « Traités » (résolus, fermés), avec un
   onglet « Tous » ; chaque onglet affiche son nombre de tickets selon les filtres actifs.
@@ -784,6 +790,15 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   textes sont triés à la française (accents et casse ignorés) ; la priorité va de haute à
   basse, le statut suit le cycle de vie. Le tri est conservé dans l'URL, par les filtres, les
   onglets, la pagination et l'export CSV.
+- **FR-086**: La fiche ticket DOIT proposer, dès que la page a défilé d'environ un écran, un
+  bouton « Haut de page » fixe en bas à droite (icône seule sur petit écran) qui remonte en
+  haut de la fiche ; le défilement est instantané si l'utilisateur a demandé à réduire les
+  animations.
+- **FR-087**: Un retour arrière vers une page de l'ITSM (liste de tickets ou du parc, filtrée
+  ou non) DOIT afficher son état à jour (affectation, statut…), sans recharger à la main : les
+  pages d'un utilisateur connecté ne sont pas conservées par le navigateur (`Cache-Control:
+  no-store, private`), HTMX ne garde pas de copie d'historique, et une page restaurée de la
+  mémoire du navigateur est rechargée.
 
 **Identité visuelle**
 

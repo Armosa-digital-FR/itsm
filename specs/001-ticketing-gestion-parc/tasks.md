@@ -532,6 +532,10 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T180 Tests : `tests/integration/test_parc_renouvellement.py`, `tests/integration/test_import_parc.py`, matrice des permissions (route réservée aux administrateurs)
 - [X] T181 [US4] Retours : onglet « Suivi des utilisateurs » en premier (lien « Parc »), formulaire d'équipement par sections, « date de mise en service » préremplie (mise en service Intune par défaut), cycle par profil PC et type de téléphone (fin du réglage global), statut « À vendre » pour les PC non rattachés (FR-066a, FR-066b, FR-066e) ; tests `tests/integration/test_parc_renouvellement.py`
 - [X] T186 [US4] Propriété Intune non reprise (téléphones société inscrits en « personnel ») : société sauf saisie « personnel » dans l'ITSM ; appareils personnels affichés dans le suivi des utilisateurs (FR-066a)
+- [X] T187 [US1] Accueil : derniers tickets reçus à traiter en premier (FR-081) ; échéance de prise en compte modifiable sur le ticket (`sla.set_ack_due`, route `helpdesk:ticket_deadline`, événement `echeance`) (FR-037a)
+- [X] T188 Tests : `tests/integration/test_echeance.py`, `tests/integration/test_home.py`
+- [X] T189 [US1] Bouton « Haut de page » sur la fiche ticket (`ticket_detail.html`, `app.js`, `.back-to-top`) (FR-086) ; test `tests/e2e/test_haut_de_page.py`
+- [X] T190 Retour arrière à jour : `core.middleware.NoStoreForAuthenticatedPages`, `historyCacheSize: 0` et `refreshOnHistoryMiss` (HTMX), rechargement au `pageshow` restauré (FR-087) ; tests `tests/integration/test_core_views.py`, `tests/e2e/test_retour_liste.py`
 
 ---
 
