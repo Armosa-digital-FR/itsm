@@ -448,6 +448,20 @@ class KnowledgeSearchForm(ITSMForm):
 DATETIME = forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})
 
 
+class DeadlineForm(forms.Form):
+    """Échéance de prise en compte saisie sur le ticket (FR-037a)."""
+
+    ack_due_at = forms.DateTimeField(
+        label="Nouvelle échéance",
+        widget=DATETIME,
+        input_formats=["%Y-%m-%dT%H:%M"],
+        error_messages={
+            "required": "Indiquez la nouvelle échéance.",
+            "invalid": "Date et heure invalides.",
+        },
+    )
+
+
 class RemoteSessionForm(forms.Form):
     """Déclaration d'une intervention TeamViewer réalisée (US7)."""
 

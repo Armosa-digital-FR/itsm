@@ -36,7 +36,7 @@ def tickets_dashboard(request) -> dict:
     upcoming = list(
         Ticket.objects.filter(status=S.CREE)
         .select_related("requester", "subsidiary", "site")
-        .order_by("ack_due_at", "created_at")[:5]
+        .order_by("-created_at")[:5]  # les derniers reçus en premier
     )
     for ticket in upcoming:  # dépassé dès l'échéance, sans attendre le contrôle périodique
         ticket.overdue = ticket.ack_breached or bool(ticket.ack_due_at and ticket.ack_due_at <= now)

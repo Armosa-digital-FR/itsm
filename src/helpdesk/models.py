@@ -547,6 +547,7 @@ class TicketEvent(models.Model):
         PRISE_EN_MAIN = "prise_en_main", "Prise en main à distance"
         FUSION_REPONSE = "fusion_reponse", "Réponse rattachée"
         CLOTURE_DEMANDEUR = "cloture_demandeur", "Clôture par le demandeur"
+        ECHEANCE = "echeance", "Échéance"
 
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="events")
     at = models.DateTimeField("date", default=timezone.now, db_index=True)
