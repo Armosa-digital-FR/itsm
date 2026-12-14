@@ -780,10 +780,18 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   reçu par e-mail ou par l'agent (pas d'un ticket saisi dans l'application) : un son et une
   notification système (référence, titre, demandeur ; un clic ouvre le ticket ; au-delà de trois
   tickets, une notification unique avec le total renvoie vers « À traiter »). Le navigateur
-  interroge le serveur toutes les 30 s, un seul onglet à la fois ; un bouton « Alertes » de
-  l'en-tête coupe ou rétablit les alertes (préférence propre au navigateur) et demande
-  l'autorisation des notifications. Après plus de 5 minutes sans relevé, les tickets arrivés
-  entre-temps ne sont pas rejoués.
+  interroge le serveur toutes les 30 s, un seul onglet à la fois ; un interrupteur du centre de
+  notifications (FR-084a) coupe ou rétablit les alertes (préférence propre au navigateur) et
+  demande l'autorisation des notifications. Après plus de 5 minutes sans relevé, les tickets
+  arrivés entre-temps ne sont pas rejoués.
+- **FR-084a**: Le bouton « Notifications » de l'en-tête DOIT ouvrir un centre de notifications
+  pour retrouver une alerte entendue : les 15 derniers tickets reçus par e-mail ou par l'agent,
+  du plus récent au plus ancien (référence, titre, demandeur, heure de réception, canal, statut,
+  technicien affecté ; un clic ouvre le ticket), un lien vers « À traiter » et l'interrupteur des
+  alertes. Une pastille indique le nombre de tickets non lus, propre à chaque technicien et
+  limité aux 7 derniers jours ; ouvrir le panneau marque comme lus les tickets affichés, qui
+  restent signalés « nouveau » jusqu'à sa fermeture. La pastille suit les relevés (FR-084) et se
+  met à jour dans tous les onglets ouverts ; Échap ou un clic ailleurs ferme le panneau.
 - **FR-085**: Les listes des tickets et du parc DOIVENT pouvoir être triées par un clic sur
   l'en-tête d'une colonne : premier clic ascendant, second descendant ; la colonne triée et le
   sens sont signalés (flèche, `aria-sort`). Les valeurs vides restent en fin de liste ; les

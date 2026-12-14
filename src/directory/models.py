@@ -145,6 +145,11 @@ class Account(AbstractBaseUser):
         verbose_name="rôles",
     )
     is_active = models.BooleanField("actif", default=True)
+    notifications_seen_pk = models.PositiveBigIntegerField(
+        "dernier ticket vu dans les notifications",
+        default=0,
+        help_text="Centre de notifications : les tickets reçus après celui-ci sont non lus.",
+    )
 
     objects = AccountManager()
 

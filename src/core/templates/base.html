@@ -24,7 +24,20 @@
     </nav>
     <div class="site-user">
       {% if mentions_unread is not None %}<a class="site-mentions" href="{% url 'helpdesk:mentions' %}"{% if request.resolver_match.url_name == "mentions" %} aria-current="page"{% endif %}>Mentions{% if mentions_unread %} <span class="count" aria-label="{{ mentions_unread }} non lue{{ mentions_unread|pluralize }}">{{ mentions_unread }}</span>{% endif %}</a>{% endif %}
-      {% if mentions_unread is not None %}<button type="button" class="site-alerts" data-alerts-url="{% url 'helpdesk:ticket_alerts' %}" aria-pressed="true" hidden>Alertes</button>{% endif %}
+      {% if mentions_unread is not None %}
+      <div class="site-notifs" data-notifs data-alerts-url="{% url 'helpdesk:ticket_alerts' %}" data-panel-url="{% url 'helpdesk:notifications' %}" data-seen-url="{% url 'helpdesk:notifications_seen' %}">
+        <button type="button" class="site-alerts" data-notifs-toggle aria-expanded="false" aria-controls="notif-panel" data-sound="on">Notifications <span class="count" data-notifs-count{% if not notifications_unread %} hidden{% endif %}>{% if notifications_unread > 99 %}99+{% else %}{{ notifications_unread }}{% endif %}</span><span class="visually-hidden" data-notifs-count-label>{% if notifications_unread %}, {{ notifications_unread }} non lue{{ notifications_unread|pluralize }}{% endif %}</span></button>
+        <section class="notif-panel" id="notif-panel" aria-labelledby="notif-panel-title" hidden>
+          <header class="notif-head">
+            <h2 id="notif-panel-title">Tickets reçus</h2>
+            <label class="notif-switch"><input type="checkbox" data-alerts-switch checked> Son et notification Windows</label>
+          </header>
+          <p class="notif-permission" data-alerts-permission hidden>Windows n'affiche pas encore les notifications de l'ITSM. <button type="button" class="btn-link" data-alerts-allow>Autoriser</button></p>
+          <div class="notif-body" data-notifs-list aria-live="polite"><p class="notif-empty">Chargement…</p></div>
+          <footer class="notif-foot"><a href="{% url 'helpdesk:ticket_list' %}?onglet=a_traiter">Voir les tickets à traiter</a></footer>
+        </section>
+      </div>
+      {% endif %}
       <span>{{ user.display_name }}</span>
       <form method="post" action="{% url 'core:logout' %}">{% csrf_token %}
         <button class="btn-link" type="submit">Se déconnecter</button>

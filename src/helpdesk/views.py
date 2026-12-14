@@ -55,7 +55,18 @@ from .models import (
     TicketNote,
     TimeEntry,
 )
-from .services import catalog, closure, knowledge, lifecycle, mentions, remote, sla, stats, timers
+from .services import (
+    catalog,
+    closure,
+    knowledge,
+    lifecycle,
+    mentions,
+    notifications,
+    remote,
+    sla,
+    stats,
+    timers,
+)
 from .services import remote_image as remote_image_service
 from .services import tickets as svc
 
@@ -917,7 +928,6 @@ def attachment_download(request, pk: int):
     )
 
 
-ALERT_CHANNELS = [Ticket.Channel.EMAIL, Ticket.Channel.AGENT]
 ALERT_LIMIT = 3
 
 
@@ -932,8 +942,15 @@ def ticket_alerts(request):
     try:
         after = int(request.GET["apres"])
     except (KeyError, ValueError):
-        return JsonResponse({"last": last, "count": 0, "tickets": []})
-    fresh = Ticket.objects.filter(pk__gt=after, pk__lte=last, channel__in=ALERT_CHANNELS)
+        return JsonResponse(
+            {
+                "last": last,
+                "count": 0,
+                "tickets": [],
+                "unread": notifications.unread_count(request.user),
+            }
+        )
+    fresh = notifications.received().filter(pk__gt=after, pk__lte=last)
     tickets = [
         {
             "reference": t.reference,
@@ -949,8 +966,32 @@ def ticket_alerts(request):
             "count": fresh.count() if len(tickets) == ALERT_LIMIT else len(tickets),
             "tickets": tickets,
             "list_url": reverse("helpdesk:ticket_list") + "?onglet=a_traiter",
+            "unread": notifications.unread_count(request.user),
         }
     )
+
+
+@technician_required
+def notification_panel(request):
+    """Contenu du centre de notifications (FR-084a), chargé à l'ouverture du panneau."""
+    items = notifications.recent_for(request.user)
+    return render(
+        request,
+        "helpdesk/partials/notifications.html",
+        {"items": items, "today": timezone.localdate()},
+    )
+
+
+@technician_required
+@require_POST
+def notifications_seen(request):
+    """Le panneau a été ouvert : les tickets affichés (jusqu'à `jusqu_a`) sont lus."""
+    try:
+        up_to = int(request.POST["jusqu_a"])
+    except (KeyError, ValueError):
+        return JsonResponse({"error": "jusqu_a manquant"}, status=400)
+    notifications.mark_seen(request.user, up_to)
+    return JsonResponse({"unread": notifications.unread_count(request.user)})
 
 
 # --- Suivi des délais et du temps (US3) ------------------------------------------
