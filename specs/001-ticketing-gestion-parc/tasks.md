@@ -536,6 +536,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T188 Tests : `tests/integration/test_echeance.py`, `tests/integration/test_home.py`
 - [X] T189 [US1] Bouton « Haut de page » sur la fiche ticket (`ticket_detail.html`, `app.js`, `.back-to-top`) (FR-086) ; test `tests/e2e/test_haut_de_page.py`
 - [X] T190 Retour arrière à jour : `core.middleware.NoStoreForAuthenticatedPages`, `historyCacheSize: 0` et `refreshOnHistoryMiss` (HTMX), rechargement au `pageshow` restauré (FR-087) ; tests `tests/integration/test_core_views.py`, `tests/e2e/test_retour_liste.py`
+- [X] T191 [US1] Centre de notifications de l'en-tête : `helpdesk.services.notifications`, `Account.notifications_seen_pk`, routes `/notifications/` et `/notifications/lues/`, panneau et pastille (`base.html`, `app.js`, `.notif-panel`) (FR-084a) ; tests `tests/integration/test_notifications.py`, `tests/e2e/test_ticket_alerts.py`
 
 ---
 

@@ -59,6 +59,7 @@ modifiables dans l'ITSM.
 | `directory_user` | → DirectoryUser | un pour un, rattaché par l'`oid` du jeton OIDC |
 | `roles` | ensemble {`technicien`, `administrateur`} | recopié de la revendication `roles` à chaque connexion |
 | `is_active` | booléen | faux si l'utilisateur d'annuaire est inactif ou n'a plus de rôle |
+| `notifications_seen_pk` | entier, défaut 0 | dernier ticket vu dans le centre de notifications (FR-084a) ; ne décroît jamais |
 | `last_login` | date-heure | |
 
 Un « technicien » est un compte ayant le rôle `technicien` ou `administrateur`.

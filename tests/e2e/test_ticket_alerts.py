@@ -1,4 +1,4 @@
-"""Alertes de nouveaux tickets dans le navigateur (FR-084) : notification, bouton « Alertes »."""
+"""Alertes de nouveaux tickets (FR-084) et centre de notifications de l'en-tête (FR-084a)."""
 
 import pytest
 from playwright.sync_api import expect
@@ -29,8 +29,8 @@ def test_notification_a_l_arrivee_d_un_ticket(logged_page):
     page.add_init_script(FAKE_NOTIFICATION)
     page.clock.install()
     page.goto(f"{page.base_url}/tickets/")
-    button = page.get_by_role("button", name="Alertes")
-    expect(button).to_have_attribute("aria-pressed", "true")
+    button = page.get_by_role("button", name="Notifications")
+    expect(button).to_have_attribute("data-sound", "on")
     page.wait_for_function("localStorage.getItem('itsm.alertes.dernier') !== null")
 
     TicketFactory(title="Saisi à la main", channel=Ticket.Channel.APP)
@@ -40,10 +40,47 @@ def test_notification_a_l_arrivee_d_un_ticket(logged_page):
     assert notes(page) == [
         {"title": f"{ticket.reference} · Imprimante en panne", "body": f"De {ticket.requester}"}
     ]
+    expect(button.locator("[data-notifs-count]")).to_have_text("1")
 
-    button.click()  # coupe les alertes
-    expect(button).to_have_attribute("aria-pressed", "false")
+    button.click()  # le centre de notifications porte l'interrupteur
+    switch = page.get_by_label("Son et notification Windows")
+    switch.uncheck()
+    expect(button).to_have_attribute("data-sound", "off")
     last = TicketFactory(title="VPN", channel=Ticket.Channel.AGENT)
     page.clock.run_for(35_000)
     page.wait_for_function(f"localStorage.getItem('itsm.alertes.dernier') === '{last.pk}'")
     assert len(notes(page)) == 1
+
+
+def test_centre_de_notifications(logged_page):
+    page = logged_page
+    page.add_init_script(FAKE_NOTIFICATION)
+    old = TicketFactory(title="Écran noir")
+    page.goto(f"{page.base_url}/")
+    page.evaluate(
+        "fetch('/notifications/lues/', {method: 'POST', body: new URLSearchParams("
+        f"{{jusqu_a: '{old.pk}'}}), headers: {{'X-CSRFToken': richCsrf()}}}})"
+    )
+    TicketFactory(title="Saisi à la main", channel=Ticket.Channel.APP)
+    fresh = TicketFactory(title="Imprimante en panne")
+    page.reload()
+    button = page.get_by_role("button", name="Notifications")
+    expect(button.locator("[data-notifs-count]")).to_have_text("1")
+
+    button.click()
+    panel = page.get_by_role("region", name="Tickets reçus")
+    expect(panel).to_be_visible()
+    items = panel.locator(".notif-list li")
+    expect(items).to_have_count(2)
+    expect(items.first).to_have_class("is-unread")
+    expect(items.first).to_contain_text(f"{fresh.reference} Imprimante en panne")
+    expect(items.nth(1)).not_to_have_class("is-unread")
+    expect(button.locator("[data-notifs-count]")).to_be_hidden()  # ouvert = lu
+
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+    expect(button).to_be_focused()
+    button.click()
+    expect(panel.locator(".is-unread")).to_have_count(0)
+    panel.get_by_role("link", name=f"{old.reference} Écran noir").click()
+    expect(page).to_have_url(f"{page.base_url}/tickets/{old.number}/")

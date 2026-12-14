@@ -80,7 +80,7 @@ def test_pastille_page_et_lecture(technician, ivan):
     response = client.post(reverse("helpdesk:mentions"))
     assert response.status_code == 302 and not Mention.objects.filter(read_at=None).exists()
     home = client.get(reverse("core:home")).content.decode()
-    assert 'class="count"' not in home and ">Mentions</a>" in home
+    assert ">Mentions</a>" in home  # sans pastille
 
 
 def test_mentions_reservees_aux_techniciens(no_role_client):

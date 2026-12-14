@@ -1,0 +1,15 @@
+{% load helpdesk_tags %}{% if items %}
+<ul class="notif-list" data-notif-last="{{ items.0.pk }}">
+  {% for t in items %}
+  <li{% if t.is_unread %} class="is-unread"{% endif %}>
+    <a href="{% url 'helpdesk:ticket_detail' t.number %}">
+      <span class="notif-title">{% if t.is_unread %}<span class="visually-hidden">Nouveau : </span>{% endif %}<span class="notif-ref">{{ t.reference }}</span> {{ t.title }}</span>
+      <span class="notif-meta">{% if t.requester or t.requester_email %}De {{ t.requester|default:t.requester_email }} · {% endif %}{% if t.created_at|date:"Y-m-d" == today|date:"Y-m-d" %}aujourd'hui {{ t.created_at|time:"H:i" }}{% else %}{{ t.created_at|date:"d/m H:i" }}{% endif %} · {% if t.channel == "agent" %}agent{% else %}e-mail{% endif %}</span>
+      <span class="notif-state">{% status_tag t %} <span>{% if t.assignee %}{{ t.assignee.display_name }}{% else %}Non affecté{% endif %}</span></span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="notif-empty">Aucun ticket reçu par e-mail ou par l'agent pour l'instant.</p>
+{% endif %}

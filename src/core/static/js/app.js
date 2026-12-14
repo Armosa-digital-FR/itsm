@@ -805,15 +805,27 @@ document.addEventListener("focusout", function (event) {
 });
 
 // Alertes de nouveaux tickets (FR-084) : son + notification système pour chaque ticket reçu par
-// e-mail ou par l'agent. Un seul onglet interroge le serveur à la fois (verrou en localStorage) ;
-// le bouton « Alertes » de l'en-tête coupe ou rétablit les alertes, et autorise les notifications.
+// e-mail ou par l'agent. Un seul onglet interroge le serveur à la fois (verrou en localStorage).
+// Centre de notifications (FR-084a) : le bouton « Notifications » de l'en-tête ouvre la liste des
+// derniers tickets reçus (non lus en tête, pastille partagée entre onglets) et porte
+// l'interrupteur qui coupe ou rétablit les alertes et autorise les notifications Windows.
 (function () {
-  var button = document.querySelector("[data-alerts-url]");
-  if (!button) return;
-  var URL_ALERTS = button.getAttribute("data-alerts-url");
+  var root = document.querySelector("[data-notifs]");
+  if (!root) return;
+  var button = root.querySelector("[data-notifs-toggle]");
+  var panel = root.querySelector(".notif-panel");
+  var list = root.querySelector("[data-notifs-list]");
+  var toggle = root.querySelector("[data-alerts-switch]");
+  var permission = root.querySelector("[data-alerts-permission]");
+  var badge = root.querySelector("[data-notifs-count]");
+  var badgeLabel = root.querySelector("[data-notifs-count-label]");
+  var URL_ALERTS = root.getAttribute("data-alerts-url");
+  var URL_PANEL = root.getAttribute("data-panel-url");
+  var URL_SEEN = root.getAttribute("data-seen-url");
   var EVERY = 30000;
   var STALE = 5 * 60000; // au-delà, on repart du dernier ticket sans rejouer l'arriéré
-  var KEY = { on: "itsm.alertes", last: "itsm.alertes.dernier", poll: "itsm.alertes.releve" };
+  var KEY = { on: "itsm.alertes", last: "itsm.alertes.dernier", poll: "itsm.alertes.releve",
+              unread: "itsm.alertes.nonlus" };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } },
@@ -826,13 +838,28 @@ document.addEventListener("focusout", function (event) {
 
   function render() {
     var on = enabled();
-    button.hidden = false;
-    button.setAttribute("aria-pressed", on ? "true" : "false");
-    button.classList.toggle("is-pending", pending());
-    button.title = !on ? "Alertes coupées : cliquez pour les rétablir"
-      : pending() ? "Cliquez pour autoriser les notifications Windows"
-      : "Son et notification à chaque nouveau ticket reçu par e-mail ou par l'agent. Cliquez pour couper.";
+    button.setAttribute("data-sound", !on ? "off" : pending() ? "pending" : "on");
+    button.title = !on ? "Alertes coupées. Cliquez pour voir les derniers tickets reçus."
+      : pending() ? "Notifications Windows à autoriser. Cliquez pour voir les derniers tickets reçus."
+      : "Derniers tickets reçus par e-mail ou par l'agent.";
+    toggle.checked = on;
+    permission.hidden = !pending();
   }
+
+  function showUnread(count) {
+    count = Math.max(0, Number(count) || 0);
+    badge.hidden = count === 0;
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badgeLabel.textContent = count ? ", " + count + " non lue" + (count > 1 ? "s" : "") : "";
+  }
+  function setUnread(count) {
+    showUnread(count);
+    store.set(KEY.unread, String(count)); // les autres onglets suivent (événement storage)
+  }
+  window.addEventListener("storage", function (event) {
+    if (event.key === KEY.unread) showUnread(event.newValue);
+    if (event.key === KEY.on) render();
+  });
 
   // Les navigateurs n'autorisent le son qu'après une interaction avec la page.
   function unlock() {
@@ -895,19 +922,71 @@ document.addEventListener("focusout", function (event) {
       return response.json();
     }).then(function (data) {
       store.set(KEY.last, String(data.last));
-      if (fresh && data.tickets.length && enabled()) announce(data);
+      if (typeof data.unread === "number") setUnread(data.unread);
+      if (fresh && data.tickets.length) {
+        if (enabled()) announce(data);
+        if (!panel.hidden) load(); // le panneau ouvert se met à jour
+      }
     }).catch(function (error) {
       if (error.message === "session") clearInterval(timer); // le réseau, lui, peut revenir
     });
   }
 
+  // Panneau : chargé à chaque ouverture ; les tickets affichés sont alors marqués comme lus
+  // (ils restent signalés « nouveau » tant que le panneau est ouvert).
+  function load() {
+    return fetch(URL_PANEL, { credentials: "same-origin" }).then(function (response) {
+      if (!response.ok) throw new Error();
+      return response.text();
+    }).then(function (html) {
+      list.innerHTML = html;
+      var shown = list.querySelector("[data-notif-last]");
+      if (!shown || !list.querySelector(".is-unread")) return;
+      var body = new FormData();
+      body.append("jusqu_a", shown.getAttribute("data-notif-last"));
+      return fetch(URL_SEEN, { method: "POST", body: body, credentials: "same-origin",
+                               headers: { "X-CSRFToken": richCsrf() } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) { if (data) setUnread(data.unread); });
+    }).catch(function () {
+      list.innerHTML = '<p class="notif-empty">Impossible de charger les notifications. Réessayez dans un instant.</p>';
+    });
+  }
+
+  function open() {
+    panel.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    render();
+    load();
+  }
+  function close(refocus) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (refocus) button.focus();
+  }
+
   button.addEventListener("click", function () {
-    if (!pending()) store.set(KEY.on, enabled() ? "off" : "on");
-    if (enabled()) {
+    if (panel.hidden) open(); else close(false);
+  });
+  document.addEventListener("click", function (event) {
+    if (!root.contains(event.target)) close(false);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !panel.hidden) close(true);
+  });
+
+  toggle.addEventListener("change", function () {
+    store.set(KEY.on, toggle.checked ? "on" : "off");
+    if (toggle.checked) {
       unlock().then(chime); // son de test
       if (pending()) Notification.requestPermission().then(render);
     }
     render();
+  });
+  root.querySelector("[data-alerts-allow]").addEventListener("click", function () {
+    unlock().then(chime);
+    Notification.requestPermission().then(render);
   });
 
   render();

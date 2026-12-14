@@ -14,7 +14,7 @@ URL = reverse("helpdesk:ticket_alerts")
 def test_sans_curseur_donne_le_point_de_depart(technician_client):
     ticket = TicketFactory()
     data = technician_client.get(URL).json()
-    assert data == {"last": ticket.pk, "count": 0, "tickets": []}
+    assert data == {"last": ticket.pk, "count": 0, "tickets": [], "unread": 1}
 
 
 def test_base_vide(technician_client):
@@ -71,3 +71,4 @@ def test_sans_role_refuse(no_role_client):
 def test_bouton_dans_l_en_tete(technician_client):
     content = technician_client.get(reverse("helpdesk:ticket_list")).content.decode()
     assert f'data-alerts-url="{URL}"' in content
+    assert "Notifications" in content and 'aria-controls="notif-panel"' in content
