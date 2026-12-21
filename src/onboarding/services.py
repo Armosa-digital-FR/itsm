@@ -118,18 +118,26 @@ def refresh_completion(movement: Movement) -> None:
 
 @transaction.atomic
 def declare(form, actor) -> Movement:
+    from .alerts import on_declared
+
     movement = form.save(commit=False)
     movement.created_by = actor
     movement.save()
     form.save_m2m()
     sync_steps(movement)
+    on_declared(movement)  # techniciens prévenus (FR-098)
     return movement
 
 
 @transaction.atomic
 def update(form) -> Movement:
+    from .models import MovementAlert
+
+    date_changed = "effective_date" in form.changed_data
     movement = form.save()
     sync_steps(movement)
+    if date_changed:  # nouvelle date : le rappel ou la fin de contrat sera de nouveau signalé
+        movement.alerts.exclude(kind=MovementAlert.Kind.DECLARATION).delete()
     return movement
 
 

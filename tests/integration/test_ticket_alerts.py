@@ -14,7 +14,14 @@ URL = reverse("helpdesk:ticket_alerts")
 def test_sans_curseur_donne_le_point_de_depart(technician_client):
     ticket = TicketFactory()
     data = technician_client.get(URL).json()
-    assert data == {"last": ticket.pk, "count": 0, "tickets": [], "unread": 1}
+    assert data == {
+        "last": ticket.pk,
+        "dossiers_last": 0,
+        "count": 0,
+        "tickets": [],
+        "dossiers": [],
+        "unread": 1,
+    }
 
 
 def test_base_vide(technician_client):

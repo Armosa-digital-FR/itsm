@@ -219,3 +219,34 @@ class Step(models.Model):
     @property
     def is_custom(self) -> bool:
         return self.key.startswith("perso-")
+
+
+class MovementAlert(models.Model):
+    """Alerte envoyée aux techniciens pour un dossier (FR-098) : une seule par type et dossier.
+
+    `sent` est faux pour une alerte seulement notée (ex. départ déclaré après la fin du
+    contrat : la déclaration suffit, pas de second e-mail).
+    """
+
+    class Kind(models.TextChoices):
+        DECLARATION = "declaration", "Dossier déclaré"
+        FIN_CONTRAT = "fin_contrat", "Fin du contrat : départ à traiter"
+        RAPPEL_ARRIVEE = "rappel_arrivee", "Arrivée proche"
+
+    movement = models.ForeignKey(
+        Movement, on_delete=models.CASCADE, related_name="alerts", verbose_name="dossier"
+    )
+    kind = models.CharField("type", max_length=20, choices=Kind.choices)
+    sent = models.BooleanField("envoyée", default=True)
+    created_at = models.DateTimeField("le", default=timezone.now)
+
+    class Meta:
+        verbose_name = "alerte"
+        verbose_name_plural = "alertes"
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["movement", "kind"], name="movement_alert_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.movement.reference} · {self.get_kind_display()}"

@@ -84,3 +84,27 @@ def test_centre_de_notifications(logged_page):
     expect(panel.locator(".is-unread")).to_have_count(0)
     panel.get_by_role("link", name=f"{old.reference} Écran noir").click()
     expect(page).to_have_url(f"{page.base_url}/tickets/{old.number}/")
+
+
+def test_notification_d_une_arrivee_a_gerer(logged_page):
+    """FR-098 : une arrivée déclarée par les RH sonne comme un nouveau ticket."""
+    from onboarding.alerts import raise_alert
+    from onboarding.models import MovementAlert
+    from tests.factories import ArrivalFactory
+
+    page = logged_page
+    page.add_init_script(FAKE_NOTIFICATION)
+    page.clock.install()
+    page.goto(f"{page.base_url}/tickets/")
+    page.wait_for_function("localStorage.getItem('itsm.alertes.dossiers') !== null")
+
+    movement = ArrivalFactory(given_name="Léa", surname="Arrive")
+    raise_alert(movement, MovementAlert.Kind.DECLARATION)
+    page.clock.run_for(35_000)
+    page.wait_for_function("window.__notes.length > 0")
+    assert notes(page) == [
+        {
+            "title": f"Arrivée à préparer : Léa Arrive le {movement.effective_date:%d/%m/%Y}",
+            "body": movement.reference,
+        }
+    ]

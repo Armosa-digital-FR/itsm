@@ -933,23 +933,31 @@ ALERT_LIMIT = 3
 
 @technician_required
 def ticket_alerts(request):
-    """Nouveaux tickets reçus par e-mail ou par l'agent (FR-084), interrogé par chaque page.
+    """Nouveaux tickets reçus par e-mail ou par l'agent (FR-084) et alertes d'arrivées et de
+    départs (FR-098), interrogé par chaque page.
 
-    `apres` est le dernier identifiant déjà vu par le navigateur ; sans lui, la réponse donne
-    seulement le point de départ (aucune alerte pour les tickets déjà là).
+    `apres` et `dossiers_apres` sont les derniers identifiants déjà vus par le navigateur ;
+    sans eux, la réponse donne seulement le point de départ (aucune alerte pour l'existant).
     """
+    from onboarding import alerts as onboarding_alerts
+
     last = Ticket.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    movements_last = onboarding_alerts.last_alert_pk()
+    base = {
+        "last": last,
+        "dossiers_last": movements_last,
+        "unread": notifications.unread_count(request.user),
+    }
+    try:
+        movements_after = int(request.GET["dossiers_apres"])
+    except (KeyError, ValueError):
+        movements = []
+    else:  # arrivées et départs à gérer (FR-098)
+        movements = onboarding_alerts.for_browser(request.user, movements_after, movements_last)
     try:
         after = int(request.GET["apres"])
     except (KeyError, ValueError):
-        return JsonResponse(
-            {
-                "last": last,
-                "count": 0,
-                "tickets": [],
-                "unread": notifications.unread_count(request.user),
-            }
-        )
+        return JsonResponse({**base, "count": 0, "tickets": [], "dossiers": movements})
     fresh = notifications.received().filter(pk__gt=after, pk__lte=last)
     tickets = [
         {
@@ -962,11 +970,11 @@ def ticket_alerts(request):
     ]
     return JsonResponse(
         {
-            "last": last,
+            **base,
             "count": fresh.count() if len(tickets) == ALERT_LIMIT else len(tickets),
             "tickets": tickets,
+            "dossiers": movements,
             "list_url": reverse("helpdesk:ticket_list") + "?onglet=a_traiter",
-            "unread": notifications.unread_count(request.user),
         }
     )
 

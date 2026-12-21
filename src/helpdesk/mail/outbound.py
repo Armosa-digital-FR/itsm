@@ -139,15 +139,24 @@ def email_html(html: str) -> str:
 
 
 def send_technician_alert(
-    recipients: list[str], subject: str, body: str, ticket: Ticket | None = None
+    recipients: list[str],
+    subject: str,
+    body: str,
+    ticket: Ticket | None = None,
+    link: tuple[str, str] | None = None,
 ) -> EmailMessage | None:
-    """Alerte aux techniciens ou administrateurs (jamais au demandeur)."""
+    """Alerte aux techniciens ou administrateurs (jamais au demandeur).
+
+    `link` : (libellé, chemin) d'une page de l'ITSM autre qu'un ticket, ex. un dossier
+    d'arrivée ou de départ."""
     recipients = sorted({r for r in recipients if r})
     if not recipients:
         logger.warning("alerte sans destinataire", extra={"subject": subject})
         return None
     mailbox = (ticket.mailbox if ticket else "") or default_mailbox()
     context = _context(ticket=ticket, subject=subject, body=body)
+    if link:
+        context["link"] = {"label": link[0], "url": settings.ITSM_BASE_URL.rstrip("/") + link[1]}
     message = EmailMessage.objects.create(
         direction=EmailMessage.Direction.SORTANT,
         kind=EmailMessage.Kind.ALERTE_TECHNICIEN,

@@ -436,6 +436,12 @@ utilisent la même table avec une référence vers la licence.
 `movement`, `key` (unique par dossier : `t<modèle>`, `t<modèle>:l<licence>`,
 `t<modèle>:e<équipement>`, `perso-…`), `template`, `label`, `order`, `done_at`, `done_by`.
 
+### Alerte (`MovementAlert`)
+
+`movement`, `kind` ∈ {`declaration`, `fin_contrat`, `rappel_arrivee`} (unique par dossier),
+`sent` (faux : notée sans envoi, ex. départ déclaré après sa fin), `created_at`. Changer la
+date d'un dossier efface ses alertes d'échéance, qui repartiront à la nouvelle date (FR-098).
+
 ---
 
 ## Module `core` — paramètres, calendrier, audit
@@ -453,6 +459,7 @@ utilisent la même table avec une référence vers la licence.
 | `support_mailboxes` | liste | FR-010 |
 | `internal_domains` | liste | accusé de réception des inconnus (R10) |
 | `licence_expiry_warning_days` | 30 | FR-064 |
+| `onboarding_reminder_business_days` | 3 | FR-098 (rappel avant une arrivée, jours ouvrés) |
 
 ### Jour de fermeture (`ClosureDay`)
 

@@ -870,6 +870,14 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   l'échéance tombe dans les 14 jours (ou est dépassée) et, dans le centre de notifications
   (FR-084a), les dossiers déclarés par quelqu'un d'autre, non lus jusqu'à l'ouverture du
   panneau.
+- **FR-098**: Les techniciens DOIVENT être prévenus, par e-mail depuis la boîte support et
+  par le son et la notification Windows de l'ITSM (FR-084, même interrupteur) : à la
+  déclaration d'un dossier (tous les techniciens actifs, sauf le déclarant ; résumé et lien) ;
+  le jour de la fin du contrat d'un départ ; et, pour une arrivée dont la checklist n'est pas
+  terminée, un nombre de jours ouvrés paramétrable (3 par défaut) avant l'entrée en fonction.
+  Ces deux derniers rappels vont au technicien du dossier, ou à tous s'il n'est pas affecté.
+  Chaque alerte n'est envoyée qu'une fois par dossier ; un dossier déclaré déjà à échéance
+  n'en reçoit qu'une ; changer la date relance le rappel. Les RH ne reçoivent aucun e-mail.
 - **FR-097**: La liste des dossiers DOIT proposer les onglets « En cours », « Terminés » et
   « Annulés », un filtre arrivées/départs, et pour chaque dossier : type, personne, société et
   site, date, état, avancement de la checklist et technicien.

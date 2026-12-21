@@ -14,6 +14,7 @@ périodiques sont verrouillées (une seule instance à la fois).
 | `helpdesk.check_ack_deadlines` | toutes les 5 min | FR-037, US3-1 | marque `ack_breached` ; alerte une fois par ticket |
 | `helpdesk.send_reminders` | toutes les heures, en heures ouvrées | FR-034, US3-2, US3-3 | rappels et résolution automatique « sans réponse » |
 | `helpdesk.auto_close` | toutes les heures | FR-033 | `resolu` → `ferme` après 5 jours ouvrés |
+| `onboarding.due_alerts` | toutes les heures (:07), en heures ouvrées | FR-098 | alerte « départ à traiter » le jour de la fin du contrat, « arrivée proche » N jours ouvrés avant l'entrée en fonction si la checklist n'est pas terminée ; une fois par dossier |
 | `inventory.licence_digest` | lundi 08:00 | FR-064 | récapitulatif des licences à échéance ou en dépassement |
 | `core.gdpr_retention` | chaque jour à 03:00 | FR-072, constitution III | anonymisation des tickets fermés depuis plus de 3 ans, des utilisateurs inactifs depuis plus de 3 ans non référencés ; purge de l'audit de plus de 3 ans |
 

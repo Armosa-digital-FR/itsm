@@ -545,6 +545,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T194 [US8] Écrans : liste (onglets, filtre), formulaires d'arrivée et de départ, fiche avec checklist HTMX, affectation, modification, annulation ; section d'accueil (FR-091, FR-092, FR-096, FR-097)
 - [X] T195 [US8] Centre de notifications : dossiers déclarés par d'autres (`Account.onboarding_seen_pk`) (FR-096)
 - [X] T196 Tests : `tests/integration/test_arrivees_departs.py`, matrice des permissions (rôle RH), `tests/e2e/test_arrivees_departs.py`
+- [X] T197 [US8] Alertes aux techniciens : `onboarding.alerts` (`MovementAlert`, e-mail `alerte_technicien` avec lien vers le dossier), tâche `onboarding.due_alerts`, `Settings.onboarding_reminder_business_days`, notifications Windows via `/tickets/alertes/?dossiers_apres=` (FR-098) ; tests `tests/integration/test_alertes_arrivees_departs.py`, `tests/e2e/test_ticket_alerts.py`
 
 ---
 
