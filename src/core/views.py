@@ -14,12 +14,14 @@ from django.views.decorators.http import require_http_methods
 from directory.models import Account, SyncRun
 
 from . import dashboard
-from .auth import technician_required
+from .auth import onboarding_required
 
 
-@technician_required
+@onboarding_required
 def home(request):
-    """Accueil : tableaux de bord des modules (tickets, parc…)."""
+    """Accueil : tableaux de bord des modules (tickets, parc…) ; les RH vont à leur onglet."""
+    if not request.user.is_technician:
+        return redirect("onboarding:list")
     blocks = [
         {"section": section, "context": section.context(request)}
         for section in dashboard.ordered_sections()
@@ -28,7 +30,7 @@ def home(request):
 
 
 def login_page(request):
-    if request.user.is_authenticated and request.user.is_technician:
+    if request.user.is_authenticated and request.user.can_use_onboarding:
         return redirect(request.GET.get("next") or "core:home")
     return render(
         request,

@@ -39,7 +39,7 @@ PEOPLE = [
     ("Eden", "Laurent", "Armosa Pest Control", "Lyon", "Commercial", "Commercial", []),
     ("Morgan", "Lefebvre", "Armosa Élevage", "Rennes", "Production", "Chef d'équipe", []),
     ("Robin", "Michel", "Armosa Pest Control", "Lyon", "Direction", "Directeur de filiale", []),
-    ("Maël", "Garcia", "Armosa Élevage", "Paris", "RH", "Chargé RH", []),
+    ("Maël", "Garcia", "Armosa Élevage", "Paris", "RH", "Chargé RH", ["rh"]),
     ("Lenny", "David", "Armosa Élevage", "Rennes", "Comptabilité", "Assistant comptable", []),
     ("Jules", "Bertrand", "Armosa Pest Control", "Lyon", "Technique", "Technicien terrain", []),
     ("Inès", "Roux", "Armosa Élevage", "Paris", "Achats", "Acheteuse", []),

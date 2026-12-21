@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{% if movement %}Modifier {{ movement.reference }}{% elif is_arrival %}Déclarer une arrivée{% else %}Déclarer un départ{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Arrivées et départs{% if movement %} · {{ movement.reference }}{% endif %}</div>
+    <h1>{% if movement %}Modifier le dossier{% elif is_arrival %}Déclarer une arrivée{% else %}Déclarer un départ{% endif %}</h1></div>
+</div>
+<form method="post" class="grid-2" novalidate>{% csrf_token %}
+  <div class="card">
+    {% if form.errors %}<div class="form-error" role="alert">Le formulaire contient des erreurs : corrigez les champs signalés.</div>{% endif %}
+    {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    {% if is_arrival %}
+      <h2 class="form-section">Le nouvel employé</h2>
+      <div class="form-grid">
+        {% include "onboarding/partials/field.html" with field=form.given_name %}
+        {% include "onboarding/partials/field.html" with field=form.surname %}
+        {% include "onboarding/partials/field.html" with field=form.job_title %}
+        {% include "onboarding/partials/field.html" with field=form.department %}
+        {% include "onboarding/partials/field.html" with field=form.subsidiary %}
+        {% include "onboarding/partials/field.html" with field=form.site %}
+        {% include "onboarding/partials/field.html" with field=form.effective_date %}
+      </div>
+      <datalist id="departements">{% for d in departments %}<option value="{{ d }}">{% endfor %}</datalist>
+      <div class="field">
+        <span class="field-label">N+1 <span class="required" aria-hidden="true">*</span></span>
+        {% include "directory/partials/person_picker.html" with field=form.manager selected=selected_person target="manager" label="Rechercher le N+1" %}
+        {% if form.manager.errors %}<ul class="errorlist">{% for e in form.manager.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <h2 class="form-section">Matériel</h2>
+      {% for field in form %}{% if field.name == "needs_laptop" or field.name == "needs_screen" or field.name == "needs_phone" %}
+      <fieldset class="field yes-no">
+        <legend>{{ field.label }} <span class="required" aria-hidden="true">*</span></legend>
+        <div class="radio-row">{% for radio in field %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+        {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </fieldset>
+      {% endif %}{% endfor %}
+      <h2 class="form-section">Accès <span class="muted">(facultatif)</span></h2>
+      <fieldset class="field">
+        <legend>Licences</legend>
+        <div class="check-list">{% for box in form.licences %}<label>{{ box.tag }} {{ box.choice_label }}</label>{% empty %}<p class="muted">Aucune licence dans le parc.</p>{% endfor %}</div>
+      </fieldset>
+      <div class="form-grid">
+        {% include "onboarding/partials/field.html" with field=form.chorus_id %}
+        {% include "onboarding/partials/field.html" with field=form.x3_id %}
+        {% include "onboarding/partials/field.html" with field=form.personal_phone %}
+        {% include "onboarding/partials/field.html" with field=form.personal_email %}
+      </div>
+    {% else %}
+      <div class="field">
+        <span class="field-label">Employé qui part <span class="required" aria-hidden="true">*</span></span>
+        {% include "directory/partials/person_picker.html" with field=form.employee selected=selected_person target="employee" label="Rechercher l'employé" %}
+        {% if form.employee.errors %}<ul class="errorlist">{% for e in form.employee.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% include "onboarding/partials/field.html" with field=form.effective_date %}
+    {% endif %}
+    {% include "onboarding/partials/field.html" with field=form.comments %}
+    <button class="btn btn-primary" type="submit">{% if movement %}Enregistrer{% elif is_arrival %}Déclarer l'arrivée{% else %}Déclarer le départ{% endif %}</button>
+    <a class="btn" href="{% if movement %}{% url 'onboarding:detail' movement.pk %}{% else %}{% url 'onboarding:list' %}{% endif %}">Annuler</a>
+  </div>
+  <aside class="band">
+    <h2>À savoir</h2>
+    {% if is_arrival %}
+    <p class="muted">Les champs marqués d'un astérisque sont obligatoires. Une fois l'arrivée déclarée, les techniciens reçoivent une checklist (compte, licences, matériel…) à terminer pour la date d'entrée en fonction.</p>
+    {% else %}
+    <p class="muted">Le matériel à récupérer et les licences à retirer sont repris du parc. Les techniciens voient le dossier tout de suite, mais n'interviennent qu'à partir de la date de fin du contrat ; l'échéance est le lendemain.</p>
+    {% endif %}
+  </aside>
+</form>
+{% endblock %}

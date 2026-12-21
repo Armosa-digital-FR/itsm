@@ -538,6 +538,14 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T190 Retour arrière à jour : `core.middleware.NoStoreForAuthenticatedPages`, `historyCacheSize: 0` et `refreshOnHistoryMiss` (HTMX), rechargement au `pageshow` restauré (FR-087) ; tests `tests/integration/test_core_views.py`, `tests/e2e/test_retour_liste.py`
 - [X] T191 [US1] Centre de notifications de l'en-tête : `helpdesk.services.notifications`, `Account.notifications_seen_pk`, routes `/notifications/` et `/notifications/lues/`, panneau et pastille (`base.html`, `app.js`, `.notif-panel`) (FR-084a) ; tests `tests/integration/test_notifications.py`, `tests/e2e/test_ticket_alerts.py`
 
+### Arrivées et départs d'employés (US8, 2026-12-21)
+
+- [X] T192 [US8] Rôle RH : `Account.ROLE_HR`, rôle Entra `ITSM.RH`, décorateur `onboarding_required`, accueil et navigation des RH, recherche de personnes ouverte aux RH ; `docs/configuration-entra.md` (FR-090)
+- [X] T193 [US8] Application `onboarding` : `Movement`, `StepTemplate` (modèle par défaut en migration, admin), `Step` ; service de checklist (`expected_steps`, `sync_steps`, avancement, verrou du départ) (FR-093 à FR-095)
+- [X] T194 [US8] Écrans : liste (onglets, filtre), formulaires d'arrivée et de départ, fiche avec checklist HTMX, affectation, modification, annulation ; section d'accueil (FR-091, FR-092, FR-096, FR-097)
+- [X] T195 [US8] Centre de notifications : dossiers déclarés par d'autres (`Account.onboarding_seen_pk`) (FR-096)
+- [X] T196 Tests : `tests/integration/test_arrivees_departs.py`, matrice des permissions (rôle RH), `tests/e2e/test_arrivees_departs.py`
+
 ---
 
 ## Implementation Strategy

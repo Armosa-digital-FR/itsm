@@ -393,6 +393,36 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 3. **Given** l'application, **When** on cherche à lancer TeamViewer depuis l'ITSM, **Then**
    aucun lancement n'est proposé : TeamViewer reste un outil externe.
 
+### User Story 8 - Arrivées et départs d'employés (Priority: P2)
+
+Les RH déclarent dans l'ITSM l'arrivée d'un nouvel employé ou le départ d'un employé. Chaque
+déclaration devient un dossier pour les techniciens : une checklist des actions à mener
+(compte, licences, matériel…), avec une échéance, que les techniciens cochent au fur et à
+mesure. Les RH n'ont accès qu'à cet onglet et y suivent l'avancement.
+
+**Why this priority**: les arrivées et départs passaient par e-mail sans suivi ; un oubli
+(licence non retirée, matériel non récupéré) coûte et expose.
+
+**Independent Test**: un compte RH déclare une arrivée ; un technicien voit le dossier sur son
+accueil, coche les étapes ; le dossier passe « terminé ». Un départ déclaré reprend le
+matériel et les licences du parc et ne se coche qu'à partir de la fin du contrat.
+
+**Acceptance Scenarios**:
+
+1. **Given** un compte RH, **When** il se connecte, **Then** il ne voit que l'onglet
+   « Arrivées/départs » et toute autre page lui est refusée.
+2. **Given** le formulaire d'arrivée, **When** un champ obligatoire manque (prénom, nom,
+   fonction, département, société, N+1, site, PC portable, écran, téléphone, date d'entrée),
+   **Then** la déclaration est refusée et le champ signalé.
+3. **Given** une arrivée déclarée avec un PC portable et deux licences, **When** un technicien
+   ouvre le dossier, **Then** la checklist contient la préparation du PC et une étape par
+   licence, et l'échéance est la date d'entrée en fonction.
+4. **Given** un départ dont le contrat finit dans trois jours, **When** un technicien veut
+   cocher une étape, **Then** c'est refusé jusqu'à la date de fin ; le matériel et les
+   licences de l'employé dans le parc figurent dans la checklist.
+5. **Given** toutes les étapes cochées, **When** la dernière l'est, **Then** le dossier est
+   « terminé » ; décocher une étape le rouvre.
+
 ---
 
 ### Edge Cases
@@ -808,6 +838,42 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
   no-store, private`), HTMX ne garde pas de copie d'historique, et une page restaurée de la
   mémoire du navigateur est rechargée.
 
+**Arrivées et départs (US8)**
+
+- **FR-090**: L'ITSM DOIT connaître un rôle RH (rôle d'application Entra `ITSM.RH`). Un
+  compte RH n'accède qu'à l'onglet « Arrivées/départs » (et à la recherche de personnes de
+  l'annuaire pour y choisir un N+1 ou un employé) ; l'accueil le redirige vers cet onglet.
+  Les techniciens et administrateurs y accèdent aussi.
+- **FR-091**: La déclaration d'une arrivée DOIT demander, obligatoirement : prénom, nom,
+  fonction, département (suggestions de l'annuaire), société (entité), N+1 (personne de
+  l'annuaire), site de rattachement, besoin d'un PC portable, d'un écran en plus et d'un
+  téléphone portable (oui ou non, sans valeur par défaut), date d'entrée en fonction ; et en
+  option : téléphone et e-mail personnels, licences (choix multiple parmi les licences du
+  parc), identifiants de paie Chorus et X3, commentaires.
+- **FR-092**: La déclaration d'un départ DOIT demander l'employé (annuaire) et la date de fin
+  du contrat, avec un commentaire facultatif ; un seul départ en cours par employé.
+- **FR-093**: Chaque dossier DOIT porter une checklist tirée d'un modèle d'étapes modifiable
+  par un administrateur (intitulé, ordre, active ou non, condition : toujours, si PC portable,
+  écran, téléphone, identifiant Chorus ou X3 renseigné, une étape par licence, une étape par
+  matériel attribué dans le parc). Un technicien peut ajouter ou retirer une étape ponctuelle.
+  Modifier le dossier aligne la checklist (étapes ajoutées ; étapes devenues sans objet et non
+  faites retirées) ; ouvrir le dossier ajoute seulement les étapes nouvelles.
+- **FR-094**: Seul un technicien coche ou décoche une étape (auteur et date conservés) ;
+  cocher une étape d'un dossier non affecté le lui affecte. Le dossier est terminé quand
+  toutes les étapes sont faites ; il peut être affecté à un technicien, modifié ou annulé
+  (RH ou technicien) tant qu'il est en cours.
+- **FR-095**: L'échéance d'une arrivée DOIT être la date d'entrée en fonction. Un départ est
+  visible dès sa déclaration mais ses étapes ne se cochent qu'à partir de la date de fin du
+  contrat ; son échéance est le lendemain. Un dossier ouvert dont l'échéance est passée est
+  « en retard ».
+- **FR-096**: Les techniciens DOIVENT voir sur leur accueil les dossiers en cours dont
+  l'échéance tombe dans les 14 jours (ou est dépassée) et, dans le centre de notifications
+  (FR-084a), les dossiers déclarés par quelqu'un d'autre, non lus jusqu'à l'ouverture du
+  panneau.
+- **FR-097**: La liste des dossiers DOIT proposer les onglets « En cours », « Terminés » et
+  « Annulés », un filtre arrivées/départs, et pour chaque dossier : type, personne, société et
+  site, date, état, avancement de la checklist et technicien.
+
 **Identité visuelle**
 
 - **FR-080**: L'interface de l'application et les e-mails envoyés aux demandeurs DOIVENT
@@ -828,6 +894,9 @@ ticket lié, déclarer une intervention et vérifier sa présence dans l'histori
 - **Outil** : logiciel, matériel ou service supporté ; associé à des compétences et
   éventuellement à un groupe.
 - **Compétence** : lien entre un technicien et un outil.
+- **Arrivée / départ** : dossier déclaré par les RH pour un employé qui arrive ou part, avec
+  une date (entrée en fonction ou fin de contrat), une échéance, un technicien et une
+  checklist ; les étapes viennent d'un modèle d'étapes modifiable.
 - **Catégorie** : nœud d'une arborescence à 3 niveaux.
 - **Ticket** : canal de création (e-mail ou application), type, catégorie, outil, priorité,
   statut, demandeur, entité, site, affectation (technicien et/ou groupe), équipements liés, dates

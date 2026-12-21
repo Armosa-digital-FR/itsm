@@ -127,7 +127,12 @@ class Account(AbstractBaseUser):
 
     ROLE_TECHNICIAN = "technicien"
     ROLE_ADMIN = "administrateur"
-    ROLE_CHOICES = [(ROLE_TECHNICIAN, "Technicien"), (ROLE_ADMIN, "Administrateur")]
+    ROLE_HR = "rh"  # ressources humaines : arrivées et départs seulement (FR-090)
+    ROLE_CHOICES = [
+        (ROLE_TECHNICIAN, "Technicien"),
+        (ROLE_ADMIN, "Administrateur"),
+        (ROLE_HR, "RH"),
+    ]
 
     username = models.CharField("identifiant", max_length=255, unique=True)
     directory_user = models.OneToOneField(
@@ -149,6 +154,10 @@ class Account(AbstractBaseUser):
         "dernier ticket vu dans les notifications",
         default=0,
         help_text="Centre de notifications : les tickets reçus après celui-ci sont non lus.",
+    )
+    onboarding_seen_pk = models.PositiveBigIntegerField(
+        "dernier dossier d'arrivée ou de départ vu dans les notifications",
+        default=0,
     )
 
     objects = AccountManager()
@@ -181,6 +190,15 @@ class Account(AbstractBaseUser):
     @property
     def is_technician(self) -> bool:
         return self.is_active and bool({self.ROLE_TECHNICIAN, self.ROLE_ADMIN} & set(self.roles))
+
+    @property
+    def is_hr(self) -> bool:
+        return self.is_active and self.ROLE_HR in self.roles
+
+    @property
+    def can_use_onboarding(self) -> bool:
+        """Arrivées et départs (FR-090) : RH, techniciens et administrateurs."""
+        return self.is_technician or self.is_hr
 
     # L'admin Django est réservé au rôle administrateur (FR-070).
     @property

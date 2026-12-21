@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Arrivées et départs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Ressources humaines · Informatique</div><h1>Arrivées et départs</h1></div>
+  <div class="row">
+    <a class="btn btn-primary" href="{% url 'onboarding:arrival_new' %}">Déclarer une arrivée</a>
+    <a class="btn" href="{% url 'onboarding:departure_new' %}">Déclarer un départ</a>
+  </div>
+</div>
+<nav class="tabs" aria-label="Avancement des dossiers">
+  {% for t in tabs %}
+  <a href="?onglet={{ t.key }}{% if kind %}&amp;type={{ kind }}{% endif %}"{% if t.key == tab %} aria-current="page"{% endif %}>{{ t.label }} <span class="tab-count">{{ t.count }}</span></a>
+  {% endfor %}
+</nav>
+<nav class="filter-links" aria-label="Type de dossier">
+  {% for value, label in kinds %}
+  <a href="?onglet={{ tab }}{% if value %}&amp;type={{ value }}{% endif %}"{% if value == kind %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>N°</th><th>Personne</th><th>Société · site</th><th>Date</th><th>État</th><th>Avancement</th><th>Technicien</th></tr></thead>
+  <tbody>
+  {% for m in movements %}
+    <tr>
+      <td class="num"><a href="{% url 'onboarding:detail' m.pk %}">{{ m.reference }}</a></td>
+      <td><a href="{% url 'onboarding:detail' m.pk %}">{{ m.person_name }}</a>
+        <div class="muted">{{ m.get_kind_display }}{% if m.is_arrival and m.job_title %} · {{ m.job_title }}{% endif %}</div></td>
+      <td>{% if m.is_arrival %}{{ m.subsidiary|default:"—" }}<div class="muted">{{ m.site|default:"" }}</div>{% else %}{{ m.employee.subsidiary|default:"—" }}<div class="muted">{{ m.employee.site|default:"" }}</div>{% endif %}</td>
+      <td class="num">{{ m.effective_date|date:"d/m/Y" }}<div class="muted">{{ m.date_label }}</div></td>
+      <td>{% with s=m.state %}<span class="tag {{ s.1 }}">{{ s.0 }}</span>{% endwith %}</td>
+      <td class="num"><span class="progress-text">{{ m.steps_done }} / {{ m.steps_total }}</span>
+        <div class="progress" aria-hidden="true"><span style="width: {% widthratio m.steps_done m.steps_total|default:1 100 %}%"></span></div></td>
+      <td>{% if m.assignee %}{{ m.assignee.display_name }}{% else %}<span class="muted">Non affecté</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="empty">{% if tab == "en_cours" %}Aucune arrivée ni aucun départ en cours.{% elif tab == "termines" %}Aucun dossier terminé.{% else %}Aucun dossier annulé.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

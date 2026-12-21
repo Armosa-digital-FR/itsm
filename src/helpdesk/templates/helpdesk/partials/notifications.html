@@ -1,15 +1,23 @@
 {% load helpdesk_tags %}{% if items %}
-<ul class="notif-list" data-notif-last="{{ items.0.pk }}">
+<ul class="notif-list" data-notif-last="{{ last_ticket }}" data-notif-last-movement="{{ last_movement }}">
   {% for t in items %}
   <li{% if t.is_unread %} class="is-unread"{% endif %}>
+    {% if t.notif_type == "dossier" %}
+    <a href="{% url 'onboarding:detail' t.pk %}">
+      <span class="notif-title">{% if t.is_unread %}<span class="visually-hidden">Nouveau : </span>{% endif %}<span class="notif-ref">{{ t.reference }}</span> {{ t.get_kind_display }} de {{ t.person_name }}</span>
+      <span class="notif-meta">{% if t.created_by %}Déclaré par {{ t.created_by.display_name }} · {% endif %}{% if t.created_at|date:"Y-m-d" == today|date:"Y-m-d" %}aujourd'hui {{ t.created_at|time:"H:i" }}{% else %}{{ t.created_at|date:"d/m H:i" }}{% endif %} · {{ t.date_label|lower }} le {{ t.effective_date|date:"d/m" }}</span>
+      <span class="notif-state">{% with s=t.state %}<span class="tag {{ s.1 }}">{{ s.0 }}</span>{% endwith %} <span>{% if t.assignee %}{{ t.assignee.display_name }}{% else %}Non affecté{% endif %}</span></span>
+    </a>
+    {% else %}
     <a href="{% url 'helpdesk:ticket_detail' t.number %}">
       <span class="notif-title">{% if t.is_unread %}<span class="visually-hidden">Nouveau : </span>{% endif %}<span class="notif-ref">{{ t.reference }}</span> {{ t.title }}</span>
       <span class="notif-meta">{% if t.requester or t.requester_email %}De {{ t.requester|default:t.requester_email }} · {% endif %}{% if t.created_at|date:"Y-m-d" == today|date:"Y-m-d" %}aujourd'hui {{ t.created_at|time:"H:i" }}{% else %}{{ t.created_at|date:"d/m H:i" }}{% endif %} · {% if t.channel == "agent" %}agent{% else %}e-mail{% endif %}</span>
       <span class="notif-state">{% status_tag t %} <span>{% if t.assignee %}{{ t.assignee.display_name }}{% else %}Non affecté{% endif %}</span></span>
     </a>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<p class="notif-empty">Aucun ticket reçu par e-mail ou par l'agent pour l'instant.</p>
+<p class="notif-empty">Aucun ticket reçu ni aucune arrivée ou départ déclaré pour l'instant.</p>
 {% endif %}

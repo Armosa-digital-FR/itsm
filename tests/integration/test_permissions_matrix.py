@@ -11,8 +11,10 @@ from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.utils import timezone
 
 from helpdesk.models import Attachment, TimeEntry
+from onboarding.services import add_step
 from tests.factories import (
     AccountFactory,
+    ArrivalFactory,
     DirectoryUserFactory,
     EquipmentFactory,
     LicenceFactory,
@@ -24,6 +26,17 @@ pytestmark = pytest.mark.django_db
 PUBLIC = {"core:login", "core:dev_login", "core:access_denied", "core:logout", "core:healthz"}
 # Routes applicatives réservées aux administrateurs (technicien : 403).
 ADMIN_ONLY = {"inventory:renewal_import"}
+# Routes ouvertes au rôle RH (FR-090) ; toutes les autres lui répondent 403.
+HR_ALLOWED = {
+    "core:home",  # redirige vers les arrivées et départs
+    "directory:search",  # choix du N+1 ou de l'employé qui part
+    "onboarding:list",
+    "onboarding:arrival_new",
+    "onboarding:departure_new",
+    "onboarding:detail",
+    "onboarding:edit",
+    "onboarding:cancel",
+}
 
 
 def app_routes():
@@ -57,8 +70,12 @@ def objects():
             ticket=ticket, technician=AccountFactory(), date=timezone.localdate(), minutes=5
         ).pk
 
+    movement = ArrivalFactory()
+    step = add_step(movement, "Étape")
+
     return {
         "number": ticket.number,
+        "step_pk": step.pk,
         "entra_id": DirectoryUserFactory().entra_id,
         "pk": {
             "helpdesk:attachment": attachment.pk,
@@ -69,6 +86,18 @@ def objects():
             "inventory:licence_people": LicenceFactory().pk,
             "helpdesk:time_entry_edit": entry(),
             "helpdesk:time_entry_delete": entry(),
+            **{
+                f"onboarding:{name}": movement.pk
+                for name in (
+                    "detail",
+                    "edit",
+                    "cancel",
+                    "assign",
+                    "step_add",
+                    "step_toggle",
+                    "step_delete",
+                )
+            },
         },
     }
 
@@ -83,6 +112,8 @@ def url_for(name: str, pattern: str, objects) -> str:
         kwargs["kind"] = "tool"
     if "<int:pk>" in pattern:
         kwargs["pk"] = objects["pk"][name]
+    if "<int:step_pk>" in pattern:
+        kwargs["step_pk"] = objects["step_pk"]
     return reverse(name, kwargs=kwargs or None)
 
 
@@ -129,6 +160,20 @@ def test_technicien_et_administrateur_acceptes(name, pattern, objects, traits):
     if name in ADMIN_ONLY and not traits:
         allowed = (403,)
     assert response.status_code in allowed, name
+    if response.status_code == 302:
+        assert not response["Location"].startswith("/connexion/"), name
+
+
+@pytest.mark.parametrize("name,pattern", ROUTES)
+def test_rh_limite_aux_arrivees_et_departs(name, pattern, objects):
+    client = logged(hr=True)
+    url = url_for(name, pattern, objects)
+    if name not in HR_ALLOWED:
+        for method in ("get", "post"):
+            assert getattr(client, method)(url).status_code == 403, (name, method)
+        return
+    response = client.get(url)
+    assert response.status_code in (200, 302, 405), name
     if response.status_code == 302:
         assert not response["Location"].startswith("/connexion/"), name
 

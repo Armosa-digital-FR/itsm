@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("directory.urls")),
     path("", include("helpdesk.urls")),
     path("", include("inventory.urls")),
+    path("", include("onboarding.urls")),
 ]
 
 handler403 = "core.views.permission_denied"

@@ -944,6 +944,7 @@ document.addEventListener("focusout", function (event) {
       if (!shown || !list.querySelector(".is-unread")) return;
       var body = new FormData();
       body.append("jusqu_a", shown.getAttribute("data-notif-last"));
+      body.append("dossiers_jusqu_a", shown.getAttribute("data-notif-last-movement") || "0");
       return fetch(URL_SEEN, { method: "POST", body: body, credentials: "same-origin",
                                headers: { "X-CSRFToken": richCsrf() } })
         .then(function (response) { return response.ok ? response.json() : null; })

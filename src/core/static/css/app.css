@@ -62,9 +62,9 @@ p { margin: 0 0 var(--space-3); }
 .site-header .logo img { display: block; height: 26px; width: auto; }
 .site-nav { display: flex; gap: var(--space-1); flex-wrap: wrap; flex: 1; }
 .site-nav a {
-  font-size: 13px; font-weight: 400; letter-spacing: 1px; text-transform: uppercase;
-  text-decoration: none; color: var(--mercury);
-  padding: var(--space-2) 12px; border-bottom: 2px solid transparent;
+  font-size: 13px; font-weight: 400; letter-spacing: 0.6px; text-transform: uppercase;
+  text-decoration: none; color: var(--mercury); white-space: nowrap;
+  padding: var(--space-2) 9px; border-bottom: 2px solid transparent;
 }
 .site-nav a:hover { color: var(--white); }
 .site-nav a[aria-current="page"] { color: var(--white); border-bottom-color: var(--norway); }
@@ -199,7 +199,7 @@ table.list .num { white-space: nowrap; }
   font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-soft); }
 .field .help { font-size: 14px; font-weight: 400; color: var(--text-soft); }
 .errorlist { list-style: none; margin: 0; padding: 0; color: var(--danger); font-size: 14px; font-weight: 400; }
-input[type="text"], input[type="email"], input[type="search"], input[type="number"],
+input[type="text"], input[type="email"], input[type="search"], input[type="number"], input[type="tel"],
 input[type="date"], input[type="datetime-local"], input[type="file"], select, textarea {
   font-family: var(--font-sans); font-weight: 300; font-size: 16px; color: var(--tiber);
   background: var(--white); border: 1px solid var(--border-control); border-radius: var(--radius-sm);
@@ -637,4 +637,60 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--tiber); }
 @media (max-width: 960px) {
   .back-to-top { right: var(--space-3); bottom: var(--space-3); padding: 0 12px; }
   .back-to-top span { display: none; }
+}
+
+/* Arrivées et départs (FR-090 à FR-097) */
+.filter-links { display: flex; gap: var(--space-3); flex-wrap: wrap; margin: 0 0 var(--space-4); font-size: 14px; }
+.filter-links a { color: var(--text-soft); text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+.filter-links a:hover { color: var(--text); }
+.filter-links a[aria-current] { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
+.progress { height: 6px; background: var(--hairline); margin-top: 6px; min-width: 80px; }
+.progress span { display: block; height: 100%; background: var(--accent); }
+.progress-text { font-size: 14px; font-weight: 400; color: var(--text-soft); }
+h2.form-section { font-size: 18px; margin: var(--space-5) 0 var(--space-3); }
+h2.form-section:first-of-type { margin-top: 0; }
+.required { color: var(--danger); }
+.yes-no { border: none; padding: 0; }
+.yes-no legend, .check-list-field legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+fieldset.field { border: none; padding: 0; min-width: 0; }
+fieldset.field > legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.field .radio-row label, .field .check-list label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 400;
+  text-transform: none; letter-spacing: 0; color: var(--text); cursor: pointer; }
+.radio-row input, .check-list input { width: 18px; height: 18px; margin: 0; accent-color: var(--tiber); }
+.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px var(--space-4);
+  max-height: 260px; overflow-y: auto; padding: 12px; border: 1px solid var(--hairline); font-size: 14px; }
+.pre-line { white-space: pre-line; }
+.notice { margin: var(--space-3) 0 0; padding: 10px 14px; background: var(--info-100); color: var(--info); font-size: 14px; font-weight: 400; }
+.confirm-inline { position: relative; }
+.confirm-inline > summary { list-style: none; }
+.confirm-inline > summary::-webkit-details-marker { display: none; }
+.confirm-inline[open] > form { position: absolute; right: 0; z-index: 20; width: 320px; max-width: calc(100vw - 32px);
+  margin-top: 8px; padding: var(--space-3); background: var(--surface); border: 1px solid var(--tiber); font-size: 14px; font-weight: 400; }
+.confirm-inline form p { margin: 0 0 12px; }
+.checklist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.checklist-head h2 { margin: 0; }
+.checklist .form-error { margin-top: var(--space-3); }
+.checklist-steps { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+.checklist-steps li { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--hairline); }
+.checklist-steps li:first-child { border-top: none; }
+.checklist-steps form { margin: 0; }
+.checklist-steps li > form:first-child, .checklist-steps li > .step-check { flex: 1 1 260px; }
+.step-check { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; background: none;
+  border: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 400; text-align: left; cursor: pointer; }
+span.step-check { cursor: default; }
+.step-check:disabled { cursor: not-allowed; color: var(--text-soft); }
+.step-check .box { flex: 0 0 22px; height: 22px; border: 2px solid var(--border-control); background: var(--surface); position: relative; }
+.is-done .step-check .box { background: var(--tiber); border-color: var(--tiber); }
+.is-done .step-check .box::after { content: ""; position: absolute; left: 6px; top: 1px; width: 6px; height: 12px;
+  border: solid var(--white); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.is-done .step-label { text-decoration: line-through; color: var(--text-soft); }
+.step-meta { font-size: 13px; font-weight: 400; color: var(--text-soft); }
+.step-add { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline); }
+.step-add label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.step-add .row { flex-wrap: nowrap; }
+.step-add input { flex: 1; min-width: 0; }
+.assign-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: var(--space-3); }
+.assign-form select { flex: 1 1 160px; min-width: 0; }
+@media (max-width: 600px) {
+  .site-user > span { display: none; }  /* le nom de l'utilisateur, pour garder « Se déconnecter » visible */
 }

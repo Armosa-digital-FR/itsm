@@ -978,19 +978,26 @@ def notification_panel(request):
     return render(
         request,
         "helpdesk/partials/notifications.html",
-        {"items": items, "today": timezone.localdate()},
+        {
+            "items": items,
+            "today": timezone.localdate(),
+            "last_ticket": notifications.last_shown(items, "ticket"),
+            "last_movement": notifications.last_shown(items, "dossier"),
+        },
     )
 
 
 @technician_required
 @require_POST
 def notifications_seen(request):
-    """Le panneau a été ouvert : les tickets affichés (jusqu'à `jusqu_a`) sont lus."""
+    """Le panneau a été ouvert : les tickets affichés (jusqu'à `jusqu_a`) et les dossiers
+    d'arrivée ou de départ affichés (jusqu'à `dossiers_jusqu_a`) sont lus."""
     try:
         up_to = int(request.POST["jusqu_a"])
+        movements_up_to = int(request.POST.get("dossiers_jusqu_a") or 0)
     except (KeyError, ValueError):
         return JsonResponse({"error": "jusqu_a manquant"}, status=400)
-    notifications.mark_seen(request.user, up_to)
+    notifications.mark_seen(request.user, up_to, movements_up_to)
     return JsonResponse({"unread": notifications.unread_count(request.user)})
 
 

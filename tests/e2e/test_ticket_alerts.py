@@ -68,7 +68,7 @@ def test_centre_de_notifications(logged_page):
     expect(button.locator("[data-notifs-count]")).to_have_text("1")
 
     button.click()
-    panel = page.get_by_role("region", name="Tickets reçus")
+    panel = page.get_by_role("region", name="Notifications")
     expect(panel).to_be_visible()
     items = panel.locator(".notif-list li")
     expect(items).to_have_count(2)

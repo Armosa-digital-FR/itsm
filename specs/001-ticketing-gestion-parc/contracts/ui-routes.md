@@ -2,9 +2,11 @@
 
 Application web rendue côté serveur ; les actions partielles sont des requêtes HTMX qui
 renvoient un fragment HTML. Toutes les routes exigent une session OIDC valide ; sans rôle
-`technicien` ou `administrateur` → **403**. Toute requête modifiante exige le jeton CSRF.
+`technicien` ou `administrateur` → **403** (le rôle `rh` n'ouvre que les routes marquées RH).
+Toute requête modifiante exige le jeton CSRF.
 
-Légende des rôles : **T** = technicien (et administrateur), **A** = administrateur seul.
+Légende des rôles : **T** = technicien (et administrateur), **A** = administrateur seul,
+**RH** = rôle RH (`ITSM.RH`), limité aux arrivées et départs et à la recherche de personnes.
 
 ## Authentification
 
@@ -92,6 +94,24 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET/POST | `/licences/new/` | T | FR-064 | création |
 | GET | `/people/<entra_id>/` | T | FR-065 | fiche utilisateur : équipements, licences, tickets |
 
+## Arrivées et départs (US8)
+
+| Méthode | Route | Rôle | Exigences | Comportement |
+|---|---|---|---|---|
+| GET | `/arrivees-departs/` | RH, T | FR-097 | liste : onglets `?onglet=en_cours\|termines\|annules`, filtre `?type=arrivee\|depart`, avancement de la checklist |
+| GET/POST | `/arrivees-departs/arrivee/` | RH, T | FR-091 | formulaire d'arrivée ; POST valide → dossier et checklist, redirection vers la fiche ; `422` si un champ obligatoire manque |
+| GET/POST | `/arrivees-departs/depart/` | RH, T | FR-092 | formulaire de départ ; `422` si un départ est déjà en cours pour l'employé |
+| GET | `/arrivees-departs/<id>/` | RH, T | FR-093 à FR-095 | fiche : informations, checklist (lecture seule pour les RH), suivi ; ajoute les étapes nouvelles du modèle ou du parc |
+| GET/POST | `/arrivees-departs/<id>/modifier/` | RH, T | FR-093 | modification d'un dossier en cours ; la checklist suit |
+| POST | `/arrivees-departs/<id>/annuler/` | RH, T | FR-094 | annule un dossier en cours |
+| POST | `/arrivees-departs/<id>/affecter/` | T | FR-094 | `technicien` = `moi`, identifiant d'un technicien ou vide |
+| POST | `/arrivees-departs/<id>/etapes/` | T | FR-093 | ajoute une étape ponctuelle (`label`) ; HTMX : fragment de la checklist, `422` si vide |
+| POST | `/arrivees-departs/<id>/etapes/<step>/` | T | FR-094, FR-095 | `fait=1\|0` ; `422` avant la fin du contrat d'un départ |
+| POST | `/arrivees-departs/<id>/etapes/<step>/supprimer/` | T | FR-093 | retire une étape ajoutée à la main |
+
+Les routes `/notifications/` et `/notifications/lues/` (FR-084a) incluent les dossiers :
+`dossiers_jusqu_a` marque comme lus les dossiers affichés.
+
 ## Administration (admin Django thémée Armosa)
 
 | Route | Rôle | Contenu |
@@ -100,6 +120,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | `/admin/gdpr/<entra_id>/export/` | A | export JSON de toutes les données d'une personne (audité) |
 | `/admin/gdpr/<entra_id>/anonymize/` | A | anonymisation anticipée, confirmation obligatoire (auditée) |
 | `/admin/sync/<kind>/run/` | A | déclenchement manuel d'une synchronisation |
+| `/admin/onboarding/steptemplate/` | A | modèle des checklists d'arrivée et de départ (FR-093) |
 
 Toute modification de compétences, de groupes, de paramètres et toute suppression via l'admin
 crée une entrée d'audit (FR-071).

@@ -25,12 +25,13 @@ Rôle requis : *Administrateur d'application* ou *Administrateur général*.
 
 ## 2. Créer les rôles d'application
 
-**Rôles d'application › Créer un rôle d'application**, deux fois :
+**Rôles d'application › Créer un rôle d'application**, trois fois :
 
 | Nom d'affichage | Types de membres | Valeur |
 |---|---|---|
 | Technicien | Utilisateurs/Groupes | `ITSM.Technicien` |
 | Administrateur | Utilisateurs/Groupes | `ITSM.Administrateur` |
+| RH | Utilisateurs/Groupes | `ITSM.RH` |
 
 Les valeurs doivent être exactement celles-ci : l'ITSM lit la revendication `roles` du jeton.
 
@@ -41,7 +42,8 @@ Les valeurs doivent être exactement celles-ci : l'ITSM lit la revendication `ro
    connecter).
 3. **Utilisateurs et groupes › Ajouter un utilisateur/groupe** : choisir les techniciens (de
    préférence un groupe Entra « Support IT ») et le rôle *Technicien* ; idem pour les
-   administrateurs avec le rôle *Administrateur*.
+   administrateurs avec le rôle *Administrateur*, et pour les RH avec le rôle *RH* (accès
+   limité à l'onglet « Arrivées/départs »).
 
 Un compte sans rôle est refusé (page « Accès refusé ») ; un changement de rôle prend effet à
 la connexion suivante et est journalisé (`role.change`).

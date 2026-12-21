@@ -57,9 +57,10 @@ modifiables dans l'ITSM.
 | Champ | Type | Règles |
 |---|---|---|
 | `directory_user` | → DirectoryUser | un pour un, rattaché par l'`oid` du jeton OIDC |
-| `roles` | ensemble {`technicien`, `administrateur`} | recopié de la revendication `roles` à chaque connexion |
+| `roles` | ensemble {`technicien`, `administrateur`, `rh`} | recopié de la revendication `roles` à chaque connexion ; `rh` n'ouvre que les arrivées et départs (FR-090) |
 | `is_active` | booléen | faux si l'utilisateur d'annuaire est inactif ou n'a plus de rôle |
 | `notifications_seen_pk` | entier, défaut 0 | dernier ticket vu dans le centre de notifications (FR-084a) ; ne décroît jamais |
+| `onboarding_seen_pk` | entier, défaut 0 | dernier dossier d'arrivée ou de départ vu dans le centre de notifications (FR-096) |
 | `last_login` | date-heure | |
 
 Un « technicien » est un compte ayant le rôle `technicien` ou `administrateur`.
@@ -400,6 +401,40 @@ Les clés de licence ne sont pas stockées (principe II).
 Même structure que `TicketEvent` ; `kind` ∈ {`creation`, `affectation`, `site`, `statut`,
 `rapprochement_intune`, `retrait_intune`, `retour_intune`, `modification`}. Les licences
 utilisent la même table avec une référence vers la licence.
+
+---
+
+## Module `onboarding` — arrivées et départs d'employés (US8)
+
+### Dossier (`Movement`)
+
+| Champ | Type | Règles |
+|---|---|---|
+| `kind` | {`arrivee`, `depart`} | référence affichée `A-00012` / `D-00007` |
+| `given_name`, `surname`, `job_title`, `department` | texte | arrivée : obligatoires |
+| `subsidiary`, `site` | → Subsidiary, → Site | arrivée : obligatoires (société, site de rattachement) |
+| `manager` | → DirectoryUser | arrivée : N+1, obligatoire |
+| `needs_laptop`, `needs_screen`, `needs_phone` | booléen | arrivée : réponse obligatoire |
+| `personal_phone`, `personal_email`, `chorus_id`, `x3_id`, `comments` | texte | facultatifs |
+| `licences` | ensemble → Licence | arrivée : licences demandées |
+| `employee` | → DirectoryUser | départ : obligatoire ; un seul départ en cours par employé |
+| `effective_date` | date | entrée en fonction ou fin du contrat |
+| `assignee` | → Account | technicien ; affecté en cochant une première étape |
+| `created_by`, `created_at` | → Account, date-heure | déclarant |
+| `completed_at`, `cancelled_at` | date-heure | terminé (toutes les étapes faites) ou annulé |
+
+Échéance (calculée) : `effective_date` pour une arrivée, le lendemain pour un départ.
+
+### Étape type (`StepTemplate`)
+
+`kind`, `label` (`{licence}`, `{materiel}` remplacés), `condition` ∈ {`toujours`,
+`pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `licence`, `materiel`}, `order`,
+`is_active`. Modèle par défaut créé par la migration `0002_etapes_par_defaut`.
+
+### Étape (`Step`)
+
+`movement`, `key` (unique par dossier : `t<modèle>`, `t<modèle>:l<licence>`,
+`t<modèle>:e<équipement>`, `perso-…`), `template`, `label`, `order`, `done_at`, `done_by`.
 
 ---
 
