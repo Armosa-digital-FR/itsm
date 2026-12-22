@@ -37,7 +37,7 @@
       <h2 class="form-section">Accès <span class="muted">(facultatif)</span></h2>
       <fieldset class="field">
         <legend>Licences</legend>
-        <div class="check-list">{% for box in form.licences %}<label>{{ box.tag }} {{ box.choice_label }}</label>{% empty %}<p class="muted">Aucune licence dans le parc.</p>{% endfor %}</div>
+        <div class="check-list">{% for box in form.licences %}<label>{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% empty %}<p class="muted">Aucune licence dans le parc.</p>{% endfor %}</div>
       </fieldset>
       <div class="form-grid">
         {% include "onboarding/partials/field.html" with field=form.chorus_id %}

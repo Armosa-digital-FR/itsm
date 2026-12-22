@@ -656,7 +656,11 @@ fieldset.field { border: none; padding: 0; min-width: 0; }
 fieldset.field > legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
 .field .radio-row label, .field .check-list label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 400;
   text-transform: none; letter-spacing: 0; color: var(--text); cursor: pointer; }
-.radio-row input, .check-list input { width: 18px; height: 18px; margin: 0; accent-color: var(--tiber); }
+.radio-row input, .check-list input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--tiber); }
+/* Noms de licences longs (références Microsoft sans espace) : la case garde sa taille, le texte
+   passe à la ligne au lieu de déborder sur la colonne voisine. */
+.field .check-list label { align-items: flex-start; min-width: 0; line-height: 18px; }
+.check-list label > span { min-width: 0; overflow-wrap: anywhere; }
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px var(--space-4);
   max-height: 260px; overflow-y: auto; padding: 12px; border: 1px solid var(--hairline); font-size: 14px; }
 .pre-line { white-space: pre-line; }
