@@ -7,7 +7,7 @@ Graph v1.0, jetons applicatifs (identité managée en Azure, certificat en local
 
 | Élément | Valeur |
 |---|---|
-| Application de connexion (OIDC) | « ITSM », redirection `https://<hôte>/oidc/callback/`, rôles d'application `ITSM.Technicien`, `ITSM.Administrateur`, affectation obligatoire |
+| Application de connexion (OIDC) | « ITSM », redirection `https://<hôte>/oidc/callback/`, rôles d'application `ITSM.Technicien`, `ITSM.Administrateur`, `ITSM.RH`, affectation obligatoire |
 | Identité de l'application pour Graph | identité managée de l'environnement (ou application « ITSM-sync » à certificat hors Azure) |
 | `User.Read.All` (application) | synchro Entra |
 | `DeviceManagementManagedDevices.Read.All` (application) | synchro Intune |

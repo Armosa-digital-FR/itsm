@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "directory",
     "helpdesk",
     "inventory",
+    "onboarding",
     "core.apps.ITSMAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",

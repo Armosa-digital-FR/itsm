@@ -933,23 +933,31 @@ ALERT_LIMIT = 3
 
 @technician_required
 def ticket_alerts(request):
-    """Nouveaux tickets reçus par e-mail ou par l'agent (FR-084), interrogé par chaque page.
+    """Nouveaux tickets reçus par e-mail ou par l'agent (FR-084) et alertes d'arrivées et de
+    départs (FR-098), interrogé par chaque page.
 
-    `apres` est le dernier identifiant déjà vu par le navigateur ; sans lui, la réponse donne
-    seulement le point de départ (aucune alerte pour les tickets déjà là).
+    `apres` et `dossiers_apres` sont les derniers identifiants déjà vus par le navigateur ;
+    sans eux, la réponse donne seulement le point de départ (aucune alerte pour l'existant).
     """
+    from onboarding import alerts as onboarding_alerts
+
     last = Ticket.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    movements_last = onboarding_alerts.last_alert_pk()
+    base = {
+        "last": last,
+        "dossiers_last": movements_last,
+        "unread": notifications.unread_count(request.user),
+    }
+    try:
+        movements_after = int(request.GET["dossiers_apres"])
+    except (KeyError, ValueError):
+        movements = []
+    else:  # arrivées et départs à gérer (FR-098)
+        movements = onboarding_alerts.for_browser(request.user, movements_after, movements_last)
     try:
         after = int(request.GET["apres"])
     except (KeyError, ValueError):
-        return JsonResponse(
-            {
-                "last": last,
-                "count": 0,
-                "tickets": [],
-                "unread": notifications.unread_count(request.user),
-            }
-        )
+        return JsonResponse({**base, "count": 0, "tickets": [], "dossiers": movements})
     fresh = notifications.received().filter(pk__gt=after, pk__lte=last)
     tickets = [
         {
@@ -962,11 +970,11 @@ def ticket_alerts(request):
     ]
     return JsonResponse(
         {
-            "last": last,
+            **base,
             "count": fresh.count() if len(tickets) == ALERT_LIMIT else len(tickets),
             "tickets": tickets,
+            "dossiers": movements,
             "list_url": reverse("helpdesk:ticket_list") + "?onglet=a_traiter",
-            "unread": notifications.unread_count(request.user),
         }
     )
 
@@ -978,19 +986,26 @@ def notification_panel(request):
     return render(
         request,
         "helpdesk/partials/notifications.html",
-        {"items": items, "today": timezone.localdate()},
+        {
+            "items": items,
+            "today": timezone.localdate(),
+            "last_ticket": notifications.last_shown(items, "ticket"),
+            "last_movement": notifications.last_shown(items, "dossier"),
+        },
     )
 
 
 @technician_required
 @require_POST
 def notifications_seen(request):
-    """Le panneau a été ouvert : les tickets affichés (jusqu'à `jusqu_a`) sont lus."""
+    """Le panneau a été ouvert : les tickets affichés (jusqu'à `jusqu_a`) et les dossiers
+    d'arrivée ou de départ affichés (jusqu'à `dossiers_jusqu_a`) sont lus."""
     try:
         up_to = int(request.POST["jusqu_a"])
+        movements_up_to = int(request.POST.get("dossiers_jusqu_a") or 0)
     except (KeyError, ValueError):
         return JsonResponse({"error": "jusqu_a manquant"}, status=400)
-    notifications.mark_seen(request.user, up_to)
+    notifications.mark_seen(request.user, up_to, movements_up_to)
     return JsonResponse({"unread": notifications.unread_count(request.user)})
 
 

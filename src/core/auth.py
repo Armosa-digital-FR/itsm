@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 ROLE_MAP = {
     "ITSM.Technicien": Account.ROLE_TECHNICIAN,
     "ITSM.Administrateur": Account.ROLE_ADMIN,
+    "ITSM.RH": Account.ROLE_HR,
 }
 
 
@@ -92,6 +93,21 @@ def technician_required(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         return _check(request) or view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def onboarding_required(view):
+    """Arrivées et départs (FR-090) : RH, techniciens et administrateurs."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        user = request.user
+        if not user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not user.can_use_onboarding:
+            raise PermissionDenied("Accès réservé aux RH et aux techniciens de l'ITSM.")
+        return view(request, *args, **kwargs)
 
     return wrapper
 

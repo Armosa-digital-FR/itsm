@@ -2,5 +2,7 @@
 
 {{ body }}{% if ticket %}
 
-Ticket : {{ base_url }}/tickets/{{ ticket.number }}/{% endif %}{% endblock %}
+Ticket : {{ base_url }}/tickets/{{ ticket.number }}/{% endif %}{% if link %}
+
+{{ link.label }} : {{ link.url }}{% endif %}{% endblock %}
 {% block footer %}Message automatique de l'ITSM, destiné à l'équipe du support.{% endblock %}

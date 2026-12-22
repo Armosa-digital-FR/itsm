@@ -50,6 +50,7 @@ class AccountFactory(factory.django.DjangoModelFactory):
     class Params:
         admin = factory.Trait(roles=[Account.ROLE_ADMIN, Account.ROLE_TECHNICIAN])
         no_role = factory.Trait(roles=[])
+        hr = factory.Trait(roles=[Account.ROLE_HR])
 
 
 # --- Tickets ---------------------------------------------------------------
@@ -117,3 +118,41 @@ class LicenceFactory(factory.django.DjangoModelFactory):
 
     name = factory.Sequence(lambda n: f"Licence {n}")
     seats = 5
+
+
+# --- Arrivées et départs ------------------------------------------------------------
+
+import datetime  # noqa: E402
+
+from onboarding.models import Movement  # noqa: E402
+
+
+class ArrivalFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Movement
+
+    kind = Movement.Kind.ARRIVEE
+    given_name = "Léon"
+    surname = factory.Sequence(lambda n: f"Nouveau{n}")
+    job_title = "Comptable"
+    department = "Comptabilité"
+    subsidiary = factory.SubFactory(SubsidiaryFactory)
+    site = factory.SubFactory(SiteFactory)
+    manager = factory.SubFactory(DirectoryUserFactory)
+    needs_laptop = True
+    needs_screen = False
+    needs_phone = False
+    effective_date = factory.LazyFunction(
+        lambda: datetime.date.today() + datetime.timedelta(days=10)
+    )
+
+
+class DepartureFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Movement
+
+    kind = Movement.Kind.DEPART
+    employee = factory.SubFactory(DirectoryUserFactory)
+    effective_date = factory.LazyFunction(
+        lambda: datetime.date.today() + datetime.timedelta(days=10)
+    )

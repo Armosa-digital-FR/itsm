@@ -29,7 +29,7 @@
         <button type="button" class="site-alerts" data-notifs-toggle aria-expanded="false" aria-controls="notif-panel" data-sound="on">Notifications <span class="count" data-notifs-count{% if not notifications_unread %} hidden{% endif %}>{% if notifications_unread > 99 %}99+{% else %}{{ notifications_unread }}{% endif %}</span><span class="visually-hidden" data-notifs-count-label>{% if notifications_unread %}, {{ notifications_unread }} non lue{{ notifications_unread|pluralize }}{% endif %}</span></button>
         <section class="notif-panel" id="notif-panel" aria-labelledby="notif-panel-title" hidden>
           <header class="notif-head">
-            <h2 id="notif-panel-title">Tickets reçus</h2>
+            <h2 id="notif-panel-title">Notifications</h2>
             <label class="notif-switch"><input type="checkbox" data-alerts-switch checked> Son et notification Windows</label>
           </header>
           <p class="notif-permission" data-alerts-permission hidden>Windows n'affiche pas encore les notifications de l'ITSM. <button type="button" class="btn-link" data-alerts-allow>Autoriser</button></p>

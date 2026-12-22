@@ -57,9 +57,10 @@ modifiables dans l'ITSM.
 | Champ | Type | Règles |
 |---|---|---|
 | `directory_user` | → DirectoryUser | un pour un, rattaché par l'`oid` du jeton OIDC |
-| `roles` | ensemble {`technicien`, `administrateur`} | recopié de la revendication `roles` à chaque connexion |
+| `roles` | ensemble {`technicien`, `administrateur`, `rh`} | recopié de la revendication `roles` à chaque connexion ; `rh` n'ouvre que les arrivées et départs (FR-090) |
 | `is_active` | booléen | faux si l'utilisateur d'annuaire est inactif ou n'a plus de rôle |
 | `notifications_seen_pk` | entier, défaut 0 | dernier ticket vu dans le centre de notifications (FR-084a) ; ne décroît jamais |
+| `onboarding_seen_pk` | entier, défaut 0 | dernier dossier d'arrivée ou de départ vu dans le centre de notifications (FR-096) |
 | `last_login` | date-heure | |
 
 Un « technicien » est un compte ayant le rôle `technicien` ou `administrateur`.
@@ -403,6 +404,46 @@ utilisent la même table avec une référence vers la licence.
 
 ---
 
+## Module `onboarding` — arrivées et départs d'employés (US8)
+
+### Dossier (`Movement`)
+
+| Champ | Type | Règles |
+|---|---|---|
+| `kind` | {`arrivee`, `depart`} | référence affichée `A-00012` / `D-00007` |
+| `given_name`, `surname`, `job_title`, `department` | texte | arrivée : obligatoires |
+| `subsidiary`, `site` | → Subsidiary, → Site | arrivée : obligatoires (société, site de rattachement) |
+| `manager` | → DirectoryUser | arrivée : N+1, obligatoire |
+| `needs_laptop`, `needs_screen`, `needs_phone` | booléen | arrivée : réponse obligatoire |
+| `personal_phone`, `personal_email`, `chorus_id`, `x3_id`, `comments` | texte | facultatifs |
+| `licences` | ensemble → Licence | arrivée : licences demandées |
+| `employee` | → DirectoryUser | départ : obligatoire ; un seul départ en cours par employé |
+| `effective_date` | date | entrée en fonction ou fin du contrat |
+| `assignee` | → Account | technicien ; affecté en cochant une première étape |
+| `created_by`, `created_at` | → Account, date-heure | déclarant |
+| `completed_at`, `cancelled_at` | date-heure | terminé (toutes les étapes faites) ou annulé |
+
+Échéance (calculée) : `effective_date` pour une arrivée, le lendemain pour un départ.
+
+### Étape type (`StepTemplate`)
+
+`kind`, `label` (`{licence}`, `{materiel}` remplacés), `condition` ∈ {`toujours`,
+`pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `licence`, `materiel`}, `order`,
+`is_active`. Modèle par défaut créé par la migration `0002_etapes_par_defaut`.
+
+### Étape (`Step`)
+
+`movement`, `key` (unique par dossier : `t<modèle>`, `t<modèle>:l<licence>`,
+`t<modèle>:e<équipement>`, `perso-…`), `template`, `label`, `order`, `done_at`, `done_by`.
+
+### Alerte (`MovementAlert`)
+
+`movement`, `kind` ∈ {`declaration`, `fin_contrat`, `rappel_arrivee`} (unique par dossier),
+`sent` (faux : notée sans envoi, ex. départ déclaré après sa fin), `created_at`. Changer la
+date d'un dossier efface ses alertes d'échéance, qui repartiront à la nouvelle date (FR-098).
+
+---
+
 ## Module `core` — paramètres, calendrier, audit
 
 ### Paramètres (`Settings`, instance unique)
@@ -418,6 +459,7 @@ utilisent la même table avec une référence vers la licence.
 | `support_mailboxes` | liste | FR-010 |
 | `internal_domains` | liste | accusé de réception des inconnus (R10) |
 | `licence_expiry_warning_days` | 30 | FR-064 |
+| `onboarding_reminder_business_days` | 3 | FR-098 (rappel avant une arrivée, jours ouvrés) |
 
 ### Jour de fermeture (`ClosureDay`)
 

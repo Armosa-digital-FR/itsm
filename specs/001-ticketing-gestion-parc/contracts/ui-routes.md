@@ -2,9 +2,11 @@
 
 Application web rendue côté serveur ; les actions partielles sont des requêtes HTMX qui
 renvoient un fragment HTML. Toutes les routes exigent une session OIDC valide ; sans rôle
-`technicien` ou `administrateur` → **403**. Toute requête modifiante exige le jeton CSRF.
+`technicien` ou `administrateur` → **403** (le rôle `rh` n'ouvre que les routes marquées RH).
+Toute requête modifiante exige le jeton CSRF.
 
-Légende des rôles : **T** = technicien (et administrateur), **A** = administrateur seul.
+Légende des rôles : **T** = technicien (et administrateur), **A** = administrateur seul,
+**RH** = rôle RH (`ITSM.RH`), limité aux arrivées et départs et à la recherche de personnes.
 
 ## Authentification
 
@@ -29,7 +31,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 |---|---|---|---|---|
 | GET | `/tickets/` | T | FR-073, FR-082, SC-006 | onglets `onglet` = `a_traiter` (défaut), `en_cours`, `traites`, `tous`, avec compteurs ; liste filtrable : priorité, entité, site, assigné (dont « moi », « non affecté »), groupe, filiale, catégorie, outil, dépassement, texte ; tri par échéance par défaut, ou `tri` = clé de colonne (`numero`, `titre`, `statut`, `priorite`, `demandeur`, `entite`, `assigne`, `echeance` / `resolu`, `temps`), préfixe `-` pour descendant (FR-085) ; l'export CSV suit le même tri ; pagination 50 |
 | GET | `/tickets/?view=dispatch` | T | FR-021 | tickets sans assigné ni groupe |
-| GET | `/tickets/alertes/?apres=<id>` | T | FR-084 | JSON des nouveaux tickets reçus par e-mail ou par l'agent depuis `<id>` (3 au plus, avec le total) ; sans `apres`, seulement le dernier identifiant ; `unread` : nombre de notifications non lues du technicien (FR-084a) |
+| GET | `/tickets/alertes/?apres=<id>&dossiers_apres=<id>` | T | FR-084, FR-098 | JSON des nouveaux tickets reçus par e-mail ou par l'agent depuis `apres` (3 au plus, avec le total) et des alertes d'arrivées et départs depuis `dossiers_apres` (`dossiers` : titre, référence, lien ; celles du technicien seulement) ; sans curseur, seulement les derniers identifiants (`last`, `dossiers_last`) ; `unread` : nombre de notifications non lues du technicien (FR-084a) |
 | GET | `/notifications/` | T | FR-084a | fragment du centre de notifications : 15 derniers tickets reçus par e-mail ou par l'agent, non lus signalés, statut et technicien affecté |
 | POST | `/notifications/lues/` | T | FR-084a | corps : `jusqu_a` (dernier ticket affiché) → marque comme lus les tickets jusqu'à celui-ci ; JSON `{"unread": n}` |
 | GET | `/tickets/export.csv` | T | principe V | export CSV des tickets filtrés |
@@ -92,6 +94,24 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | GET/POST | `/licences/new/` | T | FR-064 | création |
 | GET | `/people/<entra_id>/` | T | FR-065 | fiche utilisateur : équipements, licences, tickets |
 
+## Arrivées et départs (US8)
+
+| Méthode | Route | Rôle | Exigences | Comportement |
+|---|---|---|---|---|
+| GET | `/arrivees-departs/` | RH, T | FR-097 | liste : onglets `?onglet=en_cours\|termines\|annules`, filtre `?type=arrivee\|depart`, avancement de la checklist |
+| GET/POST | `/arrivees-departs/arrivee/` | RH, T | FR-091 | formulaire d'arrivée ; POST valide → dossier et checklist, redirection vers la fiche ; `422` si un champ obligatoire manque |
+| GET/POST | `/arrivees-departs/depart/` | RH, T | FR-092 | formulaire de départ ; `422` si un départ est déjà en cours pour l'employé |
+| GET | `/arrivees-departs/<id>/` | RH, T | FR-093 à FR-095 | fiche : informations, checklist (lecture seule pour les RH), suivi ; ajoute les étapes nouvelles du modèle ou du parc |
+| GET/POST | `/arrivees-departs/<id>/modifier/` | RH, T | FR-093 | modification d'un dossier en cours ; la checklist suit |
+| POST | `/arrivees-departs/<id>/annuler/` | RH, T | FR-094 | annule un dossier en cours |
+| POST | `/arrivees-departs/<id>/affecter/` | T | FR-094 | `technicien` = `moi`, identifiant d'un technicien ou vide |
+| POST | `/arrivees-departs/<id>/etapes/` | T | FR-093 | ajoute une étape ponctuelle (`label`) ; HTMX : fragment de la checklist, `422` si vide |
+| POST | `/arrivees-departs/<id>/etapes/<step>/` | T | FR-094, FR-095 | `fait=1\|0` ; `422` avant la fin du contrat d'un départ |
+| POST | `/arrivees-departs/<id>/etapes/<step>/supprimer/` | T | FR-093 | retire une étape ajoutée à la main |
+
+Les routes `/notifications/` et `/notifications/lues/` (FR-084a) incluent les dossiers :
+`dossiers_jusqu_a` marque comme lus les dossiers affichés.
+
 ## Administration (admin Django thémée Armosa)
 
 | Route | Rôle | Contenu |
@@ -100,6 +120,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | `/admin/gdpr/<entra_id>/export/` | A | export JSON de toutes les données d'une personne (audité) |
 | `/admin/gdpr/<entra_id>/anonymize/` | A | anonymisation anticipée, confirmation obligatoire (auditée) |
 | `/admin/sync/<kind>/run/` | A | déclenchement manuel d'une synchronisation |
+| `/admin/onboarding/steptemplate/` | A | modèle des checklists d'arrivée et de départ (FR-093) |
 
 Toute modification de compétences, de groupes, de paramètres et toute suppression via l'admin
 crée une entrée d'audit (FR-071).

@@ -69,6 +69,13 @@ class Settings(models.Model):
     licence_expiry_warning_days = models.PositiveSmallIntegerField(
         "alerte d'expiration des licences (jours)", default=30
     )
+    onboarding_reminder_business_days = models.PositiveSmallIntegerField(
+        "rappel avant une arrivée (jours ouvrés)",
+        default=3,
+        validators=[MinValueValidator(1)],
+        help_text="Les techniciens sont prévenus ce nombre de jours ouvrés avant l'entrée en "
+        "fonction si la checklist n'est pas terminée (FR-098).",
+    )
 
     class Meta:
         verbose_name = "paramètres"

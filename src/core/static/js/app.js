@@ -825,7 +825,7 @@ document.addEventListener("focusout", function (event) {
   var EVERY = 30000;
   var STALE = 5 * 60000; // au-delà, on repart du dernier ticket sans rejouer l'arriéré
   var KEY = { on: "itsm.alertes", last: "itsm.alertes.dernier", poll: "itsm.alertes.releve",
-              unread: "itsm.alertes.nonlus" };
+              unread: "itsm.alertes.nonlus", movements: "itsm.alertes.dossiers" };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } },
@@ -900,11 +900,17 @@ document.addEventListener("focusout", function (event) {
     if (data.count > data.tickets.length) {
       notify(data.count + " nouveaux tickets", data.tickets.map(function (t) { return t.reference + " · " + t.title; }).join("\n"),
         data.list_url, "itsm-nouveaux", played);
-      return;
+      return played;
     }
     data.tickets.forEach(function (t) {
       notify(t.reference + " · " + t.title, t.requester ? "De " + t.requester : "Nouveau ticket", t.url, "itsm-" + t.reference, played);
     });
+    return played;
+  }
+
+  function announceMovements(items, alreadyRang) {
+    var played = alreadyRang || chime();
+    items.forEach(function (d) { notify(d.title, d.body, d.url, d.tag, played); });
   }
 
   function poll() {
@@ -912,9 +918,13 @@ document.addEventListener("focusout", function (event) {
     var lastPoll = Number(store.get(KEY.poll)) || 0;
     if (now - lastPoll < EVERY - 2000) return; // un autre onglet vient de relever
     store.set(KEY.poll, String(now));
-    var last = store.get(KEY.last);
-    var fresh = last !== null && now - lastPoll < STALE;
-    fetch(URL_ALERTS + (fresh ? "?apres=" + encodeURIComponent(last) : ""), {
+    var last = store.get(KEY.last), lastMovement = store.get(KEY.movements);
+    var recent = now - lastPoll < STALE;
+    var fresh = last !== null && recent, freshMovements = lastMovement !== null && recent;
+    var query = [];
+    if (fresh) query.push("apres=" + encodeURIComponent(last));
+    if (freshMovements) query.push("dossiers_apres=" + encodeURIComponent(lastMovement));
+    fetch(URL_ALERTS + (query.length ? "?" + query.join("&") : ""), {
       headers: { Accept: "application/json" }, credentials: "same-origin",
     }).then(function (response) {
       if (response.redirected || response.status === 403) throw new Error("session"); // déconnecté
@@ -922,11 +932,16 @@ document.addEventListener("focusout", function (event) {
       return response.json();
     }).then(function (data) {
       store.set(KEY.last, String(data.last));
+      store.set(KEY.movements, String(data.dossiers_last));
       if (typeof data.unread === "number") setUnread(data.unread);
-      if (fresh && data.tickets.length) {
-        if (enabled()) announce(data);
-        if (!panel.hidden) load(); // le panneau ouvert se met à jour
+      var newTickets = fresh && data.tickets.length > 0;
+      var newMovements = freshMovements && data.dossiers.length > 0;
+      if (enabled()) {
+        var rang = newTickets ? announce(data) : false;
+        // Arrivées et départs à gérer (FR-098) : un seul son si des tickets viennent d'en jouer un.
+        if (newMovements) announceMovements(data.dossiers, rang);
       }
+      if ((newTickets || newMovements) && !panel.hidden) load(); // le panneau ouvert se met à jour
     }).catch(function (error) {
       if (error.message === "session") clearInterval(timer); // le réseau, lui, peut revenir
     });
@@ -944,6 +959,7 @@ document.addEventListener("focusout", function (event) {
       if (!shown || !list.querySelector(".is-unread")) return;
       var body = new FormData();
       body.append("jusqu_a", shown.getAttribute("data-notif-last"));
+      body.append("dossiers_jusqu_a", shown.getAttribute("data-notif-last-movement") || "0");
       return fetch(URL_SEEN, { method: "POST", body: body, credentials: "same-origin",
                                headers: { "X-CSRFToken": richCsrf() } })
         .then(function (response) { return response.ok ? response.json() : null; })

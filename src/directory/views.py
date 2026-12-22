@@ -5,7 +5,7 @@ from django.core.validators import validate_email
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 
-from core.auth import technician_required
+from core.auth import onboarding_required, technician_required
 
 from .models import DirectoryUser
 from .registry import person_blocks
@@ -25,9 +25,10 @@ def person_detail(request, entra_id):
 SEARCH_LIMIT = 10
 
 
-@technician_required
+@onboarding_required
 def directory_search(request):
-    """Recherche d'un demandeur (FR-014) : 10 utilisateurs actifs max, 2 caractères min."""
+    """Recherche d'une personne (demandeur FR-014, N+1 ou employé qui part FR-091) : 10
+    utilisateurs actifs max, 2 caractères min. Ouverte aux RH pour les arrivées et départs."""
     target = request.GET.get("target", "requester")
     if target == "cc":
         return _cc_search(request)

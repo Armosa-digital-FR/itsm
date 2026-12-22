@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ movement.reference }} · {{ movement.person_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'onboarding:list' %}">Arrivées et départs</a> · {{ movement.reference }}</div>
+    <h1>{{ movement.get_kind_display }} de {{ movement.person_name }}</h1>
+    <div class="row">{% with s=movement.state %}<span class="tag {{ s.1 }}">{{ s.0 }}</span>{% endwith %}
+      <span class="muted">{{ movement.date_label }} le {{ movement.effective_date|date:"l j F Y" }} · échéance {{ movement.due_date|date:"d/m/Y" }}</span></div>
+  </div>
+  {% if movement.is_open %}
+  <div class="row">
+    <a class="btn" href="{% url 'onboarding:edit' movement.pk %}">Modifier</a>
+    <details class="confirm-inline">
+      <summary class="btn">Annuler le dossier</summary>
+      <form method="post" action="{% url 'onboarding:cancel' movement.pk %}">{% csrf_token %}
+        <p>L'{% if movement.is_arrival %}arrivée{% else %}e départ{% endif %} n'a plus lieu ? Le dossier sera annulé et retiré de la liste en cours.</p>
+        <button class="btn btn-danger" type="submit">Confirmer l'annulation</button>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+</div>
+<div class="grid-2">
+  {% include "onboarding/partials/checklist.html" %}
+  <aside class="stack">
+    <div class="card">
+      <h2>{% if movement.is_arrival %}Le nouvel employé{% else %}L'employé{% endif %}</h2>
+      <dl class="facts">
+        {% if movement.is_arrival %}
+        <dt>Nom</dt><dd>{{ movement.person_name }}</dd>
+        <dt>Fonction</dt><dd>{{ movement.job_title }}</dd>
+        <dt>Département</dt><dd>{{ movement.department }}</dd>
+        <dt>Société</dt><dd>{{ movement.subsidiary|default:"—" }}</dd>
+        <dt>Site</dt><dd>{{ movement.site|default:"—" }}</dd>
+        <dt>N+1</dt><dd>{{ movement.manager|default:"—" }}</dd>
+        <dt>PC portable</dt><dd>{{ movement.needs_laptop|yesno:"Oui,Non,—" }}</dd>
+        <dt>Écran en plus</dt><dd>{{ movement.needs_screen|yesno:"Oui,Non,—" }}</dd>
+        <dt>Téléphone portable</dt><dd>{{ movement.needs_phone|yesno:"Oui,Non,—" }}</dd>
+        <dt>Licences</dt><dd>{% for l in licences %}{{ l }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        {% if movement.chorus_id %}<dt>Identifiant Chorus</dt><dd>{{ movement.chorus_id }}</dd>{% endif %}
+        {% if movement.x3_id %}<dt>Identifiant X3</dt><dd>{{ movement.x3_id }}</dd>{% endif %}
+        {% if movement.personal_phone %}<dt>Téléphone perso</dt><dd>{{ movement.personal_phone }}</dd>{% endif %}
+        {% if movement.personal_email %}<dt>E-mail perso</dt><dd>{{ movement.personal_email }}</dd>{% endif %}
+        {% else %}
+        {% with e=movement.employee %}
+        <dt>Nom</dt><dd>{% if user.is_technician %}<a href="{% url 'directory:person' e.entra_id %}">{{ e }}</a>{% else %}{{ e }}{% endif %}</dd>
+        <dt>E-mail</dt><dd>{{ e.email|default:"—" }}</dd>
+        <dt>Fonction</dt><dd>{{ e.job_title|default:"—" }}</dd>
+        <dt>Service</dt><dd>{{ e.department|default:"—" }}</dd>
+        <dt>Société</dt><dd>{{ e.subsidiary|default:"—" }}</dd>
+        <dt>Site</dt><dd>{{ e.site|default:"—" }}</dd>
+        <dt>N+1</dt><dd>{{ e.manager|default:"—" }}</dd>
+        {% endwith %}
+        {% endif %}
+      </dl>
+      {% if movement.comments %}<h3>Commentaires</h3><p class="pre-line">{{ movement.comments }}</p>{% endif %}
+    </div>
+    <div class="card">
+      <h2>Suivi</h2>
+      <dl class="facts">
+        <dt>Déclaré par</dt><dd>{{ movement.created_by.display_name|default:"—" }}<div class="muted">le {{ movement.created_at|date:"d/m/Y H:i" }}</div></dd>
+        <dt>Technicien</dt><dd>{% if movement.assignee %}{{ movement.assignee.display_name }}{% else %}<span class="muted">Non affecté</span>{% endif %}</dd>
+        {% if movement.completed_at %}<dt>Terminé le</dt><dd>{{ movement.completed_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+        {% if movement.cancelled_at %}<dt>Annulé le</dt><dd>{{ movement.cancelled_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+      </dl>
+      {% if technicians and movement.is_open %}
+      <form method="post" action="{% url 'onboarding:assign' movement.pk %}" class="assign-form">{% csrf_token %}
+        {% if movement.assignee_id != user.pk %}<button class="btn btn-small" type="submit" name="technicien" value="moi">Prendre le dossier</button>{% endif %}
+        <label for="assign-technicien" class="visually-hidden">Affecter à</label>
+        <select id="assign-technicien" name="technicien">
+          <option value="">Non affecté</option>
+          {% for t in technicians %}<option value="{{ t.pk }}"{% if t.pk == movement.assignee_id %} selected{% endif %}>{{ t.display_name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-small" type="submit">Affecter</button>
+      </form>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

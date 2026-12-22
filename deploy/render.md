@@ -21,7 +21,7 @@ Pour la recette, **une seule** inscription d'application sert à la connexion de
 
 1. Inscription « ITSM (recette) » selon
    [`docs/configuration-entra.md`](../docs/configuration-entra.md) : secret client, rôles
-   `ITSM.Technicien` / `ITSM.Administrateur`, affectation requise. L'URI de redirection
+   `ITSM.Technicien` / `ITSM.Administrateur` / `ITSM.RH`, affectation requise. L'URI de redirection
    `https://<service>.onrender.com/oidc/callback/` s'ajoute **après** le premier déploiement,
    une fois l'adresse Render connue.
 2. Certificat (clé privée + certificat dans un seul fichier PEM, hors du dépôt) :

@@ -1,0 +1,22 @@
+<div class="card">
+  {% if data.movements %}
+  <div class="dash-scroll">
+  <table class="list">
+    <thead><tr><th>N°</th><th>Personne</th><th>Date</th><th>État</th><th>Avancement</th><th>Technicien</th></tr></thead>
+    <tbody>
+    {% for m in data.movements %}
+      <tr>
+        <td class="num"><a href="{% url 'onboarding:detail' m.pk %}">{{ m.reference }}</a></td>
+        <td>{{ m.person_name }}<div class="muted">{{ m.get_kind_display }}</div></td>
+        <td class="num">{{ m.effective_date|date:"d/m/Y" }}<div class="muted">{{ m.date_label }}</div></td>
+        <td>{% with s=m.state %}<span class="tag {{ s.1 }}">{{ s.0 }}</span>{% endwith %}</td>
+        <td class="num">{{ m.steps_done }} / {{ m.steps_total }}</td>
+        <td>{% if m.assignee %}{{ m.assignee.display_name }}{% else %}<span class="muted">Non affecté</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">Aucune arrivée ni aucun départ dans les {{ data.horizon }} prochains jours.</p>{% endif %}
+  <p class="muted" style="margin-top:var(--space-3)"><a href="{% url 'onboarding:list' %}">Tous les dossiers en cours ({{ data.open_count }})</a></p>
+</div>
