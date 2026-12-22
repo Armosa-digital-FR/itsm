@@ -1,6 +1,7 @@
 """Formulaires des RH : déclaration d'une arrivée ou d'un départ (FR-091, FR-092)."""
 
 from django import forms
+from django.db.models import F
 
 from directory.models import DirectoryUser, Site, Subsidiary
 from inventory.models import Licence
@@ -50,6 +51,17 @@ class PersonField(forms.ModelChoiceField):
         )
 
 
+def licence_choices(movement: Movement | None = None):
+    """Licences proposées à l'arrivée : celles du parc, sans les licences Microsoft qui n'ont
+    pas de nom lisible (« Microsoft_Teams_Exploratory_Dept », essais et offres internes du
+    tenant). Une licence déjà choisie sur le dossier reste proposée."""
+    raw = Licence.objects.filter(microsoft_sku_id__isnull=False, name=F("microsoft_part_number"))
+    keep = (
+        movement.licences.all() if movement is not None and movement.pk else Licence.objects.none()
+    )
+    return Licence.objects.exclude(pk__in=raw.exclude(pk__in=keep)).order_by("name")
+
+
 class ArrivalForm(forms.ModelForm):
     needs_laptop = YesNoField(label="Besoin d'un PC portable")
     needs_screen = YesNoField(label="Besoin d'un écran en plus")
@@ -57,7 +69,7 @@ class ArrivalForm(forms.ModelForm):
     manager = PersonField(label="N+1", required_message="Choisissez le N+1 dans l'annuaire.")
     licences = forms.ModelMultipleChoiceField(
         label="Licences",
-        queryset=Licence.objects.order_by("name"),
+        queryset=Licence.objects.none(),
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
@@ -119,6 +131,7 @@ class ArrivalForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["subsidiary"].queryset = Subsidiary.objects.filter(is_active=True)
         self.fields["site"].queryset = Site.objects.filter(is_active=True)
+        self.fields["licences"].queryset = licence_choices(self.instance)
         for name in self.REQUIRED_FIELDS:
             self.fields[name].required = True
             self.fields[name].error_messages["required"] = REQUIRED

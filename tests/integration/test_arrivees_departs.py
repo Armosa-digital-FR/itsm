@@ -321,3 +321,25 @@ def test_accueil_et_centre_de_notifications(technician_client, technician, hr):
     technician.refresh_from_db()
     assert notifications.unread_count(technician) == 0
     assert movement.pk <= technician.onboarding_seen_pk
+
+
+def test_licences_sans_nom_lisible_masquees():
+    """Les licences Microsoft sans nom lisible ne sont pas proposées à l'arrivée."""
+    import uuid
+
+    from inventory.models import Licence
+    from onboarding.forms import ArrivalForm
+
+    def microsoft(name, part):
+        return Licence.objects.create(
+            name=name, seats=1, microsoft_sku_id=uuid.uuid4(), microsoft_part_number=part
+        )
+
+    business = microsoft("Microsoft 365 Business Premium", "SPB")
+    raw = microsoft("Microsoft_Teams_Exploratory_Dept", "Microsoft_Teams_Exploratory_Dept")
+    manual = Licence.objects.create(name="Adobe Acrobat Pro", seats=5)
+    assert list(ArrivalForm().fields["licences"].queryset) == [manual, business]
+
+    movement = ArrivalFactory()
+    movement.licences.add(raw)  # déjà choisie (avant ce filtre) : reste proposée
+    assert raw in ArrivalForm(instance=movement).fields["licences"].queryset

@@ -849,7 +849,7 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   l'annuaire), site de rattachement, besoin d'un PC portable, d'un écran en plus et d'un
   téléphone portable (oui ou non, sans valeur par défaut), date d'entrée en fonction ; et en
   option : téléphone et e-mail personnels, licences (choix multiple parmi les licences du
-  parc), identifiants de paie Chorus et X3, commentaires.
+  parc, sans les licences Microsoft qui n'ont pas de nom lisible), identifiants de paie Chorus et X3, commentaires.
 - **FR-092**: La déclaration d'un départ DOIT demander l'employé (annuaire) et la date de fin
   du contrat, avec un commentaire facultatif ; un seul départ en cours par employé.
 - **FR-093**: Chaque dossier DOIT porter une checklist tirée d'un modèle d'étapes modifiable
