@@ -870,7 +870,8 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   par licence — sauf la suite Microsoft, attribuée avec la création du compte —, une étape par
   matériel attribué dans le parc ; délai en mois : l'étape ne se coche qu'à partir de la date
   du dossier plus ce délai, ex. supprimer la boîte partagée à M+3). Par défaut : arrivée —
-  compte Active Directory, compte Microsoft 365, licences, matériel, accès Chorus et X3,
+  compte Active Directory (en renseignant la fonction, le N+1 et le site de rattachement,
+  repris du dossier), compte Microsoft 365, licences, matériel, accès Chorus et X3,
   groupes, boîtes génériques, remise ; départ — blocage, boîte partagée, délégation au N+1,
   réponse automatique, licences, matériel, accès, désactivation, suppression de la boîte
   partagée à M+3. Un technicien peut ajouter ou retirer une étape ponctuelle.
