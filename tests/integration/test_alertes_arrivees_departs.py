@@ -178,3 +178,24 @@ def test_notification_windows(team):
     assert data["dossiers_last"] == MovementAlert.objects.order_by("-pk").first().pk
     again = client.get(ALERTS, {"dossiers_apres": data["dossiers_last"]}).json()
     assert again["dossiers"] == []
+
+
+def test_alerte_le_jour_d_une_etape_differee(team):
+    hugo, zoe = team
+    movement = DepartureFactory(effective_date=date(2027, 1, 29), assignee=zoe)
+    services.sync_steps(movement)
+    alerts.send_due_alerts(date(2027, 1, 29))  # fin du contrat
+    assert alerts.send_due_alerts(date(2027, 4, 28)) == 0
+    assert alerts.send_due_alerts(date(2027, 4, 29)) == 1
+    mail = mails().last()
+    assert mail.to_addresses == [zoe.email]
+    assert mail.subject == (
+        f"[ITSM] À faire : Supprimer la boîte partagée (M+3) ({movement.person_name})"
+    )
+    assert "Étape prévue à partir du 29/04/2027." in mail.body_text
+    assert alerts.send_due_alerts(date(2027, 4, 30)) == 0  # une seule fois
+
+    client = Client()
+    client.force_login(zoe)
+    data = client.get(ALERTS, {"dossiers_apres": 0}).json()
+    assert data["dossiers"][-1]["title"].startswith("À faire : Supprimer la boîte partagée")

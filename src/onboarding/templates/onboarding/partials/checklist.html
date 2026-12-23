@@ -6,6 +6,7 @@
   <div class="progress" aria-hidden="true"><span style="width: {% widthratio done_count steps|length|default:1 100 %}%"></span></div>
   {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
   {% if locked and movement.is_open %}<p class="notice">Départ : les étapes se cochent à partir de la fin du contrat, le {{ movement.effective_date|date:"d/m/Y" }}.</p>{% endif %}
+  {% if movement.is_waiting and movement.is_open %}<p class="notice">Il ne reste que des étapes à faire plus tard : la prochaine à partir du {{ movement.waiting_until|date:"d/m/Y" }}.</p>{% endif %}
   {% if not can_check and user.is_hr and not user.is_technician %}<p class="muted">Les techniciens cochent les étapes au fur et à mesure ; vous suivez ici l'avancement.</p>{% endif %}
   <ul class="checklist-steps">
     {% for s in steps %}
@@ -13,14 +14,14 @@
       {% if can_check %}
       <form method="post" action="{% url 'onboarding:step_toggle' movement.pk s.pk %}" hx-post="{% url 'onboarding:step_toggle' movement.pk s.pk %}" hx-target="#checklist" hx-swap="outerHTML">{% csrf_token %}
         <input type="hidden" name="fait" value="{% if s.done_at %}0{% else %}1{% endif %}">
-        <button type="submit" class="step-check" role="checkbox" aria-checked="{% if s.done_at %}true{% else %}false{% endif %}"{% if locked and not s.done_at %} aria-disabled="true" disabled{% endif %}>
+        <button type="submit" class="step-check" role="checkbox" aria-checked="{% if s.done_at %}true{% else %}false{% endif %}"{% if not s.done_at %}{% if locked or s.is_deferred %} aria-disabled="true" disabled{% endif %}{% endif %}>
           <span class="box" aria-hidden="true"></span><span class="step-label">{{ s.label }}</span>
         </button>
       </form>
       {% else %}
       <span class="step-check" role="img" aria-label="{% if s.done_at %}Fait{% else %}À faire{% endif %}"><span class="box" aria-hidden="true"></span><span class="step-label">{{ s.label }}</span></span>
       {% endif %}
-      {% if s.done_at %}<span class="step-meta">{{ s.done_by.display_name|default:"" }} · {{ s.done_at|date:"d/m H:i" }}</span>{% endif %}
+      {% if s.done_at %}<span class="step-meta">{{ s.done_by.display_name|default:"" }} · {{ s.done_at|date:"d/m H:i" }}</span>{% elif s.available_on %}<span class="step-meta">à partir du {{ s.available_on|date:"d/m/Y" }}</span>{% endif %}
       {% if can_check and s.is_custom and not s.done_at %}
       <form method="post" action="{% url 'onboarding:step_delete' movement.pk s.pk %}" hx-post="{% url 'onboarding:step_delete' movement.pk s.pk %}" hx-target="#checklist" hx-swap="outerHTML" class="step-remove">{% csrf_token %}
         <button type="submit" class="btn-link" aria-label="Retirer l'étape « {{ s.label }} »">Retirer</button>

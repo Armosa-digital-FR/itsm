@@ -37,7 +37,8 @@
         <dt>PC portable</dt><dd>{{ movement.needs_laptop|yesno:"Oui,Non,—" }}</dd>
         <dt>Écran en plus</dt><dd>{{ movement.needs_screen|yesno:"Oui,Non,—" }}</dd>
         <dt>Téléphone portable</dt><dd>{{ movement.needs_phone|yesno:"Oui,Non,—" }}</dd>
-        <dt>Licences</dt><dd>{% for l in licences %}{{ l }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        <dt>Licences</dt><dd>{{ movement.software_labels|join:", "|default:"—" }}</dd>
+        {% if movement.shared_mailboxes %}<dt>Boîtes génériques</dt><dd>{{ movement.shared_mailboxes }}</dd>{% endif %}
         {% if movement.chorus_id %}<dt>Identifiant Chorus</dt><dd>{{ movement.chorus_id }}</dd>{% endif %}
         {% if movement.x3_id %}<dt>Identifiant X3</dt><dd>{{ movement.x3_id }}</dd>{% endif %}
         {% if movement.personal_phone %}<dt>Téléphone perso</dt><dd>{{ movement.personal_phone }}</dd>{% endif %}

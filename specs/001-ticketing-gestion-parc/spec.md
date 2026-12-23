@@ -848,14 +848,23 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   fonction, département (suggestions de l'annuaire), société (entité), N+1 (personne de
   l'annuaire), site de rattachement, besoin d'un PC portable, d'un écran en plus et d'un
   téléphone portable (oui ou non, sans valeur par défaut), date d'entrée en fonction ; et en
-  option : téléphone et e-mail personnels, licences (choix multiple parmi les licences du
-  parc, sans les licences Microsoft qui n'ont pas de nom lisible), identifiants de paie Chorus et X3, commentaires.
+  option : téléphone et e-mail personnels, licences (choix multiple dans une liste fixe :
+  Microsoft (suite Office), Claude, Power BI Pro, Exchange Online, Sage X3, Censhare,
+  DocuWare, Silae, Notilus, Adobe Acrobat Pro, Adobe Creative Cloud ; Microsoft et Claude
+  cochés d'office sur une nouvelle arrivée), boîtes mails génériques à affecter, identifiants
+  de paie Chorus et X3, commentaires.
 - **FR-092**: La déclaration d'un départ DOIT demander l'employé (annuaire) et la date de fin
   du contrat, avec un commentaire facultatif ; un seul départ en cours par employé.
 - **FR-093**: Chaque dossier DOIT porter une checklist tirée d'un modèle d'étapes modifiable
   par un administrateur (intitulé, ordre, active ou non, condition : toujours, si PC portable,
-  écran, téléphone, identifiant Chorus ou X3 renseigné, une étape par licence, une étape par
-  matériel attribué dans le parc). Un technicien peut ajouter ou retirer une étape ponctuelle.
+  écran, téléphone, identifiant Chorus ou X3 renseigné, boîtes génériques indiquées, une étape
+  par licence — sauf la suite Microsoft, attribuée avec la création du compte —, une étape par
+  matériel attribué dans le parc ; délai en mois : l'étape ne se coche qu'à partir de la date
+  du dossier plus ce délai, ex. supprimer la boîte partagée à M+3). Par défaut : arrivée —
+  compte Active Directory, compte Microsoft 365, licences, matériel, accès Chorus et X3,
+  groupes, boîtes génériques, remise ; départ — blocage, boîte partagée, délégation au N+1,
+  réponse automatique, licences, matériel, accès, désactivation, suppression de la boîte
+  partagée à M+3. Un technicien peut ajouter ou retirer une étape ponctuelle.
   Modifier le dossier aligne la checklist (étapes ajoutées ; étapes devenues sans objet et non
   faites retirées) ; ouvrir le dossier ajoute seulement les étapes nouvelles.
 - **FR-094**: Seul un technicien coche ou décoche une étape (auteur et date conservés) ;
@@ -864,8 +873,9 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   (RH ou technicien) tant qu'il est en cours.
 - **FR-095**: L'échéance d'une arrivée DOIT être la date d'entrée en fonction. Un départ est
   visible dès sa déclaration mais ses étapes ne se cochent qu'à partir de la date de fin du
-  contrat ; son échéance est le lendemain. Un dossier ouvert dont l'échéance est passée est
-  « en retard ».
+  contrat ; son échéance est le lendemain. Quand il ne reste que des étapes différées, le
+  dossier est « en attente » jusqu'à la date de la prochaine, qui devient son échéance. Un
+  dossier ouvert dont l'échéance est passée est « en retard ».
 - **FR-096**: Les techniciens DOIVENT voir sur leur accueil les dossiers en cours dont
   l'échéance tombe dans les 14 jours (ou est dépassée) et, dans le centre de notifications
   (FR-084a), les dossiers déclarés par quelqu'un d'autre, non lus jusqu'à l'ouverture du
@@ -875,7 +885,8 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   déclaration d'un dossier (tous les techniciens actifs, sauf le déclarant ; résumé et lien) ;
   le jour de la fin du contrat d'un départ ; et, pour une arrivée dont la checklist n'est pas
   terminée, un nombre de jours ouvrés paramétrable (3 par défaut) avant l'entrée en fonction.
-  Ces deux derniers rappels vont au technicien du dossier, ou à tous s'il n'est pas affecté.
+  Le jour où une étape différée devient faisable, une alerte la signale. Ces rappels vont au
+  technicien du dossier, ou à tous s'il n'est pas affecté.
   Chaque alerte n'est envoyée qu'une fois par dossier ; un dossier déclaré déjà à échéance
   n'en reçoit qu'une ; changer la date relance le rappel. Les RH ne reçoivent aucun e-mail.
 - **FR-097**: La liste des dossiers DOIT proposer les onglets « En cours », « Terminés » et

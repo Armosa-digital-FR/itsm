@@ -8,7 +8,7 @@ class StepTemplateAdmin(admin.ModelAdmin):
     """Modèle des checklists d'arrivée et de départ (FR-093) ; désactiver plutôt que supprimer
     garde l'historique des dossiers."""
 
-    list_display = ["label", "kind", "condition", "order", "is_active"]
+    list_display = ["label", "kind", "condition", "delay_months", "order", "is_active"]
     list_editable = ["order", "is_active"]
     list_filter = ["kind", "is_active", "condition"]
     ordering = ["kind", "order", "pk"]
@@ -17,7 +17,7 @@ class StepTemplateAdmin(admin.ModelAdmin):
 class StepInline(admin.TabularInline):
     model = Step
     extra = 0
-    fields = ["label", "order", "done_at", "done_by"]
+    fields = ["label", "order", "available_on", "done_at", "done_by"]
     readonly_fields = ["done_at", "done_by"]
 
 

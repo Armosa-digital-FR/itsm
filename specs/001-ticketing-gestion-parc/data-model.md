@@ -416,29 +416,34 @@ utilisent la même table avec une référence vers la licence.
 | `manager` | → DirectoryUser | arrivée : N+1, obligatoire |
 | `needs_laptop`, `needs_screen`, `needs_phone` | booléen | arrivée : réponse obligatoire |
 | `personal_phone`, `personal_email`, `chorus_id`, `x3_id`, `comments` | texte | facultatifs |
-| `licences` | ensemble → Licence | arrivée : licences demandées |
+| `software` | liste de clés | arrivée : licences demandées, dans une liste fixe (`microsoft`, `claude`, `powerbi`, `exchange`, `sage_x3`, `censhare`, `docuware`, `silae`, `notilus`, `acrobat`, `creative_cloud`) |
+| `shared_mailboxes` | texte | arrivée : boîtes mails génériques à affecter |
 | `employee` | → DirectoryUser | départ : obligatoire ; un seul départ en cours par employé |
 | `effective_date` | date | entrée en fonction ou fin du contrat |
 | `assignee` | → Account | technicien ; affecté en cochant une première étape |
 | `created_by`, `created_at` | → Account, date-heure | déclarant |
 | `completed_at`, `cancelled_at` | date-heure | terminé (toutes les étapes faites) ou annulé |
+| `waiting_until` | date | il ne reste que des étapes différées : date de la prochaine (échéance) |
 
 Échéance (calculée) : `effective_date` pour une arrivée, le lendemain pour un départ.
 
 ### Étape type (`StepTemplate`)
 
-`kind`, `label` (`{licence}`, `{materiel}` remplacés), `condition` ∈ {`toujours`,
-`pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `licence`, `materiel`}, `order`,
-`is_active`. Modèle par défaut créé par la migration `0002_etapes_par_defaut`.
+`kind`, `label` (`{licence}`, `{materiel}`, `{boites}` remplacés), `condition` ∈ {`toujours`,
+`pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `boites`, `licence`, `materiel`},
+`delay_months` (0 : dès la date du dossier), `order`, `is_active`. Modèle par défaut créé par
+`0002_etapes_par_defaut`, revu par `0004_logiciels_boites_etapes_differees`.
 
 ### Étape (`Step`)
 
 `movement`, `key` (unique par dossier : `t<modèle>`, `t<modèle>:l<licence>`,
-`t<modèle>:e<équipement>`, `perso-…`), `template`, `label`, `order`, `done_at`, `done_by`.
+`t<modèle>:e<équipement>`, `perso-…`), `template`, `label`, `order`, `available_on` (étape
+différée : à faire à partir de cette date), `done_at`, `done_by`.
 
 ### Alerte (`MovementAlert`)
 
-`movement`, `kind` ∈ {`declaration`, `fin_contrat`, `rappel_arrivee`} (unique par dossier),
+`movement`, `kind` ∈ {`declaration`, `fin_contrat`, `rappel_arrivee`, `etape_differee`}
+(unique par dossier ; `etape_differee` : une par étape, `step`),
 `sent` (faux : notée sans envoi, ex. départ déclaré après sa fin), `created_at`. Changer la
 date d'un dossier efface ses alertes d'échéance, qui repartiront à la nouvelle date (FR-098).
 

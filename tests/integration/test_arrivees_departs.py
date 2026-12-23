@@ -1,18 +1,20 @@
 """Arrivées et départs d'employés : rôle RH, formulaires, checklist (FR-090 à FR-097)."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 import time_machine
+from django.core.exceptions import ValidationError
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
 from core.auth import roles_from_claims
+from core.business_time import PARIS
 from directory.models import Account
 from helpdesk.services import notifications
 from onboarding import services
-from onboarding.models import Movement, StepTemplate
+from onboarding.models import Movement, StepTemplate, add_months
 from tests.factories import (
     AccountFactory,
     ArrivalFactory,
@@ -113,10 +115,24 @@ def test_champs_obligatoires_de_l_arrivee(hr_client):
     assert not Movement.objects.exists()
 
 
+def test_formulaire_licences_cochees_d_office(hr_client):
+    page = hr_client.get(reverse("onboarding:arrival_new")).content.decode()
+    for name in ("Microsoft (suite Office)", "Claude", "Silae", "Adobe Creative Cloud"):
+        assert name in page
+    form = hr_client.get(reverse("onboarding:arrival_new")).context["form"]
+    assert form["software"].value() == ["microsoft", "claude"]
+    movement = ArrivalFactory(software=["silae"])
+    edit = hr_client.get(reverse("onboarding:edit", args=[movement.pk])).context["form"]
+    assert edit["software"].value() == ["silae"]  # modification : rien d'ajouté d'office
+
+
 def test_declarer_une_arrivee_cree_la_checklist(hr_client, hr):
-    teams = LicenceFactory(name="Microsoft 365 Business Standard")
-    sage = LicenceFactory(name="Sage X3")
-    data = arrival_data(licences=[teams.pk, sage.pk], chorus_id="CH-42", comments="Bureau 12")
+    data = arrival_data(
+        software=["microsoft", "sage_x3"],
+        shared_mailboxes="compta@armosa.eu, paie@armosa.eu",
+        chorus_id="CH-42",
+        comments="Bureau 12",
+    )
     response = hr_client.post(reverse("onboarding:arrival_new"), data)
     movement = Movement.objects.get()
     assert response["Location"] == reverse("onboarding:detail", args=[movement.pk])
@@ -127,19 +143,22 @@ def test_declarer_une_arrivee_cree_la_checklist(hr_client, hr):
         True,
     )
     assert movement.due_date == movement.effective_date
+    assert movement.software == ["microsoft", "sage_x3"]
     assert labels(movement) == [
-        "Créer le compte Microsoft 365",
-        "Attribuer la licence Microsoft 365 Business Standard",
-        "Attribuer la licence Sage X3",
+        "Créer le compte dans l'Active Directory",
+        "Créer le compte dans Microsoft 365",
+        "Attribuer la licence Sage X3",  # pas d'étape pour la suite Microsoft : avec le compte
         "Commander et préparer le PC portable",
         "Commander et préparer le téléphone portable",
         "Créer l'accès Chorus",
         "Ajouter aux groupes et listes de diffusion",
+        "Donner l'accès aux boîtes mails génériques : compta@armosa.eu, paie@armosa.eu",
         "Remettre le matériel et les accès",
     ]
     page = hr_client.get(response["Location"]).content.decode()
-    assert "Arrivée de Léon Marchand" in page and "0 étape faite sur 8" in page
+    assert "Arrivée de Léon Marchand" in page and "0 étape faite sur 9" in page
     assert "Bureau 12" in page and "CH-42" in page
+    assert "Microsoft (suite Office), Sage X3" in page and "paie@armosa.eu" in page
     assert "step_toggle" not in page and 'role="checkbox"' not in page  # RH : lecture seule
 
 
@@ -147,7 +166,7 @@ def test_modifier_l_arrivee_resynchronise_la_checklist(technician_client, techni
     movement = ArrivalFactory(needs_laptop=True, needs_screen=False)
     services.sync_steps(movement)
     laptop = movement.steps.get(label="Commander et préparer le PC portable")
-    first = movement.steps.get(label="Créer le compte Microsoft 365")
+    first = movement.steps.get(label="Créer le compte dans l'Active Directory")
     services.toggle_step(first, technician, done=True)
     data = arrival_data(needs_laptop="non", needs_screen="oui")
     response = technician_client.post(reverse("onboarding:edit", args=[movement.pk]), data)
@@ -155,7 +174,7 @@ def test_modifier_l_arrivee_resynchronise_la_checklist(technician_client, techni
     current = labels(movement)
     assert "Commander l'écran supplémentaire" in current  # ajoutée
     assert laptop.label not in current  # plus demandé, pas faite : retirée
-    assert "Créer le compte Microsoft 365" in current  # faite : gardée
+    assert "Créer le compte dans l'Active Directory" in current  # faite : gardée
 
 
 # --- Départ ------------------------------------------------------------------------
@@ -174,12 +193,17 @@ def test_depart_reprend_le_parc(hr_client):
     assert response.status_code == 302 and movement.due_date == end + timedelta(days=1)
     assert labels(movement) == [
         "Bloquer la connexion du compte",
-        "Transférer la boîte mail et le OneDrive au N+1",
+        "Créer une boîte partagée à partir de la boîte mail",
+        "Donner la délégation de la boîte partagée au N+1",
+        "Ajouter une réponse automatique sur la boîte partagée",
         "Retirer la licence Adobe Acrobat",
         f"Récupérer {pc.type.name} PC-042 (n° ABC123)",
         "Supprimer les accès X3 et Chorus",
         "Désactiver le compte",
+        "Supprimer la boîte partagée (M+3)",
     ]
+    deletion = movement.steps.get(label="Supprimer la boîte partagée (M+3)")
+    assert deletion.available_on == add_months(end, 3)
     again = hr_client.post(
         reverse("onboarding:departure_new"),
         {"employee": camille.pk, "effective_date": end.isoformat()},
@@ -251,15 +275,16 @@ def test_le_modele_est_modifiable(technician_client):
     movement = ArrivalFactory()
     services.sync_steps(movement)
     StepTemplate.objects.create(kind="arrivee", label="Configurer l'imprimante", order=95)
-    StepTemplate.objects.filter(label="Créer le compte Microsoft 365").update(is_active=False)
+    ad = "Créer le compte dans l'Active Directory"
+    StepTemplate.objects.filter(label=ad).update(is_active=False)
     technician_client.get(reverse("onboarding:detail", args=[movement.pk]))
     current = labels(movement)
     assert "Configurer l'imprimante" in current
-    assert "Créer le compte Microsoft 365" in current  # à l'ouverture, on ne retire rien
+    assert ad in current  # à l'ouverture, on ne retire rien
     assert labels(ArrivalFactory()) == []  # rien avant la synchronisation
     fresh = ArrivalFactory()
     services.sync_steps(fresh)
-    assert "Créer le compte Microsoft 365" not in labels(fresh)
+    assert ad not in labels(fresh)
 
 
 def test_rh_ne_coche_pas(hr_client):
@@ -323,23 +348,57 @@ def test_accueil_et_centre_de_notifications(technician_client, technician, hr):
     assert movement.pk <= technician.onboarding_seen_pk
 
 
-def test_licences_sans_nom_lisible_masquees():
-    """Les licences Microsoft sans nom lisible ne sont pas proposées à l'arrivée."""
-    import uuid
+# --- Étapes différées (M+3) --------------------------------------------------------
 
-    from inventory.models import Licence
-    from onboarding.forms import ArrivalForm
 
-    def microsoft(name, part):
-        return Licence.objects.create(
-            name=name, seats=1, microsoft_sku_id=uuid.uuid4(), microsoft_part_number=part
-        )
+def test_etape_differee_le_dossier_attend(technician):
+    end = date(2027, 1, 29)
+    movement = DepartureFactory(effective_date=end)
+    services.sync_steps(movement)
+    deletion = movement.steps.get(label="Supprimer la boîte partagée (M+3)")
+    assert deletion.available_on == date(2027, 4, 29)
+    assert add_months(date(2027, 1, 31), 1) == date(2027, 2, 28)
 
-    business = microsoft("Microsoft 365 Business Premium", "SPB")
-    raw = microsoft("Microsoft_Teams_Exploratory_Dept", "Microsoft_Teams_Exploratory_Dept")
-    manual = Licence.objects.create(name="Adobe Acrobat Pro", seats=5)
-    assert list(ArrivalForm().fields["licences"].queryset) == [manual, business]
+    with time_machine.travel(datetime(2027, 1, 29, 10, tzinfo=PARIS), tick=False):
+        with pytest.raises(ValidationError, match="à partir du 29/04/2027"):
+            services.toggle_step(deletion, technician, done=True)
+        for step in movement.steps.exclude(pk=deletion.pk):
+            services.toggle_step(step, technician, done=True)
+        movement.refresh_from_db()
+        assert movement.completed_at is None and movement.waiting_until == date(2027, 4, 29)
+        assert movement.state == ("En attente jusqu'au 29/04/2027", "tag-info")
+        assert movement.due_date == date(2027, 4, 29) and not movement.is_late()
 
-    movement = ArrivalFactory()
-    movement.licences.add(raw)  # déjà choisie (avant ce filtre) : reste proposée
-    assert raw in ArrivalForm(instance=movement).fields["licences"].queryset
+    with time_machine.travel(datetime(2027, 4, 29, 10, tzinfo=PARIS), tick=False):
+        services.toggle_step(deletion, technician, done=True)
+    movement.refresh_from_db()
+    assert movement.completed_at and movement.waiting_until is None
+
+
+def test_etape_differee_suit_la_date(hr_client):
+    movement = DepartureFactory(effective_date=date(2027, 1, 29))
+    services.sync_steps(movement)
+    hr_client.post(
+        reverse("onboarding:edit", args=[movement.pk]),
+        {"employee": movement.employee.pk, "effective_date": "2027-02-15"},
+    )
+    step = movement.steps.get(label="Supprimer la boîte partagée (M+3)")
+    assert step.available_on == date(2027, 5, 15)
+
+
+def test_migration_reprend_les_licences():
+    """Les licences du parc choisies avant la liste fixe deviennent des logiciels."""
+    import importlib
+
+    migration = importlib.import_module(
+        "onboarding.migrations.0004_logiciels_boites_etapes_differees"
+    )
+    names = {
+        "Claude Team": "claude",
+        "Power BI Pro": "powerbi",
+        "Sage X3": "sage_x3",
+        "Microsoft 365 Business Premium": "microsoft",
+        "Adobe Acrobat Pro": "acrobat",
+    }
+    for name, key in names.items():
+        assert next(k for word, k in migration.KEYWORDS if word in name.lower()) == key
