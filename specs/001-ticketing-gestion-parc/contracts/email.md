@@ -70,7 +70,7 @@ priorité) n'envoie d'e-mail au demandeur. Un test automatisé vérifie que l'en
 | `alerte_technicien` | ticket affecté à un technicien par quelqu'un d'autre ou par la règle automatique (FR-024a) ; réaffectation en masse = un récapitulatif | technicien affecté |
 | `alerte_technicien` | demandeur qui clôture sa demande depuis le bouton des e-mails (FR-033a) | technicien affecté (rien si aucun) |
 | `alerte_technicien` | arrivée ou départ déclaré (FR-098) : résumé et lien vers le dossier | tous les techniciens actifs, sauf le déclarant |
-| `alerte_technicien` | jour de la fin du contrat d'un départ ; rappel N jours ouvrés avant une arrivée non terminée (FR-098) | technicien du dossier, sinon tous les techniciens |
+| `alerte_technicien` | jour de la fin du contrat d'un départ ; rappel N jours ouvrés avant une arrivée non terminée ; jour où une étape différée devient faisable (FR-098) | technicien du dossier, sinon tous les techniciens |
 | `alerte_technicien` | utilisateur désactivé ayant encore des équipements ou tickets ouverts | administrateurs |
 | `alerte_technicien` | 3 échecs consécutifs d'une synchronisation ou relève | administrateurs |
 | `alerte_technicien` | licences expirant sous 30 jours ou en dépassement (récapitulatif hebdomadaire) | administrateurs |

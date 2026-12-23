@@ -18,7 +18,7 @@ from core.models import Settings
 from directory.models import Account
 from helpdesk.mail.outbound import send_technician_alert
 
-from .models import Movement, MovementAlert
+from .models import Movement, MovementAlert, Step
 
 K = MovementAlert.Kind
 BROWSER_LIMIT = 3
@@ -68,17 +68,34 @@ def _needs(movement: Movement) -> str:
         )
         if flag
     ]
-    licences = list(movement.licences.values_list("name", flat=True))
+    licences = movement.software_labels
     lines = [f"Matériel : {', '.join(items) if items else 'aucun'}."]
     if licences:
         lines.append(f"Licences : {', '.join(licences)}.")
+    if movement.shared_mailboxes.strip():
+        lines.append(f"Boîtes génériques : {movement.shared_mailboxes.strip()}.")
     return "\n".join(lines)
 
 
-def message(movement: Movement, kind: str) -> tuple[str, str]:
+def message(movement: Movement, kind: str, step: Step | None = None) -> tuple[str, str]:
     """(objet, corps) de l'alerte."""
     name, day = movement.person_name, f"{movement.effective_date:%d/%m/%Y}"
     where = _where(movement)
+    if kind == K.ETAPE_DIFFEREE:
+        what = "Arrivée" if movement.is_arrival else "Départ"
+        return (
+            f"À faire : {step.label} ({name})",
+            "\n".join(
+                filter(
+                    None,
+                    [
+                        f"{what} de {name} ({movement.date_label.lower()} le {day}).",
+                        where,
+                        f"Étape prévue à partir du {step.available_on:%d/%m/%Y}.",
+                    ],
+                )
+            ),
+        )
     by = f"Déclaré par {movement.created_by.display_name}." if movement.created_by_id else ""
     if kind == K.DECLARATION and movement.is_arrival:
         subject = f"Arrivée à préparer : {name} le {day}"
@@ -111,16 +128,19 @@ def link(movement: Movement) -> tuple[str, str]:
     )
 
 
-def raise_alert(movement: Movement, kind: str, send: bool = True) -> MovementAlert | None:
-    """Enregistre et envoie l'alerte, sauf si elle l'a déjà été pour ce dossier."""
+def raise_alert(
+    movement: Movement, kind: str, send: bool = True, step: Step | None = None
+) -> MovementAlert | None:
+    """Enregistre et envoie l'alerte, sauf si elle l'a déjà été pour ce dossier (ou cette
+    étape)."""
     try:
         with transaction.atomic():
-            alert = MovementAlert.objects.create(movement=movement, kind=kind, sent=send)
+            alert = MovementAlert.objects.create(movement=movement, kind=kind, sent=send, step=step)
     except IntegrityError:
         return None
     if send:
         emails = [account.email for account in _recipients(movement, kind) if account.email]
-        subject, body = message(movement, kind)
+        subject, body = message(movement, kind, step)
         send_technician_alert(emails, subject, body, link=link(movement))
     return alert
 
@@ -145,17 +165,30 @@ def is_due(movement: Movement, today: date, days: int, cal=None) -> str | None:
     return K.RAPPEL_ARRIVEE if today >= reminder_date(movement, days, cal) else None
 
 
+def deferred_due(movement: Movement, today: date) -> list[Step]:
+    """Étapes différées (ex. M+3) non faites dont la date est arrivée."""
+    if not movement.is_open:
+        return []
+    return list(
+        movement.steps.filter(done_at=None, available_on__isnull=False, available_on__lte=today)
+    )
+
+
 def on_declared(movement: Movement) -> None:
     """Déclaration : une alerte ; si l'échéance est déjà là, elle est notée sans second envoi."""
     raise_alert(movement, K.DECLARATION)
     conf = Settings.load()
-    kind = is_due(movement, timezone.localdate(), conf.onboarding_reminder_business_days)
+    today = timezone.localdate()
+    kind = is_due(movement, today, conf.onboarding_reminder_business_days)
     if kind:
         raise_alert(movement, kind, send=False)
+    for step in deferred_due(movement, today):
+        raise_alert(movement, K.ETAPE_DIFFEREE, send=False, step=step)
 
 
 def send_due_alerts(today: date | None = None) -> int:
-    """Tâche planifiée : fin de contrat des départs, rappel avant les arrivées."""
+    """Tâche planifiée : fin de contrat des départs, rappel avant les arrivées, étapes
+    différées arrivées à leur date."""
     today = today or timezone.localdate()
     days = Settings.load().onboarding_reminder_business_days
     cal = get_calendar()
@@ -167,6 +200,9 @@ def send_due_alerts(today: date | None = None) -> int:
         kind = is_due(movement, today, days, cal)
         if kind and raise_alert(movement, kind):
             sent += 1
+        for step in deferred_due(movement, today):
+            if raise_alert(movement, K.ETAPE_DIFFEREE, step=step):
+                sent += 1
     return sent
 
 
@@ -175,7 +211,7 @@ def for_browser(account, after: int, until: int) -> list[dict]:
     (notification Windows)."""
     alerts = (
         MovementAlert.objects.filter(pk__gt=after, pk__lte=until, sent=True)
-        .select_related("movement__employee", "movement__created_by__directory_user")
+        .select_related("movement__employee", "movement__created_by__directory_user", "step")
         .order_by("pk")
     )
     result = []
@@ -186,13 +222,13 @@ def for_browser(account, after: int, until: int) -> list[dict]:
                 continue
         elif movement.assignee_id not in (None, account.pk):
             continue
-        subject, _ = message(movement, alert.kind)
+        subject, _ = message(movement, alert.kind, alert.step)
         result.append(
             {
                 "title": subject,
                 "body": movement.reference,
                 "url": reverse("onboarding:detail", args=[movement.pk]),
-                "tag": f"itsm-{movement.reference}-{alert.kind}",
+                "tag": f"itsm-{movement.reference}-{alert.kind}-{alert.step_id or ''}",
             }
         )
     return result[:BROWSER_LIMIT]

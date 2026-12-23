@@ -164,7 +164,6 @@ def _detail_context(request, movement, **extra):
         "can_check": request.user.is_technician and movement.cancelled_at is None,
         "step_form": extra.pop("step_form", None) or StepForm(),
         "technicians": _technicians() if request.user.is_technician else [],
-        "licences": movement.licences.order_by("name") if movement.is_arrival else [],
         **extra,
     }
 

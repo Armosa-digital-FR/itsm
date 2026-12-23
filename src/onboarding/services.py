@@ -8,18 +8,24 @@ from django.utils import timezone
 
 from inventory.models import Equipment
 
-from .models import Movement, Step, StepTemplate
+from .models import SOFTWARE_WITHOUT_STEP, Movement, Software, Step, StepTemplate, add_months
 
 C = StepTemplate.Condition
 
 
-def _licences(movement: Movement):
-    """Arrivée : licences demandées. Départ : licences de l'employé dans le parc."""
+def _licences(movement: Movement) -> list[tuple[str, str]]:
+    """(clé, nom) des licences. Arrivée : logiciels demandés (sauf la suite Microsoft, couverte
+    par la création du compte). Départ : licences de l'employé dans le parc."""
     if movement.is_arrival:
-        return movement.licences.order_by("name")
+        labels = dict(Software.choices)
+        return [
+            (key, labels.get(key, key))
+            for key in movement.software
+            if key not in SOFTWARE_WITHOUT_STEP
+        ]
     if not movement.employee_id:
         return []
-    return movement.employee.licences.order_by("name")
+    return [(str(lic.pk), lic.name) for lic in movement.employee.licences.order_by("name")]
 
 
 def _equipment(movement: Movement):
@@ -43,6 +49,7 @@ FLAGS = {
     C.TELEPHONE: lambda m: bool(m.needs_phone),
     C.CHORUS: lambda m: bool(m.chorus_id),
     C.X3: lambda m: bool(m.x3_id),
+    C.BOITES: lambda m: bool(m.shared_mailboxes.strip()),
 }
 
 
@@ -51,14 +58,23 @@ def expected_steps(movement: Movement) -> list[dict]:
     steps = []
     templates = StepTemplate.objects.filter(kind=movement.kind, is_active=True)
     for index, template in enumerate(templates):
-        base = {"template": template, "order": template.order * 1000 + index}
+        available_on = (
+            add_months(movement.effective_date, template.delay_months)
+            if template.delay_months
+            else None
+        )
+        base = {
+            "template": template,
+            "order": template.order * 1000 + index,
+            "available_on": available_on,
+        }
         if template.condition == C.LICENCE:
-            for licence in _licences(movement):
+            for key, name in _licences(movement):
                 steps.append(
                     {
                         **base,
-                        "key": f"t{template.pk}:l{licence.pk}",
-                        "label": _fill(template.label, licence=licence.name),
+                        "key": f"t{template.pk}:l{key}",
+                        "label": _fill(template.label, movement, licence=name),
                     }
                 )
         elif template.condition == C.MATERIEL:
@@ -67,16 +83,27 @@ def expected_steps(movement: Movement) -> list[dict]:
                     {
                         **base,
                         "key": f"t{template.pk}:e{equipment.pk}",
-                        "label": _fill(template.label, materiel=_equipment_name(equipment)),
+                        "label": _fill(
+                            template.label, movement, materiel=_equipment_name(equipment)
+                        ),
                     }
                 )
         elif template.condition == C.TOUJOURS or FLAGS[template.condition](movement):
-            steps.append({**base, "key": f"t{template.pk}", "label": _fill(template.label)})
+            steps.append(
+                {**base, "key": f"t{template.pk}", "label": _fill(template.label, movement)}
+            )
     return steps
 
 
-def _fill(label: str, licence: str = "", materiel: str = "") -> str:
-    return label.replace("{licence}", licence).replace("{materiel}", materiel).strip()
+def _fill(label: str, movement: Movement, licence: str = "", materiel: str = "") -> str:
+    values = {
+        "{licence}": licence,
+        "{materiel}": materiel,
+        "{boites}": movement.shared_mailboxes.strip(),
+    }
+    for placeholder, value in values.items():
+        label = label.replace(placeholder, value)
+    return label.strip()[:255]
 
 
 @transaction.atomic
@@ -93,27 +120,41 @@ def sync_steps(movement: Movement, remove: bool = True) -> None:
         if remove and key not in expected and not step.is_custom and step.done_at is None:
             step.delete()
     for key, data in expected.items():
-        if key not in current:
+        step = current.get(key)
+        if step is None:
             Step.objects.create(movement=movement, **data)
-        elif current[key].done_at is None and current[key].label != data["label"]:
-            current[key].label = data["label"]
-            current[key].save(update_fields=["label"])
+        elif step.done_at is None and (step.label, step.available_on) != (
+            data["label"],
+            data["available_on"],
+        ):
+            step.label, step.available_on = data["label"], data["available_on"]
+            step.save(update_fields=["label", "available_on"])
     refresh_completion(movement)
 
 
 def refresh_completion(movement: Movement) -> None:
-    """Un dossier est terminé quand toutes ses étapes sont faites (FR-094)."""
+    """Un dossier est terminé quand toutes ses étapes sont faites (FR-094). S'il ne reste que
+    des étapes différées (ex. M+3), il attend la date de la prochaine."""
     if movement.cancelled_at:
         return
     steps = list(movement.steps.all())
-    done = bool(steps) and all(step.done_at for step in steps)
-    if done and movement.completed_at is None:
-        movement.completed_at = timezone.now()
+    pending = [step for step in steps if step.done_at is None]
+    done = bool(steps) and not pending
+    completed_at = movement.completed_at
+    if done and completed_at is None:
+        completed_at = timezone.now()
     elif not done:
-        movement.completed_at = None
-    else:
+        completed_at = None
+    waiting_until = (
+        min(step.available_on for step in pending)
+        if pending and all(step.available_on for step in pending)
+        else None
+    )
+    waiting_until = max(waiting_until, movement.due_date_base) if waiting_until else None
+    if (completed_at, waiting_until) == (movement.completed_at, movement.waiting_until):
         return
-    movement.save(update_fields=["completed_at", "updated_at"])
+    movement.completed_at, movement.waiting_until = completed_at, waiting_until
+    movement.save(update_fields=["completed_at", "waiting_until", "updated_at"])
 
 
 @transaction.atomic
@@ -155,6 +196,8 @@ def toggle_step(step: Step, actor, done: bool) -> Step:
             f"Les étapes d'un départ se font à partir de la fin du contrat "
             f"({movement.effective_date:%d/%m/%Y})."
         )
+    if done and step.is_deferred():
+        raise ValidationError(f"Cette étape se fait à partir du {step.available_on:%d/%m/%Y}.")
     if done and step.done_at is None:
         step.done_at, step.done_by = timezone.now(), actor
     elif not done:
