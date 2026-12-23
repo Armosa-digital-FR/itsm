@@ -76,7 +76,7 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | Méthode | Route | Rôle | Exigences | Comportement |
 |---|---|---|---|---|
 | GET | `/inventory/` | T | FR-065 | liste filtrable : type, site, statut, filiale, utilisateur, source, « retiré d'Intune » ; `tri` = `nom`, `type`, `statut`, `entite`, `affecte`, `serie`, `source` (préfixe `-` : descendant, FR-085) |
-| GET | `/inventory/renouvellement/` | T | FR-066c | « Suivi des utilisateurs », premier onglet du parc (lien « Parc » de la navigation) : une ligne par personne suivie : profil, PC et téléphone retenus, priorités ; filtres `q`, `country`, `subsidiary`, `site`, `profile`, `priority` ; `tri` = `personne`, `entite`, `profil`, `pc`, `prio_pc`, `telephone`, `prio_tel`, `priorite` (défaut : priorité globale) |
+| GET | `/inventory/renouvellement/` | T | FR-066c | « Suivi des utilisateurs », premier onglet du parc (lien « Parc » de la navigation) : une ligne par personne suivie : profil, PC et téléphone retenus, priorités ; filtres `q`, `country`, `subsidiary`, `site`, `profile`, `priority`, `pc_priority` (`1` à `4` ou `aucun`) ; `tri` = `personne`, `entite`, `profil`, `pc`, `prio_pc`, `telephone`, `prio_tel`, `priorite` (défaut : priorité globale) |
 | GET | `/inventory/renouvellement/export.csv` | T | FR-066c | export CSV de la page Renouvellement (mêmes filtres et tri) |
 | GET | `/inventory/renouvellement/synthese/` | T | FR-066c | compteurs et budget par priorité, plan par année, budget PC par profil, par pays et par entité |
 | GET, POST | `/inventory/renouvellement/import/` | A | FR-066d | import du fichier Excel de suivi du parc : `fichier` + `action=analyser` (aperçu, rien d'écrit), `action=importer` (enregistre l'aperçu gardé en session), `action=annuler` |

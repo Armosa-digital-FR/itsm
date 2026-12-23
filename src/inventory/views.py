@@ -525,6 +525,9 @@ def filtered_renewal(request, form: RenewalFilterForm):
     rows = renewal.rows(people, ctx)
     if data.get("priority"):
         rows = [r for r in rows if r.priority == int(data["priority"])]
+    if pc_priority := data.get("pc_priority"):  # priorité du PC seul (colonne PC)
+        wanted = None if pc_priority == "aucun" else int(pc_priority)
+        rows = [r for r in rows if r.pc.priority == wanted]
     sort = sorting.parse(request, renewal_columns())
     return _sorted_rows(rows, sort), sort, ctx
 
