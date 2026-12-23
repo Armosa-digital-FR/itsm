@@ -214,8 +214,9 @@ class StepTemplate(models.Model):
     label = models.CharField(
         "intitulé",
         max_length=255,
-        help_text="« {licence} », « {materiel} » ou « {boites} » sont remplacés par le nom de "
-        "la licence, du matériel ou les boîtes mails génériques.",
+        help_text="Remplacés dans l'intitulé : « {licence} », « {materiel} » (nom de la licence "
+        "ou du matériel), « {boites} » (boîtes mails génériques), « {fonction} », « {n1} » et "
+        "« {site} » (fonction, N+1 et site de rattachement de la personne).",
     )
     condition = models.CharField(
         "condition", max_length=20, choices=Condition.choices, default=Condition.TOUJOURS

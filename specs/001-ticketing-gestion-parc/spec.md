@@ -750,9 +750,11 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
 - **FR-066c**: L'onglet Parc DOIT s'ouvrir sur la page « Suivi des utilisateurs » (une ligne par personne,
   filtrable par pays, entité, site, priorité et profil, triable, exportable en CSV), une page
   « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
-  et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé ou
-  compte partagé).
-- **FR-066e**: Un PC non rattaché (stock, compte désactivé, compte hors parc) DOIT pouvoir être
+  et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé,
+  compte partagé ou compte sans fonction). Seuls les salariés sont suivis : comptes actifs de
+  l'annuaire avec une fonction et un e-mail, hors comptes « hors parc » ; les comptes
+  d'administration et de service (sans fonction) ne le sont pas.
+- **FR-066e**: Un PC non rattaché (stock, compte désactivé, compte hors parc ou sans fonction) DOIT pouvoir être
   marqué « À vendre », statut qui remplace sa priorité de renouvellement ; un PC rattaché ne
   peut pas l'être, et un PC réaffecté à une personne suivie n'est plus à vendre.
 - **FR-066d**: Une page d'import réservée aux administrateurs DOIT reprendre une fois le fichier
@@ -868,7 +870,8 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   par licence — sauf la suite Microsoft, attribuée avec la création du compte —, une étape par
   matériel attribué dans le parc ; délai en mois : l'étape ne se coche qu'à partir de la date
   du dossier plus ce délai, ex. supprimer la boîte partagée à M+3). Par défaut : arrivée —
-  compte Active Directory, compte Microsoft 365, licences, matériel, accès Chorus et X3,
+  compte Active Directory (en renseignant la fonction, le N+1 et le site de rattachement,
+  repris du dossier), compte Microsoft 365, licences, matériel, accès Chorus et X3,
   groupes, boîtes génériques, remise ; départ — blocage, boîte partagée, délégation au N+1,
   réponse automatique, licences, matériel, accès, désactivation, suppression de la boîte
   partagée à M+3. Un technicien peut ajouter ou retirer une étape ponctuelle.

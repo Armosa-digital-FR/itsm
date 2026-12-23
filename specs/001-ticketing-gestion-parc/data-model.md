@@ -430,7 +430,8 @@ utilisent la même table avec une référence vers la licence.
 
 ### Étape type (`StepTemplate`)
 
-`kind`, `label` (`{licence}`, `{materiel}`, `{boites}` remplacés), `condition` ∈ {`toujours`,
+`kind`, `label` (`{licence}`, `{materiel}`, `{boites}`, `{fonction}`, `{n1}`, `{site}`
+remplacés), `condition` ∈ {`toujours`,
 `pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `boites`, `licence`, `materiel`},
 `delay_months` (0 : dès la date du dossier), `order`, `is_active`. Modèle par défaut créé par
 `0002_etapes_par_defaut`, revu par `0004_logiciels_boites_etapes_differees`.

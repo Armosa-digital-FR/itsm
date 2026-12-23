@@ -96,10 +96,14 @@ def expected_steps(movement: Movement) -> list[dict]:
 
 
 def _fill(label: str, movement: Movement, licence: str = "", materiel: str = "") -> str:
+    person = movement.employee if not movement.is_arrival else None
     values = {
         "{licence}": licence,
         "{materiel}": materiel,
         "{boites}": movement.shared_mailboxes.strip(),
+        "{fonction}": (person.job_title if person else movement.job_title) or "—",
+        "{n1}": str((person.manager if person else movement.manager) or "—"),
+        "{site}": str((person.site if person else movement.site) or "—"),
     }
     for placeholder, value in values.items():
         label = label.replace(placeholder, value)

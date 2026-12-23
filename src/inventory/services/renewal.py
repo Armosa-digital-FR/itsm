@@ -210,10 +210,19 @@ def person_renewal(person: DirectoryUser, ctx: Context | None = None) -> PersonR
     )
 
 
+def is_employee(person: DirectoryUser) -> bool:
+    """Un salarié a une fonction et un e-mail dans l'annuaire ; les comptes d'administration
+    et de service (sans fonction) ne sont pas suivis."""
+    return bool(person.job_title.strip() and person.email.strip())
+
+
 def people():
-    """Personnes suivies : annuaire actif, hors personnes « hors parc »."""
+    """Personnes suivies : salariés actifs de l'annuaire (fonction et e-mail renseignés), hors
+    personnes « hors parc »."""
     return (
         DirectoryUser.objects.filter(is_active=True)
+        .exclude(job_title__regex=r"^\s*$")
+        .exclude(email__regex=r"^\s*$")
         .exclude(equipment_plan__excluded=True)
         .select_related(
             "subsidiary", "site", "equipment_plan__pc_profile", "equipment_plan__phone_type"
@@ -335,6 +344,7 @@ UNATTACHED_LABELS = {
     "stock": "Sans utilisateur (stock ?)",
     "inactive": "Compte désactivé",
     "excluded": "Compte hors parc (partagé, salle, service)",
+    "not_employee": "Compte sans fonction (administration, service)",
 }
 
 
@@ -349,6 +359,8 @@ def unattached_reason(device: Equipment) -> str | None:
         return "inactive"
     if getattr(getattr(person, "equipment_plan", None), "excluded", False):
         return "excluded"
+    if not is_employee(person):
+        return "not_employee"
     return None
 
 
@@ -358,7 +370,8 @@ def can_be_sold(device: Equipment) -> bool:
 
 
 def unattached(ctx: Context | None = None) -> list[dict]:
-    """Appareils société sans personne suivie : stock, compte désactivé, compte hors parc."""
+    """Appareils société sans personne suivie : stock, compte désactivé, compte hors parc ou
+    sans fonction."""
     ctx = ctx or Context()
     devices = tracked_devices().select_related("assigned_to__equipment_plan")
     result = []

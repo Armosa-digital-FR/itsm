@@ -145,7 +145,8 @@ def test_declarer_une_arrivee_cree_la_checklist(hr_client, hr):
     assert movement.due_date == movement.effective_date
     assert movement.software == ["microsoft", "sage_x3"]
     assert labels(movement) == [
-        "Créer le compte dans l'Active Directory",
+        "Créer le compte dans l'Active Directory en renseignant la fonction (Comptable), "
+        "le N+1 (Dominique Bernard) et le site de rattachement (Rennes)",
         "Créer le compte dans Microsoft 365",
         "Attribuer la licence Sage X3",  # pas d'étape pour la suite Microsoft : avec le compte
         "Commander et préparer le PC portable",
@@ -166,7 +167,7 @@ def test_modifier_l_arrivee_resynchronise_la_checklist(technician_client, techni
     movement = ArrivalFactory(needs_laptop=True, needs_screen=False)
     services.sync_steps(movement)
     laptop = movement.steps.get(label="Commander et préparer le PC portable")
-    first = movement.steps.get(label="Créer le compte dans l'Active Directory")
+    first = movement.steps.get(label__startswith="Créer le compte dans l'Active Directory")
     services.toggle_step(first, technician, done=True)
     data = arrival_data(needs_laptop="non", needs_screen="oui")
     response = technician_client.post(reverse("onboarding:edit", args=[movement.pk]), data)
@@ -174,7 +175,7 @@ def test_modifier_l_arrivee_resynchronise_la_checklist(technician_client, techni
     current = labels(movement)
     assert "Commander l'écran supplémentaire" in current  # ajoutée
     assert laptop.label not in current  # plus demandé, pas faite : retirée
-    assert "Créer le compte dans l'Active Directory" in current  # faite : gardée
+    assert first.label in current  # faite : gardée
 
 
 # --- Départ ------------------------------------------------------------------------
@@ -275,16 +276,30 @@ def test_le_modele_est_modifiable(technician_client):
     movement = ArrivalFactory()
     services.sync_steps(movement)
     StepTemplate.objects.create(kind="arrivee", label="Configurer l'imprimante", order=95)
-    ad = "Créer le compte dans l'Active Directory"
-    StepTemplate.objects.filter(label=ad).update(is_active=False)
+    ad = movement.steps.get(label__startswith="Créer le compte dans l'Active Directory")
+    StepTemplate.objects.filter(pk=ad.template_id).update(is_active=False)
     technician_client.get(reverse("onboarding:detail", args=[movement.pk]))
     current = labels(movement)
     assert "Configurer l'imprimante" in current
-    assert ad in current  # à l'ouverture, on ne retire rien
+    assert ad.label in current  # à l'ouverture, on ne retire rien
     assert labels(ArrivalFactory()) == []  # rien avant la synchronisation
     fresh = ArrivalFactory()
     services.sync_steps(fresh)
-    assert ad not in labels(fresh)
+    assert not fresh.steps.filter(template_id=ad.template_id).exists()
+
+
+def test_etape_ad_reprend_fonction_n1_et_site(hr_client):
+    """L'étape AD rappelle la fonction, le N+1 et le site à renseigner, et suit le dossier."""
+    data = arrival_data()
+    hr_client.post(reverse("onboarding:arrival_new"), data)
+    movement = Movement.objects.get()
+    step = movement.steps.get(label__startswith="Créer le compte dans l'Active Directory")
+    assert "fonction (Comptable)" in step.label and "N+1 (Dominique Bernard)" in step.label
+    hr_client.post(
+        reverse("onboarding:edit", args=[movement.pk]), {**data, "job_title": "Contrôleur"}
+    )
+    step.refresh_from_db()
+    assert "fonction (Contrôleur)" in step.label  # pas faite : l'intitulé suit
 
 
 def test_rh_ne_coche_pas(hr_client):
