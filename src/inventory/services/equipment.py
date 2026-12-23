@@ -2,6 +2,7 @@
 
 from django.db import transaction
 
+from core import audit
 from directory.models import DirectoryUser, Site
 from inventory.models import (
     Equipment,
@@ -16,6 +17,7 @@ TO_DEFINE_SITE = "À définir"
 
 # Champs modifiables dans l'ITSM quelle que soit la source (FR-062).
 ITSM_FIELDS = (
+    "x3_reference",
     "site",
     "status",
     "assigned_to",
@@ -117,10 +119,38 @@ def update(equipment: Equipment, actor, data: dict) -> list[str]:
             )
             record_event(equipment, kind, actor, _label(current), _label(value), field=name)
             setattr(equipment, name, value)
+            if name == "x3_reference" and value and not equipment.is_from_intune:
+                equipment.name = value  # saisie manuelle : nommé par sa référence X3
         changed.append(name)
     if changed:
         equipment.save()
     return changed
+
+
+class DeleteRefused(Exception):
+    pass
+
+
+@transaction.atomic
+def delete(equipment: Equipment, actor, request=None) -> None:
+    """Supprime l'équipement et son historique ; les tickets et licences perdent le lien.
+    Refusé s'il a servi à une prise en main à distance (historique des tickets)."""
+    sessions = equipment.remote_sessions.count()
+    if sessions:
+        raise DeleteRefused(
+            f"Impossible de supprimer cet équipement : il apparaît dans {sessions} prise"
+            f"{'s' if sessions > 1 else ''} en main à distance de tickets."
+        )
+    details = {
+        "nom": equipment.name,
+        "type": str(equipment.type),
+        "reference_x3": equipment.x3_reference,
+        "numero_de_serie": equipment.serial_number,
+        "source": equipment.source,
+        "affecte_a": str(equipment.assigned_to or ""),
+    }
+    audit.record(actor, "equipment.delete", equipment, details, request=request)
+    equipment.delete()
 
 
 def _sellable(equipment: Equipment) -> bool:

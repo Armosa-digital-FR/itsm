@@ -11,6 +11,6 @@
     <button class="btn btn-primary" type="submit">Ajouter au parc</button>
     <a class="btn" href="{% url 'inventory:equipment_list' %}">Annuler</a>
   </div>
-  <aside class="band"><h2>Et les appareils Intune ?</h2><p class="muted">Les PC, téléphones et tablettes gérés dans Intune arrivent automatiquement par la synchronisation horaire. Saisissez ici le matériel absent d'Intune : écrans, imprimantes, télévisions, caméras, matériel neuf en stock. Si un PC saisi ici est ensuite inscrit dans Intune avec le même numéro de série, les deux fiches sont fusionnées.</p></aside>
+  <aside class="band"><h2>Et les appareils Intune ?</h2><p class="muted">Les PC, téléphones et tablettes gérés dans Intune arrivent automatiquement par la synchronisation horaire. Saisissez ici le matériel absent d'Intune : écrans, imprimantes, télévisions, caméras, matériel neuf en stock. Un PC reçu peut être saisi ici en stock dès sa réception : quand il remonte d'Intune avec le même numéro de série, même des mois plus tard, la fiche est reprise (pas de doublon), garde sa référence X3 et est affectée à son utilisateur Intune. Un numéro de série ne peut être qu'une fois dans le parc.</p></aside>
 </form>
 {% endblock %}

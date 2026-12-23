@@ -50,6 +50,7 @@ def filtered_equipment(form: EquipmentFilterForm):
     if query := (data.get("q") or "").strip():
         qs = qs.filter(
             Q(name__icontains=query)
+            | Q(x3_reference__icontains=query)
             | Q(serial_number__icontains=query.replace(" ", ""))
             | Q(model__icontains=query)
             | Q(assigned_to__display_name__icontains=query)
@@ -117,6 +118,7 @@ def equipment_export(request):
     writer.writerow(
         [
             "Nom",
+            "Référence X3",
             "Type",
             "Source",
             "Statut",
@@ -135,6 +137,7 @@ def equipment_export(request):
         writer.writerow(
             [
                 e.name,
+                e.x3_reference,
                 e.type,
                 e.get_source_display(),
                 e.get_status_display(),
@@ -154,7 +157,7 @@ def equipment_export(request):
 
 @technician_required
 def equipment_new(request):
-    form = EquipmentCreateForm(request.POST or None)
+    form = EquipmentCreateForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         data = dict(form.cleaned_data)
         equipment = svc.create_manual(
@@ -162,7 +165,7 @@ def equipment_new(request):
             type=data.pop("type"),
             site=data.pop("site"),
             status=data.pop("status"),
-            name=data.pop("name"),
+            name=data["x3_reference"],
             assigned_to=data.pop("assigned_to"),
             **data,
         )
@@ -392,6 +395,21 @@ def _device_renewal(equipment: Equipment):
     person = equipment.assigned_to
     plan = getattr(person, "equipment_plan", None) if person else None
     return renewal.Context().renewal(equipment, plan)
+
+
+@technician_required
+@require_POST
+def equipment_delete(request, pk: int):
+    """Supprime un équipement depuis sa fiche (saisie en double, matériel sorti du parc)."""
+    equipment = get_object_or_404(Equipment.objects.select_related("type"), pk=pk)
+    label = f"{equipment.type} « {equipment} »"
+    try:
+        svc.delete(equipment, request.user, request=request)
+    except svc.DeleteRefused as error:
+        messages.error(request, str(error))
+        return redirect("inventory:equipment_detail", pk=pk)
+    messages.success(request, f"{label} supprimé du parc.")
+    return redirect("inventory:equipment_list")
 
 
 @technician_required

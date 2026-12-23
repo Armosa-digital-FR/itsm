@@ -152,6 +152,11 @@ def _apply(item: dict, state: _State) -> None:
     state.run.updated += 1
     if matched:
         record_event(equipment, K.RAPPROCHEMENT_INTUNE, None, "manuel", "Intune", serial=serial)
+        # Saisi en stock avant d'être remis : il revient d'Intune avec son utilisateur.
+        if equipment.assigned_to_id is None and primary is not None:
+            equipment.assigned_to, equipment.status = primary, E.EN_UTILISATION
+            equipment.save(update_fields=["assigned_to", "status", "updated_at"])
+            record_event(equipment, K.AFFECTATION, None, "", primary, via="intune")
     if returned:
         record_event(equipment, K.RETOUR_INTUNE, None, "", "présent dans Intune")
     # L'affectation suit l'utilisateur principal Intune seulement s'il change (R9).

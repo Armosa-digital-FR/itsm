@@ -84,7 +84,16 @@ class Equipment(models.Model):
     source = models.CharField(
         "source", max_length=10, choices=Source.choices, default=Source.MANUEL
     )
+    # Saisie manuelle : la référence X3 ; Intune : le nom de l'appareil (deviceName).
     name = models.CharField("nom", max_length=255)
+    x3_reference = models.CharField(
+        "référence X3",
+        max_length=100,
+        blank=True,
+        db_index=True,
+        help_text="Référence de l'équipement dans Sage X3 ; gardée quand Intune reprend "
+        "l'appareil.",
+    )
     manufacturer = models.CharField("fabricant", max_length=255, blank=True)
     model = models.CharField("modèle", max_length=255, blank=True)
     serial_number = models.CharField("numéro de série", max_length=255, blank=True, db_index=True)

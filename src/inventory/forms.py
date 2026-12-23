@@ -4,7 +4,16 @@ from django import forms
 
 from directory.models import DirectoryUser, Site, Subsidiary
 
-from .models import Equipment, EquipmentType, Licence, PcProfile, PersonEquipmentPlan, PhoneType
+from .models import (
+    Equipment,
+    EquipmentType,
+    Licence,
+    PcProfile,
+    PersonEquipmentPlan,
+    PhoneType,
+    is_generic_serial,
+    normalize_serial,
+)
 
 DATE = {"widget": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
 
@@ -64,7 +73,10 @@ RENEWAL_FIELDS = ("ownership", "renewal_from", "purchase_price", "imei", "for_sa
 
 # Sections du formulaire d'équipement : champs courts côte à côte, notes en pleine largeur.
 FIELD_GROUPS = [
-    ("Identification", ["type", "name", "manufacturer", "model", "serial_number", "imei"]),
+    (
+        "Identification",
+        ["type", "x3_reference", "manufacturer", "model", "serial_number", "imei"],
+    ),
     ("Emplacement et état", ["site", "status", "ownership", "for_sale"]),
     (
         "Mise en service et achat",
@@ -79,14 +91,16 @@ class EquipmentFieldsMixin:
     """Libellés et sections communs à la création et à la fiche d'un équipement."""
 
     def setup_renewal_fields(self, sellable: bool) -> None:
-        self.fields["ownership"].choices = [
-            ("", "Société (par défaut)"),
-            *Equipment.Ownership.choices,
-        ]
-        self.fields["ownership"].help_text = "Personnel : hors renouvellement et hors budget."
+        if "ownership" in self.fields:
+            self.fields["ownership"].choices = [
+                ("", "Société (par défaut)"),
+                *Equipment.Ownership.choices,
+            ]
+            self.fields["ownership"].help_text = "Personnel : hors renouvellement et hors budget."
+        self.fields["x3_reference"].label = "Référence X3"
         self.fields["purchase_price"].widget.attrs.update({"step": "0.01", "min": "0"})
         if not sellable:
-            del self.fields["for_sale"]
+            self.fields.pop("for_sale", None)
         else:
             self.fields["for_sale"].help_text = "PC non rattaché : à sortir du parc et à vendre."
         instance = self.instance
@@ -102,6 +116,18 @@ class EquipmentFieldsMixin:
                 self.initial["renewal_from"] = default
         else:
             field.help_text = "Sert au calcul du renouvellement (vide : date d'achat)."
+
+    def clean_serial_number(self):
+        """Un numéro de série n'est qu'une fois dans le parc : c'est par lui qu'Intune reprend
+        un appareil saisi à la main (rapprochement)."""
+        serial = normalize_serial(self.cleaned_data.get("serial_number"))
+        if serial and not is_generic_serial(serial):
+            other = Equipment.objects.filter(serial_number=serial).exclude(pk=self.instance.pk)
+            if existing := other.select_related("type").first():
+                raise forms.ValidationError(
+                    f"Ce numéro de série est déjà dans le parc : {existing.type} « {existing} »."
+                )
+        return serial
 
     def clean_renewal_from(self):
         value = self.cleaned_data.get("renewal_from")
@@ -127,9 +153,11 @@ class EquipmentCreateForm(EquipmentFieldsMixin, forms.ModelForm):
 
     class Meta:
         model = Equipment
+        # Ni IMEI, ni propriété, ni fin de garantie à la création : ils se complètent sur la
+        # fiche (l'IMEI vient d'Intune pour un téléphone).
         fields = [
             "type",
-            "name",
+            "x3_reference",
             "site",
             "status",
             "manufacturer",
@@ -137,8 +165,8 @@ class EquipmentCreateForm(EquipmentFieldsMixin, forms.ModelForm):
             "serial_number",
             "teamviewer_id",
             "purchase_date",
-            "warranty_end",
-            *RENEWAL_FIELDS,
+            "renewal_from",
+            "purchase_price",
             "notes",
             "assigned_to",
         ]
@@ -155,6 +183,7 @@ class EquipmentCreateForm(EquipmentFieldsMixin, forms.ModelForm):
         self.fields["type"].queryset = EquipmentType.objects.filter(is_active=True)
         self.fields["site"].queryset = active_sites()
         self.setup_renewal_fields(sellable=False)
+        self.fields["x3_reference"].required = True
 
 
 class EquipmentEditForm(EquipmentFieldsMixin, forms.ModelForm):
@@ -164,7 +193,7 @@ class EquipmentEditForm(EquipmentFieldsMixin, forms.ModelForm):
         model = Equipment
         fields = [
             "type",
-            "name",
+            "x3_reference",
             "manufacturer",
             "model",
             "serial_number",
@@ -191,7 +220,7 @@ class EquipmentEditForm(EquipmentFieldsMixin, forms.ModelForm):
         self.fields["site"].queryset = active_sites()
         self.setup_renewal_fields(sellable=can_be_sold(self.instance))
         if self.instance.is_from_intune:
-            for name in ("type", "name", "manufacturer", "model", "serial_number"):
+            for name in ("type", "manufacturer", "model", "serial_number"):
                 del self.fields[name]
 
 

@@ -459,7 +459,10 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   fabricant, modèle, numéro de série, système d'exploitation, utilisateur principal, dernière
   synchronisation).
 - **FR-003**: Le système DOIT rapprocher les équipements créés manuellement des appareils Intune
-  par numéro de série pour éviter les doublons.
+  par numéro de série pour éviter les doublons. Un numéro de série (non générique) n'est
+  qu'une fois dans le parc : la saisie d'un numéro déjà présent est refusée. Un équipement
+  saisi en stock, sans utilisateur, et repris par Intune est affecté à l'utilisateur principal
+  Intune ; sa référence X3 est gardée.
 - **FR-004**: Le système NE DOIT PAS modifier les données dans Entra ou Intune (synchronisation
   en lecture seule).
 - **FR-005**: Les administrateurs DOIVENT pouvoir consulter l'état et l'historique des
@@ -691,7 +694,11 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   PC, écran, imprimante, télévision, caméra, téléphone, et des licences ; la liste des types
   DOIT être extensible par un administrateur.
 - **FR-061**: Chaque équipement DOIT avoir un site (emplacement) et un statut « stock » ou
-  « en utilisation », et peut être affecté à un utilisateur.
+  « en utilisation », et peut être affecté à un utilisateur. La saisie d'un équipement demande
+  sa référence X3 (obligatoire, elle le nomme tant qu'Intune ne l'a pas repris), sans IMEI, ni
+  propriété, ni fin de garantie, qui se complètent sur la fiche. Un technicien peut supprimer
+  un équipement depuis sa fiche (journal d'audit), sauf s'il a servi à une prise en main à
+  distance.
 - **FR-062**: Les champs issus d'Intune DOIVENT être en lecture seule dans l'ITSM ; site, statut
   et informations complémentaires restent modifiables.
 - **FR-063**: Le système DOIT historiser les changements d'affectation, de site et de statut de

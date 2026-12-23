@@ -82,6 +82,7 @@ def objects():
             "inventory:equipment_detail": EquipmentFactory().pk,
             "inventory:equipment_assign": EquipmentFactory().pk,
             "inventory:equipment_for_sale": EquipmentFactory().pk,
+            "inventory:equipment_delete": EquipmentFactory().pk,
             "inventory:licence_detail": LicenceFactory().pk,
             "inventory:licence_people": LicenceFactory().pk,
             "helpdesk:time_entry_edit": entry(),
