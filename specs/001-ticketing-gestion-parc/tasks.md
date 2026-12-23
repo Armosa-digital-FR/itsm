@@ -551,6 +551,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 ### Parc : saisie avant affectation (2026-12-23)
 
 - [X] T199 [US4] Référence X3 (`Equipment.x3_reference`) à la place du nom dans la saisie, sans IMEI, propriété ni fin de garantie ; numéro de série unique contrôlé dans les formulaires ; équipement en stock repris par Intune affecté à l'utilisateur principal ; suppression depuis la fiche (FR-003, FR-061) ; tests `test_inventory_views.py`, `test_intune_sync.py`
+- [X] T200 [US4] Suivi des utilisateurs : seuls les comptes avec une fonction et un e-mail sont suivis ; les appareils des comptes sans fonction (administration, service) passent dans « Appareils non rattachés » (FR-066c, FR-066e)
 
 ---
 

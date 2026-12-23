@@ -37,6 +37,7 @@ class DirectoryUserFactory(factory.django.DjangoModelFactory):
     subsidiary = factory.SubFactory(SubsidiaryFactory)
     site = factory.SubFactory(SiteFactory)
     department = "Comptabilité"
+    job_title = "Comptable"
 
 
 class AccountFactory(factory.django.DjangoModelFactory):
@@ -136,6 +137,7 @@ class ArrivalFactory(factory.django.DjangoModelFactory):
     surname = factory.Sequence(lambda n: f"Nouveau{n}")
     job_title = "Comptable"
     department = "Comptabilité"
+    job_title = "Comptable"
     subsidiary = factory.SubFactory(SubsidiaryFactory)
     site = factory.SubFactory(SiteFactory)
     manager = factory.SubFactory(DirectoryUserFactory)

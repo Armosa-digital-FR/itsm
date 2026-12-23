@@ -255,6 +255,9 @@ def test_personnes_suivies(ctx):
     active, shared = DirectoryUserFactory(), DirectoryUserFactory()
     DirectoryUserFactory(is_active=False)
     PersonEquipmentPlan.objects.create(person=shared, excluded=True)
+    DirectoryUserFactory(job_title="", display_name="ADM Hugo Girard")  # compte d'administration
+    DirectoryUserFactory(job_title="  ", display_name="svc-sauvegarde")  # compte de service
+    DirectoryUserFactory(email="")  # sans e-mail
     assert list(renewal.people()) == [active]
 
 
@@ -290,10 +293,16 @@ def test_non_rattaches(ctx):
     room = DirectoryUserFactory()
     PersonEquipmentPlan.objects.create(person=room, excluded=True)
     room_pc = pc(room, 2024)
+    service_pc = pc(DirectoryUserFactory(job_title=""), 2024)  # compte de service
     pc(DirectoryUserFactory(), 2024)  # rattaché : absent
     phone(None, 2024, ownership="personnel")  # personnel : absent
     items = {i["device"]: i["reason"] for i in renewal.unattached(ctx)}
-    assert items == {stock: "stock", old_account: "inactive", room_pc: "excluded"}
+    assert items == {
+        stock: "stock",
+        old_account: "inactive",
+        room_pc: "excluded",
+        service_pc: "not_employee",
+    }
 
 
 # --- Étape 3 : écrans (FR-066c) -------------------------------------------------------
