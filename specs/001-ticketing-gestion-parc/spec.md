@@ -748,7 +748,7 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   pas ; même règle pour le téléphone ; priorité globale = la plus urgente. Les appareils
   personnels sont hors calcul. Le budget utilise les prix de référence.
 - **FR-066c**: L'onglet Parc DOIT s'ouvrir sur la page « Suivi des utilisateurs » (une ligne par personne,
-  filtrable par pays, entité, site, priorité et profil, triable, exportable en CSV), une page
+  filtrable par pays, entité, site, priorité, priorité PC et profil, triable, exportable en CSV), une page
   « Synthèse » (compteurs par priorité, budget par priorité et profil, plan par année, par pays
   et par entité) et une page « Appareils non rattachés » (sans utilisateur, compte désactivé,
   compte partagé ou compte sans fonction). Seuls les salariés sont suivis : comptes actifs de

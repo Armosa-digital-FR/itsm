@@ -308,6 +308,29 @@ def test_non_rattaches(ctx):
 # --- Étape 3 : écrans (FR-066c) -------------------------------------------------------
 
 
+def test_filtre_priorite_pc(technician_client):
+    """La priorité PC ne regarde que le PC : un téléphone urgent ne compte pas."""
+    zoe, alain, lou = (DirectoryUserFactory(display_name=n) for n in ("Zoé", "Alain", "Lou"))
+    plan(zoe, need="oui")
+    pc(zoe, 2025)  # PC OK…
+    phone(zoe, 2021)  # … téléphone urgent : priorité globale 1
+    plan(alain, need="non")
+    pc(alain, 2021)  # PC urgent
+    plan(lou, profile="Pas de PC", need="non")
+    url = reverse("inventory:renewal_list")
+
+    def people(**params):
+        rows = technician_client.get(url, params).context["rows"]
+        return {r.person for r in rows} & {zoe, alain, lou}
+
+    assert people(priority="1") == {zoe, alain}
+    assert people(pc_priority="1") == {alain}
+    assert people(pc_priority="4") == {zoe}
+    assert people(pc_priority="aucun") == {lou}
+    page = technician_client.get(url).content.decode()
+    assert "Priorité PC" in page and "Pas de PC prévu" in page
+
+
 def test_page_renouvellement_filtres_et_tri(technician_client):
     be = SubsidiaryFactory(name="Armosa SA", country="Belgique")
     fr = SubsidiaryFactory(name="Armosa SAS", country="France")

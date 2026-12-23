@@ -338,6 +338,11 @@ class RenewalFilterForm(forms.Form):
         label="Profil PC", required=False, queryset=PcProfile.objects.none(), empty_label="Tous"
     )
     priority = forms.ChoiceField(label="Priorité", required=False, choices=PRIORITY_CHOICES)
+    pc_priority = forms.ChoiceField(
+        label="Priorité PC",
+        required=False,
+        choices=[*PRIORITY_CHOICES, ("aucun", "Pas de PC prévu")],
+    )
     tri = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, **kwargs):
