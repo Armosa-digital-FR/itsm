@@ -16,11 +16,11 @@ def test_s5_ecran_stock_puis_affecte(logged_page):
 
     page.goto(f"{page.base_url}/inventory/new/")
     page.get_by_label("Type").select_option(label="Écran")
-    page.get_by_label("Nom").fill("Écran 27 pouces salle B")
+    page.get_by_label("Référence X3").fill("ECR-0042")
     page.get_by_label("Site").select_option(label="Rennes")
     page.get_by_label("Numéro de série").fill("cn-0 42")
     page.get_by_role("button", name="Ajouter au parc").click()
-    expect(page.get_by_role("heading", level=1)).to_have_text("Écran 27 pouces salle B")
+    expect(page.get_by_role("heading", level=1)).to_have_text("ECR-0042")
     expect(page.locator(".page-head .tag").first).to_have_text("En stock")
 
     page.get_by_label("Rechercher l'utilisateur").fill("noa")
@@ -31,3 +31,9 @@ def test_s5_ecran_stock_puis_affecte(logged_page):
 
     screen = Equipment.objects.get()
     assert screen.status == "en_utilisation" and screen.serial_number == "CN-042"
+    assert screen.x3_reference == "ECR-0042"
+
+    page.get_by_text("Supprimer l'équipement").click()
+    page.get_by_role("button", name="Confirmer la suppression").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Parc")
+    assert not Equipment.objects.exists()

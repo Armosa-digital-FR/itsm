@@ -323,7 +323,8 @@ TeamViewer (R13).
 |---|---|---|
 | `type` | → EquipmentType | obligatoire |
 | `source` | énum {`intune`, `manuel`} | |
-| `name` | texte | nom d'appareil Intune ou libellé saisi |
+| `name` | texte | nom d'appareil Intune ; pour une saisie manuelle, la référence X3 |
+| `x3_reference` | texte | référence X3 ; obligatoire à la saisie, gardée au rapprochement Intune (FR-061) |
 | `manufacturer`, `model` | texte | |
 | `serial_number` | texte | normalisé (majuscules, sans espaces) ; unique quand non vide et non générique |
 | `os`, `os_version` | texte | Intune |

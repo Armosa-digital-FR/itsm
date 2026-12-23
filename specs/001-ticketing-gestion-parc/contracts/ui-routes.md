@@ -84,10 +84,11 @@ Légende des rôles : **T** = technicien (et administrateur), **A** = administra
 | POST | `/inventory/<pk>/a-vendre/` | T | FR-066e | `for_sale` = 1 ou 0 : met ou retire « À vendre » (PC non rattaché seulement) ; retour à la liste des non rattachés |
 | POST | `/inventory/personnes/<entra_id>/equipement-prevu/` | T | FR-066 | `pc_profile`, `phone_need`, `phone_type`, `notes`, `excluded` ; retour à la fiche personne |
 | GET | `/inventory/export.csv` | T | principe V | export CSV |
-| GET/POST | `/inventory/new/` | T | FR-060, FR-061 | création manuelle (type, site, statut obligatoires) |
+| GET/POST | `/inventory/new/` | T | FR-060, FR-061, FR-003 | création manuelle (type, référence X3, site, statut obligatoires) ; numéro de série déjà dans le parc refusé |
 | GET | `/inventory/<id>/` | T | US4-2 | fiche ; champs Intune affichés en lecture seule ; historique ; tickets liés ; identifiant TeamViewer avec bouton de copie |
 | POST | `/inventory/<id>/` | T | FR-062 | modification des seuls champs ITSM ; champs Intune ignorés côté serveur |
 | POST | `/inventory/<id>/assign/` | T | US4-4 | affectation / désaffectation à un utilisateur |
+| POST | `/inventory/<id>/supprimer/` | T | FR-061 | supprime l'équipement et son historique (audit `equipment.delete`) ; refusé s'il a servi à une prise en main à distance |
 | GET | `/licences/` · `/licences/<id>/` | T | FR-064, FR-064b | liste avec badges d'expiration et de dépassement ; fiche avec consommateurs et postes par entité (`?entite=<id>` ou `invites`, `?q=` ; HTMX : fragment de la section) |
 | POST | `/licences/<id>/personnes/` · `/licences/new/personnes/` | T | FR-064c | `action=add` ou `remove`, `person=<id>` ; fiche : enregistré et historisé ; création : renvoie la liste (champs cachés `assigned_users`) ; HTMX : section + compteur et historique hors bande |
 | GET | `/licences/personnes/recherche/?q=&licence=` | T | FR-064c | 10 personnes actives au plus, absentes de la licence (ou de `assigned_users`) |

@@ -11,6 +11,16 @@
       {% if equipment.intune_removed_at %}<span class="tag tag-danger">Retiré d'Intune le {{ equipment.intune_removed_at|date:"d/m/Y" }}</span>{% endif %}
     </div>
   </div>
+  <div class="row">
+    <details class="confirm-inline">
+      <summary class="btn">Supprimer l'équipement</summary>
+      <form method="post" action="{% url 'inventory:equipment_delete' equipment.pk %}">{% csrf_token %}
+        <p>L'équipement et son historique seront supprimés définitivement ; les tickets et licences liés perdent le lien.</p>
+        {% if equipment.is_from_intune and not equipment.intune_removed_at %}<p><strong>Il est encore dans Intune :</strong> la prochaine synchronisation le recréera. Retirez-le d'abord d'Intune.</p>{% endif %}
+        <button class="btn btn-danger" type="submit">Confirmer la suppression</button>
+      </form>
+    </details>
+  </div>
 </div>
 <div class="grid-2">
   <div class="stack">
@@ -19,7 +29,7 @@
       <h2>Données Intune</h2>
       <p class="muted">Synchronisées depuis Intune, en lecture seule.</p>
       <dl class="facts">
-        <dt>Nom</dt><dd>{{ equipment.name }}</dd>
+        <dt>Nom de l'appareil</dt><dd>{{ equipment.name }}</dd>
         <dt>Fabricant</dt><dd>{{ equipment.manufacturer|default:"—" }}</dd>
         <dt>Modèle</dt><dd>{{ equipment.model|default:"—" }}</dd>
         <dt>N° de série</dt><dd>{{ equipment.serial_number|default:"—" }}</dd>

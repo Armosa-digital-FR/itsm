@@ -26,7 +26,7 @@ def test_creation_d_un_ecran_en_stock_puis_affectation(technician_client):
         reverse("inventory:equipment_new"),
         {
             "type": EquipmentType.objects.get(name="Écran").pk,
-            "name": "Écran 27 pouces",
+            "x3_reference": "ECR-0042",
             "site": site.pk,
             "status": "stock",
             "serial_number": "cn123",
@@ -35,6 +35,7 @@ def test_creation_d_un_ecran_en_stock_puis_affectation(technician_client):
     screen = Equipment.objects.get()
     assert response.status_code == 302
     assert (screen.status, screen.source, screen.serial_number) == ("stock", "manuel", "CN123")
+    assert screen.name == screen.x3_reference == "ECR-0042"
     person = DirectoryUserFactory()
     technician_client.post(
         reverse("inventory:equipment_assign", args=[screen.pk]),
@@ -94,7 +95,7 @@ def test_liste_filtres_et_export(technician_client):
     csv_body = technician_client.get(reverse("inventory:equipment_export")).content.decode(
         "utf-8-sig"
     )
-    assert csv_body.startswith("Nom;Type;Source") and "PC retiré" in csv_body
+    assert csv_body.startswith("Nom;Référence X3;Type;Source") and "PC retiré" in csv_body
 
 
 def test_licences_badges(technician_client):
@@ -204,3 +205,86 @@ def test_digest_des_licences(monkeypatch):
     LicenceFactory(name="Tranquille")
     assert licence_digest(0) == 1
     assert "Antivirus" in sent[0] and "Tranquille" not in sent[0]
+
+
+# --- Saisie avant affectation, référence X3, numéro de série unique, suppression -------
+
+
+def test_formulaire_de_creation_simplifie(technician_client):
+    form = technician_client.get(reverse("inventory:equipment_new")).context["form"]
+    assert form.fields["x3_reference"].label == "Référence X3"
+    assert form.fields["x3_reference"].required
+    for absent in ("name", "imei", "ownership", "warranty_end"):
+        assert absent not in form.fields
+    response = technician_client.post(reverse("inventory:equipment_new"), {})
+    assert "x3_reference" in response.context["form"].errors
+
+
+def test_numero_de_serie_deja_dans_le_parc(technician_client):
+    EquipmentFactory(
+        name="PC-RENNES-014", serial_number="ABC123", type=EquipmentType.objects.get(name="PC")
+    )
+    data = {
+        "type": EquipmentType.objects.get(name="PC").pk,
+        "x3_reference": "PC-0099",
+        "site": SiteFactory().pk,
+        "status": "stock",
+        "serial_number": "abc 123",  # même numéro, autrement écrit
+    }
+    response = technician_client.post(reverse("inventory:equipment_new"), data)
+    assert response.status_code == 200
+    assert response.context["form"].errors["serial_number"] == [
+        "Ce numéro de série est déjà dans le parc : PC « PC-RENNES-014 »."
+    ]
+    assert Equipment.objects.count() == 1
+    data["serial_number"] = "To Be Filled By O.E.M."  # numéro générique : pas contrôlé
+    assert technician_client.post(reverse("inventory:equipment_new"), data).status_code == 302
+
+
+def test_modifier_la_reference_x3(technician_client):
+    manual = EquipmentFactory(name="Ancien nom", serial_number="S1")
+    other = EquipmentFactory(serial_number="S2")
+    url = reverse("inventory:equipment_detail", args=[manual.pk])
+    base = {"site": manual.site.pk, "status": "stock", "type": manual.type.pk}
+    response = technician_client.post(url, {**base, "serial_number": "S2"})
+    assert "serial_number" in response.context["form"].errors
+    technician_client.post(url, {**base, "serial_number": "S1", "x3_reference": "PC-0007"})
+    manual.refresh_from_db()
+    assert (manual.name, manual.x3_reference) == ("PC-0007", "PC-0007")
+    device = EquipmentFactory(source="intune", name="PC-RENNES-014", serial_number="S3")
+    technician_client.post(
+        reverse("inventory:equipment_detail", args=[device.pk]),
+        {"site": device.site.pk, "status": "stock", "x3_reference": "PC-0008"},
+    )
+    device.refresh_from_db()
+    assert (device.name, device.x3_reference) == ("PC-RENNES-014", "PC-0008")
+    assert other.serial_number == "S2"
+
+
+def test_supprimer_un_equipement(technician_client, technician):
+    from core.models import AuditEntry
+    from helpdesk.models import RemoteSession
+
+    screen = EquipmentFactory(name="ECR-0042", serial_number="CN9")
+    ticket = TicketFactory()
+    ticket.equipment.add(screen)
+    response = technician_client.post(reverse("inventory:equipment_delete", args=[screen.pk]))
+    assert response["Location"] == reverse("inventory:equipment_list")
+    assert not Equipment.objects.filter(pk=screen.pk).exists()
+    assert ticket.equipment.count() == 0
+    entry = AuditEntry.objects.get(action="equipment.delete")
+    assert entry.details["numero_de_serie"] == "CN9" and entry.actor == technician
+
+    pc = EquipmentFactory()
+    RemoteSession.objects.create(
+        technician=technician,
+        equipment=pc,
+        ticket=TicketFactory(),
+        started_at=timezone.now(),
+        ended_at=timezone.now(),
+    )
+    response = technician_client.post(
+        reverse("inventory:equipment_delete", args=[pc.pk]), follow=True
+    )
+    assert Equipment.objects.filter(pk=pc.pk).exists()
+    assert "prise en main à distance" in response.content.decode()

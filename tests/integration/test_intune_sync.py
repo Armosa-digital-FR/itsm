@@ -79,6 +79,24 @@ def test_rapprochement_par_numero_de_serie(client, camille):
 
 
 @respx.mock
+def test_pc_saisi_en_stock_puis_remis(client, camille):
+    """Saisi à réception, sans utilisateur ; Intune le remonte des mois plus tard avec son
+    utilisateur : pas de doublon, affecté, référence X3 gardée."""
+    stock = EquipmentFactory(
+        name="PC-0042", x3_reference="PC-0042", serial_number="abc123", status="stock"
+    )
+    assert stock.assigned_to is None
+    mock_pages()
+    sync_devices(client=client)
+    stock.refresh_from_db()
+    assert stock.source == "intune" and stock.name == "PC-RENNES-014"
+    assert stock.x3_reference == "PC-0042"
+    assert stock.assigned_to == camille and stock.status == "en_utilisation"
+    assert stock.events.filter(kind=EquipmentEvent.Kind.AFFECTATION).exists()
+    assert Equipment.objects.filter(serial_number="ABC123").count() == 1
+
+
+@respx.mock
 def test_numero_de_serie_generique_jamais_rapproche(client, camille):
     manual = EquipmentFactory(serial_number="To Be Filled By O.E.M.")
     mock_pages()
