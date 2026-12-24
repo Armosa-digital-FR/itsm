@@ -555,6 +555,7 @@ Task: "T077 Modèles du parc dans src/inventory/models.py"
 - [X] T201 [US8] Étape « Créer le compte dans l'Active Directory » : rappelle la fonction, le N+1 et le site de rattachement du dossier (`{fonction}`, `{n1}`, `{site}`), migration `0006` (FR-093)
 - [X] T202 [US4] Suivi des utilisateurs : filtre « Priorité PC » (priorité du PC seul, ou « Pas de PC prévu ») (FR-066c)
 - [X] T203 [US8] Arrivée : téléphone « Non », « Apple » ou « Android » (`Movement.phone_os`) ; l'étape de commande du téléphone précise le système (`{telephone}`, migration `0007`) (FR-091)
+- [X] T204 Liste des tickets : colonnes « Créé le » et « Modifié le » (date et heure, triables, export CSV) ; modification = dernier événement de l'historique hors rappels et alertes automatiques (FR-085)
 
 ---
 

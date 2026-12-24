@@ -28,6 +28,8 @@
       <td>{{ t.requester|default:t.requester_email|default:"—" }}</td>
       <td>{{ t.subsidiary|default:"—" }}<div class="muted">{{ t.site|default:"" }}</div></td>
       <td>{% if t.assignee %}{{ t.assignee.display_name }}{% elif t.assigned_group %}<span class="muted">Groupe {{ t.assigned_group }}</span>{% else %}<span class="muted">Non affecté</span>{% endif %}</td>
+      <td class="num">{{ t.created_at|date:"d/m/Y" }}<div class="muted">{{ t.created_at|date:"H:i" }}</div></td>
+      <td class="num">{{ t.last_activity_at|date:"d/m/Y" }}<div class="muted">{{ t.last_activity_at|date:"H:i" }}</div></td>
       <td class="num">
         {% if tab == "traites" %}{{ t.resolved_at|date:"d/m H:i"|default:"—" }}
           {% if t.resolution_business_minutes is not None %}<div class="muted">en {{ t.resolution_business_minutes|business_duration:day_minutes }} ouvrées</div>{% endif %}
@@ -37,7 +39,7 @@
       </td>
     </tr>
   {% empty %}
-    <tr><td colspan="9" class="empty">{% if tab == "a_traiter" %}Aucun ticket à traiter.{% elif tab == "en_cours" %}Aucun ticket en cours.{% elif tab == "traites" %}Aucun ticket traité.{% else %}Aucun ticket ne correspond à ces filtres.{% endif %}</td></tr>
+    <tr><td colspan="11" class="empty">{% if tab == "a_traiter" %}Aucun ticket à traiter.{% elif tab == "en_cours" %}Aucun ticket en cours.{% elif tab == "traites" %}Aucun ticket traité.{% else %}Aucun ticket ne correspond à ces filtres.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

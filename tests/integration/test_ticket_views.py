@@ -305,6 +305,32 @@ def test_export_csv(technician_client):
     assert "Écran noir" in body and "Teams" in body
 
 
+def test_dates_de_creation_et_de_modification(technician_client):
+    """Colonnes « Créé le » et « Modifié le » : la modification vient de l'historique, sans
+    les rappels ni les alertes automatiques."""
+    now = timezone.now()
+    old = TicketFactory(title="Ancien", created_at=now - timedelta(days=10))
+    recent = TicketFactory(title="Récent", created_at=now - timedelta(days=5))
+    TicketEvent.objects.create(ticket=old, kind="statut", at=now - timedelta(days=1))
+    TicketEvent.objects.create(ticket=recent, kind="alerte_delai", at=now)  # ne compte pas
+    TicketEvent.objects.create(ticket=recent, kind="rappel", at=now)  # ne compte pas
+
+    def order(tri):
+        rows = technician_client.get(url("ticket_list"), {"onglet": "tous", "tri": tri})
+        return [t.title for t in rows.context["page"] if t.title in ("Ancien", "Récent")]
+
+    assert order("cree") == ["Ancien", "Récent"]
+    assert order("-modifie") == ["Ancien", "Récent"]  # changé hier ; l'autre, jamais
+    rows = technician_client.get(url("ticket_list"), {"onglet": "tous"})
+    by_title = {t.title: t for t in rows.context["page"]}
+    assert by_title["Récent"].last_activity_at == recent.created_at
+    page = rows.content.decode()
+    assert "Créé le" in page and "Modifié le" in page
+    assert timezone.localtime(old.created_at).strftime("%d/%m/%Y") in page
+    body = technician_client.get(url("ticket_export")).content.decode("utf-8-sig")
+    assert ";Créé le;Modifié le;" in body.splitlines()[0]
+
+
 # --- Contrôle d'accès ---------------------------------------------------------------
 
 ROUTES = [
