@@ -204,6 +204,8 @@ def ticket_columns(tab: str) -> list[sorting.Column]:
                 sorting.text("assigned_group__name"),
             ),
         ),
+        C("cree", "Créé le", ("created_at",)),
+        C("modifie", "Modifié le", ("last_activity_at",)),
         date,
         C("temps", "Temps", ("total_minutes",), hint="(le mien / total)"),
     ]
@@ -233,11 +235,31 @@ def _minutes_subquery(**filters):
     )
 
 
+# Événements automatiques qui ne comptent pas comme une modification du ticket.
+AUTOMATIC_EVENTS = (TicketEvent.Kind.RAPPEL, TicketEvent.Kind.ALERTE_DELAI)
+
+
+def last_activity_subquery():
+    """Date de la dernière modification : dernier événement de l'historique (statut,
+    affectation, note, réponse du demandeur…), hors rappels et alertes automatiques."""
+    return Coalesce(
+        Subquery(
+            TicketEvent.objects.filter(ticket=OuterRef("pk"))
+            .exclude(kind__in=AUTOMATIC_EVENTS)
+            .order_by("-at")
+            .values("at")[:1]
+        ),
+        F("created_at"),
+    )
+
+
 def with_time(queryset, user):
-    """Annote `total_minutes` et `my_minutes` (sous-requêtes : pas de doublons de jointure)."""
+    """Annote `total_minutes`, `my_minutes` et `last_activity_at` (sous-requêtes : pas de
+    doublons de jointure)."""
     return queryset.annotate(
         total_minutes=_minutes_subquery(),
         my_minutes=_minutes_subquery(technician=user),
+        last_activity_at=last_activity_subquery(),
     )
 
 
@@ -302,6 +324,7 @@ def ticket_export(request):
             "Groupe",
             "Canal",
             "Créé le",
+            "Modifié le",
             "Pris en compte le",
             "Échéance",
             "Délai dépassé",
@@ -335,6 +358,7 @@ def ticket_export(request):
                 t.assigned_group or "",
                 t.get_channel_display(),
                 fmt(t.created_at),
+                fmt(t.last_activity_at),
                 fmt(t.acknowledged_at),
                 fmt(t.ack_due_at),
                 "oui" if t.ack_breached else "non",

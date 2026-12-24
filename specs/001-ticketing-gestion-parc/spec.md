@@ -836,7 +836,10 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   sens sont signalés (flèche, `aria-sort`). Les valeurs vides restent en fin de liste ; les
   textes sont triés à la française (accents et casse ignorés) ; la priorité va de haute à
   basse, le statut suit le cycle de vie. Le tri est conservé dans l'URL, par les filtres, les
-  onglets, la pagination et l'export CSV.
+  onglets, la pagination et l'export CSV. La liste des tickets affiche la date et l'heure de
+  création et de dernière modification ; la dernière modification est le dernier événement
+  de l'historique du ticket (statut, affectation, note, réponse du demandeur…), sans les
+  rappels ni les alertes automatiques.
 - **FR-086**: La fiche ticket DOIT proposer, dès que la page a défilé d'environ un écran, un
   bouton « Haut de page » fixe en bas à droite (icône seule sur petit écran) qui remonte en
   haut de la fiche ; le défilement est instantané si l'utilisateur a demandé à réduire les
