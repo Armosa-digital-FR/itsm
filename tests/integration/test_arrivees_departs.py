@@ -58,7 +58,7 @@ def arrival_data(**extra):
         "manager": DirectoryUserFactory(display_name="Dominique Bernard").pk,
         "needs_laptop": "oui",
         "needs_screen": "non",
-        "needs_phone": "oui",
+        "phone": "android",
         "effective_date": (date.today() + timedelta(days=15)).isoformat(),
     }
     data.update(extra)
@@ -107,10 +107,11 @@ def test_champs_obligatoires_de_l_arrivee(hr_client):
         "site",
         "needs_laptop",
         "needs_screen",
-        "needs_phone",
+        "phone",
         "effective_date",
     }
-    assert errors["needs_phone"] == ["Répondez par oui ou par non."]
+    assert errors["needs_laptop"] == ["Répondez par oui ou par non."]
+    assert errors["phone"] == ["Choisissez Non, Apple ou Android."]
     assert errors["manager"] == ["Choisissez le N+1 dans l'annuaire."]
     assert not Movement.objects.exists()
 
@@ -142,6 +143,7 @@ def test_declarer_une_arrivee_cree_la_checklist(hr_client, hr):
         False,
         True,
     )
+    assert movement.phone_os == "android" and movement.phone_label == "Android"
     assert movement.due_date == movement.effective_date
     assert movement.software == ["microsoft", "sage_x3"]
     assert labels(movement) == [
@@ -150,7 +152,7 @@ def test_declarer_une_arrivee_cree_la_checklist(hr_client, hr):
         "Créer le compte dans Microsoft 365",
         "Attribuer la licence Sage X3",  # pas d'étape pour la suite Microsoft : avec le compte
         "Commander et préparer le PC portable",
-        "Commander et préparer le téléphone portable",
+        "Commander et préparer le téléphone portable Android",
         "Créer l'accès Chorus",
         "Ajouter aux groupes et listes de diffusion",
         "Donner l'accès aux boîtes mails génériques : compta@armosa.eu, paie@armosa.eu",
@@ -300,6 +302,23 @@ def test_etape_ad_reprend_fonction_n1_et_site(hr_client):
     )
     step.refresh_from_db()
     assert "fonction (Contrôleur)" in step.label  # pas faite : l'intitulé suit
+
+
+def test_telephone_non_apple_ou_android(hr_client):
+    hr_client.post(reverse("onboarding:arrival_new"), arrival_data(phone="apple"))
+    movement = Movement.objects.get()
+    assert "Commander et préparer le téléphone portable Apple" in labels(movement)
+    edit = reverse("onboarding:edit", args=[movement.pk])
+    assert hr_client.get(edit).context["form"]["phone"].value() == "apple"
+    hr_client.post(edit, arrival_data(phone="non"))
+    movement.refresh_from_db()
+    assert (movement.needs_phone, movement.phone_os, movement.phone_label) == (False, "", "Non")
+    assert not any("téléphone" in label for label in labels(movement))  # pas faite : retirée
+    old = ArrivalFactory(needs_phone=True)  # déclaré avant le choix Apple / Android
+    assert old.phone_label == "Oui"
+    assert hr_client.get(reverse("onboarding:edit", args=[old.pk])).context["form"][
+        "phone"
+    ].value() in (None, "")  # à préciser à la prochaine modification
 
 
 def test_rh_ne_coche_pas(hr_client):

@@ -104,10 +104,11 @@ def _fill(label: str, movement: Movement, licence: str = "", materiel: str = "")
         "{fonction}": (person.job_title if person else movement.job_title) or "—",
         "{n1}": str((person.manager if person else movement.manager) or "—"),
         "{site}": str((person.site if person else movement.site) or "—"),
+        "{telephone}": movement.get_phone_os_display() if movement.phone_os else "",
     }
     for placeholder, value in values.items():
         label = label.replace(placeholder, value)
-    return label.strip()[:255]
+    return " ".join(label.split())[:255]  # un champ vide ne laisse pas d'espace double
 
 
 @transaction.atomic

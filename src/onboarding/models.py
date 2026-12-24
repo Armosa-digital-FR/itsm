@@ -42,6 +42,11 @@ SOFTWARE_DEFAULT = [Software.MICROSOFT, Software.CLAUDE]
 SOFTWARE_WITHOUT_STEP = {Software.MICROSOFT}
 
 
+class PhoneOS(models.TextChoices):
+    APPLE = "apple", "Apple"
+    ANDROID = "android", "Android"
+
+
 class Movement(models.Model):
     """Dossier d'arrivée ou de départ d'un employé."""
 
@@ -70,6 +75,9 @@ class Movement(models.Model):
     needs_laptop = models.BooleanField("besoin d'un PC portable", null=True, blank=True)
     needs_screen = models.BooleanField("besoin d'un écran en plus", null=True, blank=True)
     needs_phone = models.BooleanField("besoin d'un téléphone portable", null=True, blank=True)
+    phone_os = models.CharField(
+        "téléphone (Apple ou Android)", max_length=10, choices=PhoneOS.choices, blank=True
+    )
     personal_phone = models.CharField("téléphone personnel", max_length=30, blank=True)
     personal_email = models.EmailField("e-mail personnel", blank=True)
     software = ArrayField(
@@ -149,6 +157,15 @@ class Movement(models.Model):
         return "Entrée en fonction" if self.is_arrival else "Fin du contrat"
 
     @property
+    def phone_label(self) -> str:
+        """Non, Apple, Android ; « Oui » pour un dossier déclaré avant le choix du système."""
+        if self.needs_phone is None:
+            return "—"
+        if not self.needs_phone:
+            return "Non"
+        return self.get_phone_os_display() or "Oui"
+
+    @property
     def software_labels(self) -> list[str]:
         labels = dict(Software.choices)
         return [labels.get(key, key) for key in self.software]
@@ -216,7 +233,8 @@ class StepTemplate(models.Model):
         max_length=255,
         help_text="Remplacés dans l'intitulé : « {licence} », « {materiel} » (nom de la licence "
         "ou du matériel), « {boites} » (boîtes mails génériques), « {fonction} », « {n1} » et "
-        "« {site} » (fonction, N+1 et site de rattachement de la personne).",
+        "« {site} » (fonction, N+1 et site de rattachement de la personne), « {telephone} » (Apple "
+        "ou Android).",
     )
     condition = models.CharField(
         "condition", max_length=20, choices=Condition.choices, default=Condition.TOUJOURS

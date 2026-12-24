@@ -416,6 +416,7 @@ utilisent la même table avec une référence vers la licence.
 | `subsidiary`, `site` | → Subsidiary, → Site | arrivée : obligatoires (société, site de rattachement) |
 | `manager` | → DirectoryUser | arrivée : N+1, obligatoire |
 | `needs_laptop`, `needs_screen`, `needs_phone` | booléen | arrivée : réponse obligatoire |
+| `phone_os` | {`apple`, `android`} ou vide | arrivée : système du téléphone demandé (vide si pas de téléphone) |
 | `personal_phone`, `personal_email`, `chorus_id`, `x3_id`, `comments` | texte | facultatifs |
 | `software` | liste de clés | arrivée : licences demandées, dans une liste fixe (`microsoft`, `claude`, `powerbi`, `exchange`, `sage_x3`, `censhare`, `docuware`, `silae`, `notilus`, `acrobat`, `creative_cloud`) |
 | `shared_mailboxes` | texte | arrivée : boîtes mails génériques à affecter |
@@ -430,8 +431,8 @@ utilisent la même table avec une référence vers la licence.
 
 ### Étape type (`StepTemplate`)
 
-`kind`, `label` (`{licence}`, `{materiel}`, `{boites}`, `{fonction}`, `{n1}`, `{site}`
-remplacés), `condition` ∈ {`toujours`,
+`kind`, `label` (`{licence}`, `{materiel}`, `{boites}`, `{fonction}`, `{n1}`, `{site}`,
+`{telephone}` remplacés), `condition` ∈ {`toujours`,
 `pc_portable`, `ecran`, `telephone`, `chorus`, `x3`, `boites`, `licence`, `materiel`},
 `delay_months` (0 : dès la date du dossier), `order`, `is_active`. Modèle par défaut créé par
 `0002_etapes_par_defaut`, revu par `0004_logiciels_boites_etapes_differees`.
