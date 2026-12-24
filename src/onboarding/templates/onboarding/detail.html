@@ -36,7 +36,7 @@
         <dt>N+1</dt><dd>{{ movement.manager|default:"—" }}</dd>
         <dt>PC portable</dt><dd>{{ movement.needs_laptop|yesno:"Oui,Non,—" }}</dd>
         <dt>Écran en plus</dt><dd>{{ movement.needs_screen|yesno:"Oui,Non,—" }}</dd>
-        <dt>Téléphone portable</dt><dd>{{ movement.needs_phone|yesno:"Oui,Non,—" }}</dd>
+        <dt>Téléphone portable</dt><dd>{{ movement.phone_label }}</dd>
         <dt>Licences</dt><dd>{{ movement.software_labels|join:", "|default:"—" }}</dd>
         {% if movement.shared_mailboxes %}<dt>Boîtes génériques</dt><dd>{{ movement.shared_mailboxes }}</dd>{% endif %}
         {% if movement.chorus_id %}<dt>Identifiant Chorus</dt><dd>{{ movement.chorus_id }}</dd>{% endif %}

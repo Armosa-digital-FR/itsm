@@ -59,7 +59,7 @@ def arrival_post(hr_client, day: date):
             "manager": DirectoryUserFactory().pk,
             "needs_laptop": "oui",
             "needs_screen": "non",
-            "needs_phone": "oui",
+            "phone": "apple",
             "effective_date": day.isoformat(),
         },
     )
@@ -75,7 +75,7 @@ def test_declaration_previent_tous_les_techniciens(team, hr_client):
         f"[ITSM] Arrivée à préparer : Léon Marchand le {movement.effective_date:%d/%m/%Y}"
     )
     assert "Déclaré par Maël Garcia." in mail.body_text
-    assert "Matériel : PC portable, téléphone." in mail.body_text
+    assert "Matériel : PC portable, téléphone Apple." in mail.body_text
     assert f"/arrivees-departs/{movement.pk}/" in mail.body_text
     assert f"Ouvrir le dossier {movement.reference}" in mail.body_html
     assert list(movement.alerts.values_list("kind", flat=True)) == [K.DECLARATION]

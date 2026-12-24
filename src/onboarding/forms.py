@@ -4,7 +4,7 @@ from django import forms
 
 from directory.models import DirectoryUser, Site, Subsidiary
 
-from .models import SOFTWARE_DEFAULT, Movement, Software
+from .models import SOFTWARE_DEFAULT, Movement, PhoneOS, Software
 
 DATE = forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
 YES_NO = [("oui", "Oui"), ("non", "Non")]
@@ -52,7 +52,13 @@ class PersonField(forms.ModelChoiceField):
 class ArrivalForm(forms.ModelForm):
     needs_laptop = YesNoField(label="Besoin d'un PC portable")
     needs_screen = YesNoField(label="Besoin d'un écran en plus")
-    needs_phone = YesNoField(label="Besoin d'un téléphone portable")
+    # Non, Apple ou Android : enregistré dans `needs_phone` et `phone_os`.
+    phone = forms.ChoiceField(
+        label="Besoin d'un téléphone portable",
+        choices=[("non", "Non"), *PhoneOS.choices],
+        widget=forms.RadioSelect,
+        error_messages={"required": "Choisissez Non, Apple ou Android."},
+    )
     manager = PersonField(label="N+1", required_message="Choisissez le N+1 dans l'annuaire.")
     software = forms.MultipleChoiceField(
         label="Licences",
@@ -73,7 +79,6 @@ class ArrivalForm(forms.ModelForm):
             "site",
             "needs_laptop",
             "needs_screen",
-            "needs_phone",
             "effective_date",
             "personal_phone",
             "personal_email",
@@ -125,6 +130,10 @@ class ArrivalForm(forms.ModelForm):
         self.fields["site"].queryset = Site.objects.filter(is_active=True)
         if self.instance.pk is None:
             self.fields["software"].initial = SOFTWARE_DEFAULT
+        elif self.instance.needs_phone is False:
+            self.fields["phone"].initial = "non"
+        elif self.instance.needs_phone:
+            self.fields["phone"].initial = self.instance.phone_os or None
         for name in self.REQUIRED_FIELDS:
             self.fields[name].required = True
             self.fields[name].error_messages["required"] = REQUIRED
@@ -135,6 +144,9 @@ class ArrivalForm(forms.ModelForm):
     def save(self, commit=True):
         movement = super().save(commit=False)
         movement.kind = Movement.Kind.ARRIVEE
+        phone = self.cleaned_data["phone"]
+        movement.needs_phone = phone != "non"
+        movement.phone_os = "" if phone == "non" else phone
         if commit:
             movement.save()
             self.save_m2m()

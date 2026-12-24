@@ -64,7 +64,10 @@ def _needs(movement: Movement) -> str:
         for flag, label in (
             (movement.needs_laptop, "PC portable"),
             (movement.needs_screen, "écran"),
-            (movement.needs_phone, "téléphone"),
+            (
+                movement.needs_phone,
+                f"téléphone {movement.get_phone_os_display()}".strip(),
+            ),
         )
         if flag
     ]

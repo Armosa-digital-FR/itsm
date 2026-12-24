@@ -855,8 +855,9 @@ matériel et les licences du parc et ne se coche qu'à partir de la fin du contr
   Les techniciens et administrateurs y accèdent aussi.
 - **FR-091**: La déclaration d'une arrivée DOIT demander, obligatoirement : prénom, nom,
   fonction, département (suggestions de l'annuaire), société (entité), N+1 (personne de
-  l'annuaire), site de rattachement, besoin d'un PC portable, d'un écran en plus et d'un
-  téléphone portable (oui ou non, sans valeur par défaut), date d'entrée en fonction ; et en
+  l'annuaire), site de rattachement, besoin d'un PC portable et d'un écran en plus (oui ou
+  non) et d'un téléphone portable (non, Apple ou Android), sans valeur par défaut, date
+  d'entrée en fonction ; et en
   option : téléphone et e-mail personnels, licences (choix multiple dans une liste fixe :
   Microsoft (suite Office), Claude, Power BI Pro, Exchange Online, Sage X3, Censhare,
   DocuWare, Silae, Notilus, Adobe Acrobat Pro, Adobe Creative Cloud ; Microsoft et Claude

@@ -27,7 +27,7 @@
         {% if form.manager.errors %}<ul class="errorlist">{% for e in form.manager.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
       </div>
       <h2 class="form-section">Matériel</h2>
-      {% for field in form %}{% if field.name == "needs_laptop" or field.name == "needs_screen" or field.name == "needs_phone" %}
+      {% for field in form %}{% if field.name == "needs_laptop" or field.name == "needs_screen" or field.name == "phone" %}
       <fieldset class="field yes-no">
         <legend>{{ field.label }} <span class="required" aria-hidden="true">*</span></legend>
         <div class="radio-row">{% for radio in field %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
